@@ -32,5 +32,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- Статус установки сессии PackageInstaller: открывает экран
+             установщика, когда система просит действие пользователя. -->
+        <receiver
+            android:name=".update.InstallStatusReceiver"
+            android:exported="false" />
     </application>
 </manifest>

@@ -109,7 +109,8 @@ class UpdateViewModel(
             _ui.value = _ui.value.copy(
                 state = UpdateState.ReadyToInstall(canInstall = canInstall, blockedByDebug = isDebug),
             )
-            if (canInstall && !isDebug) installer.install(file)
+            // Копирование APK в поток сессии — файловое IO, не главный поток.
+            if (canInstall && !isDebug) withContext(Dispatchers.IO) { installer.install(file) }
         }
     }
 
@@ -131,7 +132,7 @@ class UpdateViewModel(
             _ui.value = _ui.value.copy(
                 state = UpdateState.ReadyToInstall(canInstall = canInstall, blockedByDebug = isDebug),
             )
-            if (canInstall && !isDebug) installer.install(file)
+            if (canInstall && !isDebug) withContext(Dispatchers.IO) { installer.install(file) }
         }
     }
 
