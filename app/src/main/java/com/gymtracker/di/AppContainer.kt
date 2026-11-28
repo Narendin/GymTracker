@@ -24,10 +24,15 @@ import java.io.File
  * [updateChecker] передаётся извне, чтобы автотесты ставили фиксированный
  * ответ проверки обновлений: сеть в тесте недоступна, а состояния
  * «есть версия», «актуальна» и «сеть недоступна» должны проверяться.
+ * [downloader], [installer] и [isDebug] — те же швы: автотест подставляет
+ * фиксированное скачивание и запись вызовов установщика.
  */
 class AppContainer(
     context: Context,
     updateChecker: UpdateChecker = GithubUpdateChecker(),
+    downloader: ApkDownloader = ApkDownloader(File(context.cacheDir, "updates")),
+    installer: ApkInstaller = ApkInstaller(context),
+    isDebug: Boolean = BuildConfig.DEBUG,
 ) {
 
     val settings = SettingsStore(context)
@@ -52,9 +57,9 @@ class AppContainer(
     val updateVm = UpdateViewModel(
         checker = updateChecker,
         // Скачанные APK — в приватном кэше: он объявлен в путях FileProvider.
-        downloader = ApkDownloader(File(context.cacheDir, "updates")),
-        installer = ApkInstaller(context),
+        downloader = downloader,
+        installer = installer,
         currentVersion = BuildConfig.VERSION_NAME,
-        isDebug = BuildConfig.DEBUG,
+        isDebug = isDebug,
     )
 }

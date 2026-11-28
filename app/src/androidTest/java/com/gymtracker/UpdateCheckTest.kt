@@ -1,5 +1,6 @@
 package com.gymtracker
 
+import android.content.Context
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
@@ -19,10 +20,14 @@ import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.GymApp
 import com.gymtracker.ui.settings.TAG_UPDATE_ROW
 import com.gymtracker.ui.theme.GymTrackerTheme
+import com.gymtracker.update.ApkDownloader
+import com.gymtracker.update.ApkInstaller
 import com.gymtracker.update.Release
 import com.gymtracker.update.UpdateChecker
 import com.gymtracker.update.UpdateResult
+import java.io.File
 import org.junit.FixMethodOrder
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,8 +41,10 @@ import org.junit.runners.MethodSorters
  * фиксированным сценарием. Контейнер собирается на целевом контексте,
  * экран рисуется напрямую — проверка обновлений не зависит от данных журнала.
  *
- * Саму установку автотест не проверяет: системный установщик лежит вне
- * приложения, он проверяется вручную на телефоне.
+ * Скачивание и передачу установщику в тесте подменяют фиксированные
+ * downloader и installer: они записывают вызовы, не трогая сеть и не
+ * открывая системный установщик. Сам экран установщика автотест не проверяет —
+ * он вне приложения, проверяется вручную на телефоне.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -51,12 +58,61 @@ class UpdateCheckTest {
         override suspend fun check(currentVersion: String): UpdateResult = result
     }
 
+    /** Фиксированное скачивание: пишет файл в кэш, сеть не трогает. */
+    private class FakeDownloader(dir: File) : ApkDownloader(dir) {
+        private val dir = dir
+        var downloads = 0
+        override fun download(release: Release): File {
+            downloads++
+            dir.mkdirs()
+            val target = File(dir, "update-${release.tag}.apk")
+            target.writeBytes(ByteArray(1024))
+            return target
+        }
+    }
+
+    /** Фиксированный установщик: записывает вызовы, системные намерения не шлёт. */
+    private class RecordingInstaller(
+        context: Context,
+        var granted: Boolean,
+    ) : ApkInstaller(context) {
+        val installs = mutableListOf<String>()
+        var permissionScreenOpened = 0
+        override fun canInstall(): Boolean = granted
+        override fun install(file: File): Boolean {
+            installs += file.name
+            return true
+        }
+
+        override fun openPermissionSettings(): Boolean {
+            permissionScreenOpened++
+            // Пользователь включает разрешение в системных настройках.
+            granted = true
+            return true
+        }
+    }
+
+    private val context: Context =
+        InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val updatesDir = File(context.cacheDir, "updates")
+
+    /** Релиз для сценариев скачивания: ссылка не используется, сеть фиксирована. */
+    private val release = Release(
+        tag = "v9.9.9",
+        publishedAt = "2026-11-27T10:00:00Z",
+        notes = "Тестовый релиз.",
+        downloadUrl = "https://example.invalid/app.apk",
+    )
+
     /** Запустить приложение с заданным ответом проверки обновлений. */
-    private fun startWith(result: UpdateResult) {
-        val container = AppContainer(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            FakeChecker(result),
-        )
+    private fun startWith(
+        result: UpdateResult,
+        downloader: ApkDownloader = ApkDownloader(updatesDir),
+        installer: ApkInstaller = ApkInstaller(context),
+        isDebug: Boolean = false,
+    ) {
+        val container = AppContainer(context, FakeChecker(result), downloader, installer, isDebug)
         compose.setContent {
             GymTrackerTheme(ThemeMode.SYSTEM) {
                 GymApp(container)
@@ -168,5 +224,52 @@ class UpdateCheckTest {
         displayed("Ответ не читается")
         tapText("Закрыть")
         displayed("нет ответа")
+    }
+
+    /**
+     * s6. Скачивание и передача установщику: состояние «APK скачан»,
+     * установка запущена один раз по скачанному файлу, строка «готов».
+     */
+    @Test
+    fun s6_downloadThenInstallOnce() {
+        val installer = RecordingInstaller(context, granted = true)
+        val downloader = FakeDownloader(updatesDir)
+        startWith(UpdateResult.NewVersion(release), downloader, installer, isDebug = false)
+        openSettings()
+
+        compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
+        tapText("Скачать и установить")
+        displayed("APK скачан")
+        displayedIn("Открыт системный установщик")
+        assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
+        assertEquals(1, downloader.downloads)
+
+        tapText("Закрыть")
+        displayed("готов")
+    }
+
+    /**
+     * s7. Разрешения нет: диалог ведёт в системные настройки; после
+     * включения разрешения установка повторяется по уже скачанному файлу,
+     * повторного скачивания нет.
+     */
+    @Test
+    fun s7_permissionThenRetryFromDownloadedFile() {
+        val installer = RecordingInstaller(context, granted = false)
+        val downloader = FakeDownloader(updatesDir)
+        startWith(UpdateResult.NewVersion(release), downloader, installer, isDebug = false)
+        openSettings()
+
+        compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
+        tapText("Скачать и установить")
+        displayed("APK скачан")
+        displayedIn("Нужно разрешение на установку")
+        tapText("Открыть настройки")
+        assertEquals(1, installer.permissionScreenOpened)
+
+        tapText("Повторить установку")
+        displayedIn("Открыт системный установщик")
+        assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
+        assertEquals(1, downloader.downloads)
     }
 }

@@ -11,13 +11,13 @@ import java.io.File
  * FileProvider и подаётся системному установщику. Перед скачиванием старые
  * файлы удаляются, чтобы на телефоне не накапливались прошлые версии.
  */
-class ApkDownloader(private val updatesDir: File) {
+open class ApkDownloader(private val updatesDir: File) {
 
     /**
      * Скачать APK по ссылке; возвращает файл или null, если скачивание
      * не удалось (сеть, обрыв, пустой ответ).
      */
-    fun download(release: Release): File? = runCatching {
+    open fun download(release: Release): File? = runCatching {
         updatesDir.mkdirs()
         cleanOldFiles()
         val connection = URL(release.downloadUrl).openConnection() as HttpURLConnection
