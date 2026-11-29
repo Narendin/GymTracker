@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.gymtracker.di.AppContainer
@@ -142,6 +143,15 @@ class UpdateCheckTest {
         compose.onNodeWithText(text).performClick()
     }
 
+    /** Доскроллить элемент до видимости: содержимое диалога прокручивается. */
+    private fun scrollTo(text: String) {
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodes(hasText(text, substring = true)).get(0).performScrollTo()
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
     /** Текущая версия установленного приложения. */
     private val appVersion: String =
         InstrumentationRegistry.getInstrumentation().targetContext.packageManager
@@ -269,6 +279,32 @@ class UpdateCheckTest {
 
         tapText("Повторить установку")
         displayedIn("Открыт системный установщик")
+        assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
+        assertEquals(1, downloader.downloads)
+    }
+
+    /**
+     * s8. Длинное описание релиза: диалог ограничен по высоте и прокручивается,
+     * кнопка «Скачать и установить» достижима и запускает скачивание.
+     */
+    @Test
+    fun s8_longNotesDialogScrollsToDownload() {
+        val longNotes = (1..40).joinToString("\n") { "Строка описания релиза номер $it." }
+        val installer = RecordingInstaller(context, granted = true)
+        val downloader = FakeDownloader(updatesDir)
+        startWith(
+            UpdateResult.NewVersion(release.copy(notes = longNotes)),
+            downloader,
+            installer,
+            isDebug = false,
+        )
+        openSettings()
+
+        compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
+        displayed("Есть версия v9.9.9")
+        scrollTo("Скачать и установить")
+        compose.onNodeWithText("Скачать и установить").performClick()
+        displayed("APK скачан")
         assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
     }

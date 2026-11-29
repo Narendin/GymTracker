@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -46,7 +49,12 @@ fun SettingsScreen(settings: SettingsStore, updateVm: UpdateViewModel) {
     val mode = settings.themeMode.collectAsState()
     val ui = updateVm.ui.collectAsState()
 
-    Column(Modifier.fillMaxWidth()) {
+    // Экран прокручивается, как все остальные: содержимое может быть выше экрана.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
         ScreenTitle("Настройки")
         Column(
             Modifier
@@ -202,9 +210,13 @@ private fun UpdateDialog(state: UpdateState, isDebug: Boolean, vm: UpdateViewMod
     }
 
     Dialog(onDismissRequest = dismiss) {
+        // Диалог ограничен по высоте и прокручивается: длинное описание релиза
+        // не выносит кнопки за экран, до них можно доскроллить.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 600.dp)
+                .verticalScroll(rememberScrollState())
                 .clip(RoundedCornerShape(16.dp))
                 .background(palette.panel2)
                 .padding(16.dp),
