@@ -130,8 +130,9 @@ description: "Git workflow for GymTracker: issue, branch, pre-commit checks, com
 Релиз — отдельная процедура, она описана в `docs/RELEASE.md`: версия
 (`versionCode` строго растёт), секция `docs/CHANGELOG.md`, подписанный APK
 из `secrets.properties`, тег `v1.0.1`, GitHub Release с приложенным APK.
-Текст GitHub Release — по-русски. Релизный коммит идёт по тому же правилу:
-ветка → PR → мерж пользователем.
+Текст GitHub Release — по-русски. Релизный коммит идёт **прямо в `Master`,
+без отдельного PR** — пользователь заранее согласил это как правило выпуска
+релизов; коммит, тег и публикация — по явному указанию пользователя.
 
 ## Практические детали
 
