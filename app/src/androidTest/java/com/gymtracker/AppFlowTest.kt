@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -41,9 +42,11 @@ import com.gymtracker.ui.history.TAG_ROW_COMMENT
 import com.gymtracker.ui.history.TAG_ROW
 import com.gymtracker.ui.history.TAG_ROW_DATE
 import com.gymtracker.ui.muscles.TAG_ADD_EXERCISE
+import com.gymtracker.ui.muscles.TAG_AREA
 import com.gymtracker.ui.muscles.TAG_EYE
 import com.gymtracker.ui.muscles.TAG_HIDDEN_HEADER
 import com.gymtracker.ui.muscles.TAG_MUSCLE
+import com.gymtracker.ui.muscles.TAG_MUSCLE_ALL
 import com.gymtracker.ui.muscles.TAG_MUSCLE_ROW
 import com.gymtracker.ui.workout.TAG_BLOCK_COMMENT
 import com.gymtracker.ui.workout.TAG_BLOCK_ROW
@@ -67,6 +70,7 @@ import com.gymtracker.ui.workout.TAG_WORKOUT_SUB
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
 import com.gymtracker.util.formatTime
+import org.junit.Assert.fail
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -336,9 +340,15 @@ class AppFlowTest {
 
         openArea("Спина")
         countTag(TAG_MUSCLE, 3)
+        // «Все» выбран по умолчанию, а не первая мышца.
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        // Упражнения всей области (основная + вторичная), без дублей, по алфавиту:
+        // Пуловер, Румынская тяга и Становая тяга входят через вторичную мышцу.
+        countTag(TAG_MUSCLE_ROW, 9)
+
+        tapText("Широчайшие")
         compose.onNodeWithText("Широчайшие").assert(isSelected())
-        compose.onNodeWithText("Большая круглая").assert(isNotSelected())
-        // Строки упражнений выбранной мышцы (основная и вторичная), по алфавиту.
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isNotSelected())
         countTag(TAG_MUSCLE_ROW, 5)
 
         // Смена мышцы: у «Большая круглая» нет упражнений с основной ролью,
@@ -369,6 +379,81 @@ class AppFlowTest {
         tapText("Спина")
         countTag(TAG_MUSCLE, 0)
         countTag(TAG_ADD_EXERCISE, 0)
+    }
+
+    /** l30. Фильтр «Все»: выбран по умолчанию, список всей области, сохранение выбора. */
+    @Test
+    fun l30_allFilterShowsWholeArea() {
+        tapTab("Мышцы")
+        openArea("Спина")
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        // Гиперэкстензии — первая по алфавиту, в списке области, по основной мышце.
+        displayed("Гиперэкстензии")
+
+        // Тап по мышце — список фильтруется по ней.
+        tapText("Широчайшие")
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isNotSelected())
+        countTag(TAG_MUSCLE_ROW, 5)
+
+        // Тап по «Все» — полный список области возвращается (дублей нет).
+        tapTag(TAG_MUSCLE_ALL)
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        countTag(TAG_MUSCLE_ROW, 9)
+
+        // Иконка глаза первой строки («Гиперэкстензии») скрывает упражнение;
+        // заголовок «Скрытое» считает по области.
+        tapTagIndex(TAG_EYE, 0)
+        countTag(TAG_MUSCLE_ROW, 8)
+        displayed("Скрытое")
+        displayed("(1)")
+
+        // Выбор «Все» сохраняется после возврата из карточки упражнения.
+        tapText("Пуловер")
+        displayed("← Мышцы")
+        device.pressBack()
+        displayed("Спина")
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        countTag(TAG_MUSCLE_ROW, 8)
+
+        // Скрытое упражнение области видно в блоке «Скрытое» в режиме «Все».
+        tapTag(TAG_HIDDEN_HEADER)
+        displayed("Гиперэкстензии")
+        // Скрытая строка идёт после видимых: её глаз — девятый.
+        tapTagIndex(TAG_EYE, 8)
+        countTag(TAG_MUSCLE_ROW, 9)
+        countTag(TAG_HIDDEN_HEADER, 0)
+    }
+
+    /** l31. Перенос баблов: чипы переносятся на новую строку целиком, текст чипа в одну строку. */
+    @Test
+    fun l31_chipsWrapToNewLine() {
+        tapTab("Мышцы")
+        openArea("Плечи")
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        // Все чипы области видны целиком; «Задняя дельта» — второй ряд.
+        displayed("Все")
+        displayed("Передняя дельта")
+        displayed("Средняя дельта")
+        displayed("Задняя дельта")
+        val allChip = compose.onNodeWithTag(TAG_MUSCLE_ALL).getBoundsInRoot()
+        val rearChip = compose.onNodeWithText("Задняя дельта").getBoundsInRoot()
+        if (rearChip.top <= allChip.bottom) {
+            fail("Чип «Задняя дельта» не перенесён на новую строку")
+        }
+        // Полный список области без дублей: 16 упражнений («Шраги» — основная
+        // средняя дельта), первый по алфавиту.
+        countTag(TAG_MUSCLE_ROW, 16)
+        displayed("Жим гантелей лёжа")
+
+        // Тап по чипу со второй строки — фильтр по мышце (основная и вторичные).
+        tapText("Задняя дельта")
+        countTag(TAG_MUSCLE_ROW, 3)
+        displayed("Разведение гантелей в наклоне")
+
+        // Возврат к «Все».
+        tapTag(TAG_MUSCLE_ALL)
+        compose.onNodeWithTag(TAG_MUSCLE_ALL).assert(isSelected())
+        countTag(TAG_MUSCLE_ROW, 16)
     }
 
     /** m13. Карточка упражнения: история, детали, карандаш, мягкое удаление. */
@@ -785,7 +870,8 @@ class AppFlowTest {
         // на последнем завершённом блоке в раскрытом виде. Тап по «↻» делает блок
         // активным и раскрывает, поля подставлены из последнего подхода.
         compose.waitForIdle()
-        compose.onNodeWithText("Добавить упражнение").assertIsDisplayed()
+        // Кнопка под сгибом: прокручиваем к ней перед проверкой.
+        displayed("Добавить упражнение")
         tapTagIndex(TAG_BLOCK_ROW, 1)
         displayed("↻")
         tapText("↻")
@@ -1005,7 +1091,7 @@ class AppFlowTest {
     /** x28. Секундомер отдыха: отсчёт от старта сессии, сброс при новом подходе, рост после него. */
     @Test
     fun x28_restTimerCountsFromLastSet() {
-        tapText("Начать тренировку")
+        startSession()
         compose.onNodeWithTag(TAG_REST_TIMER).assertIsDisplayed()
         // Отсчёт от старта сессии: значение малое, потом растёт («00:0x.x» → «00:1x.x»).
         compose.waitUntil(30_000) { timerHas("00:0") }
@@ -1050,7 +1136,7 @@ class AppFlowTest {
     @Test
     fun y29_timesInSubtitleJournalAndDetails() {
         val startBefore = formatTime(System.currentTimeMillis())
-        tapText("Начать тренировку")
+        startSession()
         val startAfter = formatTime(System.currentTimeMillis())
 
         // Подзаголовок активной сессии: дата и время начала из старта сессии.
@@ -1088,6 +1174,48 @@ class AppFlowTest {
         counterValue(TAG_TOTAL, "10")
     }
 
+    /** z30. Баблы в истории карточки: чипы переносятся на новую строку целиком. */
+    @Test
+    fun z30_historyChipsWrapInCard() {
+        startSession()
+        tapText("Добавить упражнение")
+        pickExercise("Жим штанги лёжа")
+
+        // Шесть широких подходов — чипы не влезают в один ряд.
+        repeat(6) {
+            typeInto(TAG_REPS, "12")
+            typeInto(TAG_WEIGHT, "120")
+            tapText("Добавить подход")
+        }
+        tapText("Завершить упражнение")
+        tapText("Завершить тренировку")
+        tapText("Завершить")
+
+        // Карточка упражнения: строка истории свежая — сверху.
+        tapTab("Мышцы")
+        // Имя области «Грудь» совпадает с чипом мышцы — открываем по tag.
+        openAreaHeader(0)
+        tapText("Жим штанги лёжа")
+        // Строка истории кликабельна: в объединённом дереве чипы сливаются с ней
+        // в один узел. Чипы считаются в независимом дереве.
+        val chipNodes = compose.onAllNodes(hasText("12 × 120 кг"), useUnmergedTree = true)
+        compose.waitUntil(30_000) { chipNodes.fetchSemanticsNodes().size == 6 }
+        chipNodes.assertCountEquals(6)
+
+        // Шестой чип не влезает в первый ряд и перенесён на вторую строку.
+        val first = chipNodes.get(0).getBoundsInRoot()
+        val sixth = chipNodes.get(5).getBoundsInRoot()
+        if (sixth.top <= first.top) {
+            fail("Чип подхода в истории карточки не перенесён на новую строку")
+        }
+    }
+
+    /** Старт сессии: тап по «Начать тренировку», затем ждём экран с секундомером отдыха. */
+    private fun startSession() {
+        tapText("Начать тренировку")
+        compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REST_TIMER).isDisplayed() }
+    }
+
     /** Секундомер отдыха показывает значение с таким префиксом («00:0x.x» — меньше десяти секунд). */
     private fun timerHas(prefix: String): Boolean =
         compose.onAllNodesWithTag(TAG_REST_TIMER)
@@ -1116,7 +1244,13 @@ class AppFlowTest {
         compose.waitUntil(30_000) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size > index
         }
-        compose.onAllNodesWithTag(tag).get(index).performClick()
+        val node = compose.onAllNodesWithTag(tag).get(index)
+        try {
+            node.performScrollTo()
+        } catch (_: Throwable) {
+            // Прокрутка не нужна: элемент вне прокручиваемого контейнера.
+        }
+        node.performClick()
     }
 
     /** Строка длиной n знаков для проверки лимита комментария. */
@@ -1270,6 +1404,21 @@ class AppFlowTest {
             compose.waitUntil(5_000) { chips() }
         } catch (_: Throwable) {
             tapText(name)
+            compose.waitUntil(30_000) { chips() }
+        }
+    }
+
+    /**
+     * Открыть область по заголовку-testTag: имена областей совпадают с
+     * именами одноимённых мышц («Грудь»), текст двусмысленен.
+     */
+    private fun openAreaHeader(index: Int) {
+        tapTagIndex(TAG_AREA, index)
+        val chips = { compose.onAllNodesWithTag(TAG_MUSCLE).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(5_000) { chips() }
+        } catch (_: Throwable) {
+            tapTagIndex(TAG_AREA, index)
             compose.waitUntil(30_000) { chips() }
         }
     }

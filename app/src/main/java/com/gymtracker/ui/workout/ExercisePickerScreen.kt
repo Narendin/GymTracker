@@ -131,7 +131,13 @@ private fun PickerChip(label: String, active: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(label, fontSize = 13.sp, color = if (active) palette.onAccent else palette.text)
+        Text(
+            label,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (active) palette.onAccent else palette.text,
+        )
     }
 }
 

@@ -2,10 +2,10 @@ package com.gymtracker.ui.muscles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gymtracker.data.AreaExerciseRow
 import com.gymtracker.data.GymRepository
 import com.gymtracker.data.Muscle
 import com.gymtracker.data.MuscleArea
-import com.gymtracker.data.Exercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,15 +18,22 @@ import kotlinx.coroutines.launch
 
 data class MuscleChipUi(val id: Long, val name: String, val selected: Boolean)
 
-data class AreaUi(val id: Long, val name: String, val open: Boolean, val muscles: List<MuscleChipUi>)
+data class AreaUi(
+    val id: Long,
+    val name: String,
+    val open: Boolean,
+    /** Фильтр «Все»: чип первый в ряду, выбран по умолчанию при раскрытии области. */
+    val allSelected: Boolean,
+    val muscles: List<MuscleChipUi>,
+)
 
 data class MuscleRowUi(val id: Long, val name: String, val imagePath: String?, val hidden: Boolean)
 
 data class MusclesUiState(
     val areas: List<AreaUi> = emptyList(),
-    /** Видимые упражнения выбранной мышцы, по алфавиту. */
+    /** Видимые упражнения фильтра («Все» — вся область), по алфавиту, без дублей. */
     val exercises: List<MuscleRowUi> = emptyList(),
-    /** Скрытые упражнения выбранной мышцы, тоже по алфавиту. */
+    /** Скрытые упражнения фильтра, тоже по алфавиту; заголовок считает по фильтру. */
     val hiddenExercises: List<MuscleRowUi> = emptyList(),
     /** Блок «Скрытое»: по умолчанию свёрнут. */
     val hiddenExpanded: Boolean = false,
@@ -37,8 +44,8 @@ private data class Selection(
     val areas: List<MuscleArea>,
     val open: Long?,
     val muscles: List<Muscle>,
-    val sel: Long?,
-    val visible: List<Exercise>,
+    val sel: MuscleSelection?,
+    val visible: List<AreaExerciseRow>,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -46,29 +53,34 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
 
     /** null — все аккордеоны свернуты: так экран открывается при запуске приложения. */
     private val openArea = MutableStateFlow<Long?>(null)
-    private val selectedMuscle = MutableStateFlow<Long?>(null)
+    private val selectedMuscle = MutableStateFlow<MuscleSelection?>(null)
     private val hiddenExpanded = MutableStateFlow(false)
 
     private val musclesFlow: Flow<List<Muscle>> = openArea.flatMapLatest { area ->
         if (area == null) flowOf(emptyList()) else repo.musclesForArea(area)
     }
 
-    /** Эффективная выбранная мышца: сохранённая, если она в открытой области, иначе первая. */
-    private val selFlow: StateFlow<Long?> = combine(openArea, musclesFlow, selectedMuscle) { area, muscles, sel ->
+    /** Эффективный фильтр: сохранённая мышца, если она в открытой области, иначе «Все». */
+    private val selFlow: StateFlow<MuscleSelection?> = combine(openArea, musclesFlow, selectedMuscle) { area, muscles, sel ->
         if (area == null) {
             null
+        } else if (sel is MuscleSelection.Muscle && sel.id in muscles.map(Muscle::id)) {
+            sel
         } else {
-            sel?.takeIf { it in muscles.map(Muscle::id) } ?: muscles.firstOrNull()?.id
+            MuscleSelection.All
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val visibleFlow: Flow<List<Exercise>> = selFlow.flatMapLatest { id ->
-        if (id == null) flowOf(emptyList()) else repo.exercisesForMuscle(id, hidden = false)
+    /** Строки связей мышца→упражнение открытой области (основная и вторичная роли). */
+    private val rowsFlow: Flow<List<AreaExerciseRow>> = openArea.flatMapLatest { area ->
+        if (area == null) flowOf(emptyList()) else repo.areaExerciseRows(area)
     }
 
-    private val hiddenFlow: Flow<List<Exercise>> = selFlow.flatMapLatest { id ->
-        if (id == null) flowOf(emptyList()) else repo.exercisesForMuscle(id, hidden = true)
-    }
+    private val visibleFlow: Flow<List<AreaExerciseRow>> =
+        combine(selFlow, rowsFlow) { sel, rows -> filteredAreaRows(rows, sel, hidden = false) }
+
+    private val hiddenFlow: Flow<List<AreaExerciseRow>> =
+        combine(selFlow, rowsFlow) { sel, rows -> filteredAreaRows(rows, sel, hidden = true) }
 
     init {
         // Блок «Скрытое» по умолчанию свёрнут. Если скрытых упражнений не осталось
@@ -99,22 +111,29 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
                     id = a.id,
                     name = a.name,
                     open = a.id == selection.open,
+                    allSelected = a.id == selection.open && selection.sel == MuscleSelection.All,
                     muscles = if (a.id == selection.open) {
-                        selection.muscles.map { MuscleChipUi(it.id, it.name, it.id == selection.sel) }
+                        selection.muscles.map {
+                            MuscleChipUi(
+                                it.id,
+                                it.name,
+                                selection.sel is MuscleSelection.Muscle && it.id == (selection.sel as MuscleSelection.Muscle).id,
+                            )
+                        }
                     } else {
                         emptyList()
                     },
                 )
             },
-            exercises = selection.visible.map { MuscleRowUi(it.id, it.name, it.imagePath, hidden = false) },
-            hiddenExercises = hidden.map { MuscleRowUi(it.id, it.name, it.imagePath, hidden = true) },
+            exercises = selection.visible.map { MuscleRowUi(it.exerciseId, it.name, it.imagePath, hidden = false) },
+            hiddenExercises = hidden.map { MuscleRowUi(it.exerciseId, it.name, it.imagePath, hidden = true) },
             hiddenExpanded = expanded,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MusclesUiState())
 
     /**
      * Аккордеон: повторное нажатие на заголовок сворачивает область.
-     * Открытая область и выбранная мышца живут всю сессию приложения —
+     * Открытая область и выбранный фильтр живут всю сессию приложения —
      * возврат из вложенных экранов («Мышцы» → карточка/форма) их не сбрасывает,
      * пользователь видит, где произошло изменение.
      */
@@ -122,14 +141,20 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
         val opening = openArea.value != id
         openArea.value = if (opening) id else null
         // При сворачивании выбор сбрасывается, чтобы при повторном открытии
-        // активной стала первая мышца области.
+        // активным стал фильтр «Все». При открытии новой области сохранённая
+        // мышца старой области не подходит — эффективный выбор тоже «Все».
         if (!opening) selectedMuscle.value = null
         // Блок «Скрытое» снова свёрнут: он свёрнут по умолчанию.
         hiddenExpanded.value = false
     }
 
     fun selectMuscle(id: Long) {
-        selectedMuscle.value = id
+        selectedMuscle.value = MuscleSelection.Muscle(id)
+    }
+
+    /** Чип «Все»: упражнения всей области по основной и вторичной мышце. */
+    fun selectAll() {
+        selectedMuscle.value = MuscleSelection.All
     }
 
     /** Слово «Скрытое»: раскрыть/свернуть блок скрытых упражнений. */
@@ -145,6 +170,6 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
         }
     }
 
-    /** Форма создания открывается с уже выбранной основной мышью. */
-    fun selectedMuscleId(): Long? = selFlow.value
+    /** Форма создания открывается с уже выбранной основной мышью; в режиме «Все» мышцы нет. */
+    fun selectedMuscleId(): Long? = (selFlow.value as? MuscleSelection.Muscle)?.id
 }

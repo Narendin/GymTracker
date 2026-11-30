@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,13 +42,16 @@ import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.theme.LocalGymPalette
 
 /** testTag для автотестов. */
+const val TAG_AREA = "area_header"
+const val TAG_MUSCLE_ALL = "muscle_all_chip"
 const val TAG_MUSCLE = "muscle_chip"
 const val TAG_MUSCLE_ROW = "muscle_row"
 const val TAG_EYE = "eye"
 const val TAG_HIDDEN_HEADER = "hidden_header"
 const val TAG_ADD_EXERCISE = "add_exercise"
 
-/** C1. Мышцы — аккордеон областей; открыта одна область, выбрана одна мышца. */
+/** C1. Мышцы — аккордеон областей; открыта одна область, выбран один фильтр («Все» или мышца). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MusclesScreen(
     vm: MusclesViewModel,
@@ -77,7 +82,8 @@ fun MusclesScreen(
                             .fillMaxWidth()
                             .height(56.dp)
                             .background(if (area.open) palette.accent else palette.panel)
-                            .clickable { vm.openArea(area.id) },
+                            .clickable { vm.openArea(area.id) }
+                            .testTag(TAG_AREA),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
@@ -89,29 +95,28 @@ fun MusclesScreen(
                         )
                     }
                     if (area.open) {
-                        Row(
+                        FlowRow(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            // Формально FlowRow; чипов мышц в области немного (ряд в одну строку).
+                            // «Все» — первым: упражнения всей области, выбран по умолчанию.
+                            // Чип переносится на новую строку целиком, текст внутри чипа всегда в одну строку.
+                            Chip(
+                                name = "Все",
+                                selected = area.allSelected,
+                                tag = TAG_MUSCLE_ALL,
+                                onClick = vm::selectAll,
+                            )
                             area.muscles.forEach { muscle ->
-                                Box(
-                                    Modifier
-                                        .clip(RoundedCornerShape(15.dp))
-                                        .testTag(TAG_MUSCLE)
-                                        .semantics { selected = muscle.selected }
-                                        .background(if (muscle.selected) palette.accent else palette.panel2)
-                                        .clickable { vm.selectMuscle(muscle.id) }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        muscle.name,
-                                        fontSize = 13.sp,
-                                        color = if (muscle.selected) palette.onAccent else palette.text,
-                                    )
-                                }
+                                Chip(
+                                    name = muscle.name,
+                                    selected = muscle.selected,
+                                    tag = TAG_MUSCLE,
+                                    onClick = { vm.selectMuscle(muscle.id) },
+                                )
                             }
                         }
                         // Названия мышц у строк упражнений не подписываем.
@@ -152,6 +157,32 @@ fun MusclesScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+/**
+ * Чип фильтра: «Все» или мышца. Признак выбора идёт в semantics — автотесты
+ * проверяют его isSelected, сам чип находится по testTag.
+ */
+@Composable
+private fun Chip(name: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    val palette = LocalGymPalette.current
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(15.dp))
+            .testTag(tag)
+            .semantics { this.selected = selected }
+            .background(if (selected) palette.accent else palette.panel2)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Text(
+            name,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if (selected) palette.onAccent else palette.text,
+        )
     }
 }
 
