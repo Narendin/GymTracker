@@ -336,4 +336,20 @@ class UpdateCheckTest {
         tapText("Закрыть")
         displayed("не установилось")
     }
+
+    /**
+     * s10. Настоящий установщик виден приложению: проверка обработчика
+     * намерения на реальном устройстве. Без объявленной видимости система
+     * скрывает установщик, передача файла уходит в запасной путь сессии и
+     * экран установщика не показывается.
+     */
+    @Test
+    fun s10_systemInstallerIsVisibleToApp() {
+        val file = File(updatesDir, "visible-check.apk").apply {
+            updatesDir.mkdirs()
+            writeBytes(ByteArray(1024))
+        }
+        val installer = ApkInstaller(context)
+        assert(installer.canViewApk(file))
+    }
 }

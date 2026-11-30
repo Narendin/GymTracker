@@ -6,6 +6,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Без объявленной видимости система не показывает приложению
+         установщик пакетов, и проверка обработчика намерения возвращает
+         пусто: передача файла установщику становится невозможной. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+    </queries>
+
     <application
         android:name=".GymTrackerApp"
         android:allowBackup="true"

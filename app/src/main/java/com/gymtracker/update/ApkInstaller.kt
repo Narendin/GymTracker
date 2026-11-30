@@ -36,11 +36,23 @@ open class ApkInstaller(private val context: Context) {
     open fun canInstall(): Boolean =
         runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
 
-    /** Есть ли обработчик ACTION_VIEW для APK: основной путь доступен. */
-    open fun canViewApk(): Boolean = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW).apply { type = MIME_APK }
+    /**
+     * Есть ли обработчик ACTION_VIEW для APK: основной путь доступен.
+     * Намерение собирается с URI файла: фильтры установщика требуют
+     * схему, намерение только с типом они не совпадают.
+     */
+    open fun canViewApk(file: File): Boolean = runCatching {
+        val intent = viewIntent(file)
         context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
     }.getOrDefault(false)
+
+    /** Намерение ACTION_VIEW на APK: content-URI FileProvider, права на чтение. */
+    private fun viewIntent(file: File): Intent = Intent(Intent.ACTION_VIEW).apply {
+        type = MIME_APK
+        data = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
 
     /** Экран системных настроек с разрешением для этого приложения. */
     open fun openPermissionSettings(): Boolean = runCatching {
@@ -59,7 +71,7 @@ open class ApkInstaller(private val context: Context) {
      * не откроется.
      */
     open fun install(file: File): Boolean = runCatching {
-        val viewResolvable = canViewApk()
+        val viewResolvable = canViewApk(file)
         // На основном пути сессию не создаём: файл читает установщик.
         val sessionId = if (viewResolvable) null else createSession(file)
         val plan = planInstallIntent(sessionId, viewResolvable)
@@ -70,15 +82,7 @@ open class ApkInstaller(private val context: Context) {
                 true
             }
             plan.action != null -> {
-                val intent = Intent(plan.action).apply {
-                    type = plan.mime
-                    data = FileProvider.getUriForFile(
-                        context, "${context.packageName}.fileprovider", file,
-                    )
-                    if (plan.grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
+                context.startActivity(viewIntent(file))
                 true
             }
             else -> false
