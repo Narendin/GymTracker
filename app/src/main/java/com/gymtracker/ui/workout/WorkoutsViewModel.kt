@@ -47,6 +47,8 @@ data class BlockUi(
 
 data class SessionUi(
     val sessionId: Long,
+    /** Время старта сессии: подзаголовок экрана строится из него, а не из текущей даты. */
+    val startMillis: Long,
     val exerciseCount: Int,
     val activeBlockId: Long?,
     val blocks: List<BlockUi>,
@@ -362,6 +364,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         }
         return SessionUi(
             sessionId = session.id,
+            startMillis = session.startMillis,
             exerciseCount = blocksUi.size,
             activeBlockId = blocksUi.firstOrNull { it.isActive }?.blockId,
             blocks = blocksUi,

@@ -36,8 +36,10 @@ import com.gymtracker.ui.exercise.TAG_ADD_SECONDARY
 import com.gymtracker.ui.exercise.TAG_SAVE
 import com.gymtracker.ui.history.TAG_DETAIL_BLOCK_COMMENT
 import com.gymtracker.ui.history.TAG_DETAIL_COMMENT
+import com.gymtracker.ui.history.TAG_DETAIL_DATE
 import com.gymtracker.ui.history.TAG_ROW_COMMENT
 import com.gymtracker.ui.history.TAG_ROW
+import com.gymtracker.ui.history.TAG_ROW_DATE
 import com.gymtracker.ui.muscles.TAG_ADD_EXERCISE
 import com.gymtracker.ui.muscles.TAG_EYE
 import com.gymtracker.ui.muscles.TAG_HIDDEN_HEADER
@@ -61,8 +63,10 @@ import com.gymtracker.ui.workout.TAG_SEARCH
 import com.gymtracker.ui.workout.TAG_TOTAL
 import com.gymtracker.ui.workout.TAG_WEIGHT
 import com.gymtracker.ui.workout.TAG_WORKOUT_COMMENT
+import com.gymtracker.ui.workout.TAG_WORKOUT_SUB
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
+import com.gymtracker.util.formatTime
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -168,7 +172,8 @@ class AppFlowTest {
         tapTag(TAG_LAST)
 
         displayed("← Журнал")
-        displayed(todayFull())
+        // Заголовок деталей: дата с временем начала и завершения — дата подстрока заголовка.
+        displayedInLabel(todayFull())
         displayed("1 упражнение · 400 кг")
         displayed("10 × 40 кг")
         displayed("Удалить тренировку")
@@ -1037,6 +1042,52 @@ class AppFlowTest {
         countTag(TAG_REST_TIMER, 0)
     }
 
+    /**
+     * y29. Время тренировки: подзаголовок активной сессии — дата и время начала,
+     * строка журнала — дата с временем начала и завершения, детали — дата,
+     * начало и завершение.
+     */
+    @Test
+    fun y29_timesInSubtitleJournalAndDetails() {
+        val startBefore = formatTime(System.currentTimeMillis())
+        tapText("Начать тренировку")
+        val startAfter = formatTime(System.currentTimeMillis())
+
+        // Подзаголовок активной сессии: дата и время начала из старта сессии.
+        displayedInLabel(todayFull())
+        tagHasTime(TAG_WORKOUT_SUB, listOf(startBefore, startAfter))
+
+        tapText("Добавить упражнение")
+        pickExercise("Жим штанги лёжа")
+        typeInto(TAG_WEIGHT, "60")
+        tapText("Добавить подход")
+        displayed("10 × 60 кг")
+
+        tapText("Завершить упражнение")
+        tapText("Завершить тренировку")
+        val finishBefore = formatTime(System.currentTimeMillis())
+        tapText("Завершить")
+        val finishAfter = formatTime(System.currentTimeMillis())
+
+        tapTab("Журнал")
+        // Верхняя строка журнала — эта тренировка: дата, время начала и завершения.
+        displayedInLabel(todayFull())
+        rowHasTime(0, listOf(startBefore, startAfter))
+        rowHasTime(0, listOf(finishBefore, finishAfter))
+
+        compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
+        // Детали: дата одна — дата начала; время начала и время завершения.
+        tagHasTime(TAG_DETAIL_DATE, listOf(startBefore, startAfter))
+        tagHasTime(TAG_DETAIL_DATE, listOf(finishBefore, finishAfter))
+
+        tapText("← Журнал")
+        // Из журнала-таба возвращаемся на A1 табом «Тренировка»: «Назад» от
+        // верхнего экрана сворачивает приложение.
+        tapTab("Тренировка")
+        // Тренировка y29 — десятая: w27 и x28 добавили восьмую и девятую.
+        counterValue(TAG_TOTAL, "10")
+    }
+
     /** Секундомер отдыха показывает значение с таким префиксом («00:0x.x» — меньше десяти секунд). */
     private fun timerHas(prefix: String): Boolean =
         compose.onAllNodesWithTag(TAG_REST_TIMER)
@@ -1093,6 +1144,49 @@ class AppFlowTest {
             try {
                 compose.onAllNodesWithTag(tag, useUnmergedTree = true).assertCountEquals(0)
                 true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+    }
+
+    /**
+     * Строка с тегом содержит одно из времени «чч:мм» (подстрока). Дерево берётся
+     * неразбитым: дата строки журнала лежит внутри кликабельной карточки. Время
+     * действия лежит между минутами, снятыми до и после него, поэтому допускается
+     * любое из снятых.
+     */
+    private fun tagHasTime(tag: String, times: List<String>) {
+        compose.waitUntil(30_000) {
+            try {
+                val node = compose.onNodeWithTag(tag, useUnmergedTree = true)
+                times.any { t ->
+                    try {
+                        node.assert(hasText(t, substring = true))
+                        true
+                    } catch (_: Throwable) {
+                        false
+                    }
+                }
+            } catch (_: Throwable) {
+                false
+            }
+        }
+    }
+
+    /** Дата строки журнала с индексом i содержит одно из времён начала. */
+    private fun rowHasTime(index: Int, times: List<String>) {
+        compose.waitUntil(30_000) {
+            try {
+                val node = compose.onAllNodesWithTag(TAG_ROW_DATE, useUnmergedTree = true).get(index)
+                times.any { t ->
+                    try {
+                        node.assert(hasText(t, substring = true))
+                        true
+                    } catch (_: Throwable) {
+                        false
+                    }
+                }
             } catch (_: Throwable) {
                 false
             }

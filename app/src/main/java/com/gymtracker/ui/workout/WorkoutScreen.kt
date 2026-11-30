@@ -57,6 +57,7 @@ import com.gymtracker.ui.history.PeriodFilter
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
+import com.gymtracker.util.formatDateWithTime
 import com.gymtracker.util.formatDuration
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.workoutsLabel
@@ -84,6 +85,8 @@ const val TAG_INFO_CHIP = "info_chip"
 const val TAG_INFO_COMMENT = "info_comment"
 /** Секундомер отдыха в правом верхнем углу экрана тренировки. */
 const val TAG_REST_TIMER = "rest_timer"
+/** Подзаголовок экрана тренировки: дата, при активной сессии — с временем начала. */
+const val TAG_WORKOUT_SUB = "workout_sub"
 
 /** Экран «Тренировка»: A1 — нет активной сессии; A2/A3/A3a — сессия. */
 @Composable
@@ -109,12 +112,16 @@ fun WorkoutScreen(
                 RestTimer(vm, session.restAnchorMillis)
             }
         }
-        val sub = if (session == null || session.blocks.isEmpty()) {
+        // Подзаголовок: при активной сессии — дата и время начала из startMillis,
+        // а не текущая дата; на A1 (сессии нет) — дата сегодня.
+        val sub = if (session == null) {
             state.todayLabel
         } else {
-            "${state.todayLabel} · ${exercisesLabel(session.exerciseCount)}"
+            val startLabel = formatDateWithTime(session.startMillis)
+            if (session.blocks.isEmpty()) startLabel
+            else "$startLabel · ${exercisesLabel(session.exerciseCount)}"
         }
-        ScreenSub(sub)
+        ScreenSub(sub, Modifier.testTag(TAG_WORKOUT_SUB))
 
         Column(
             Modifier

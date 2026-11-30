@@ -9,7 +9,7 @@ import com.gymtracker.ui.components.CommentUi
 import com.gymtracker.ui.components.COMMENT_LIMIT
 import com.gymtracker.ui.components.commentLength
 import com.gymtracker.util.exercisesLabel
-import com.gymtracker.util.formatDateFull
+import com.gymtracker.util.formatDateRange
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.groupNumber
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,7 +119,11 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
                             rows = rows,
                             detail = DetailUi(
                                 sessionId = base.detailId,
-                                dateLabel = formatDateFull(sessionRow.session.startMillis),
+                                // Детали завершённой тренировки: дата начала, время начала и завершения.
+                                dateLabel = formatDateRange(
+                                    sessionRow.session.startMillis,
+                                    sessionRow.session.finishedAtMillis ?: sessionRow.session.startMillis,
+                                ),
                                 subLabel = "${exercisesLabel(sessionRow.exerciseCount)} · ${tonnage(sessionRow.tonnage)}",
                                 blocks = blocks
                                     .sortedBy { it.block.orderInSession }
@@ -167,7 +171,11 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
 
     private fun rowUi(sessionRow: SessionRow, muscles: List<SessionPrimaryMuscle>): HistoryRowUi = HistoryRowUi(
         sessionId = sessionRow.session.id,
-        dateLabel = formatDateFull(sessionRow.session.startMillis),
+        // Строка журнала: дата и время начала и завершения тренировки.
+        dateLabel = formatDateRange(
+            sessionRow.session.startMillis,
+            sessionRow.session.finishedAtMillis ?: sessionRow.session.startMillis,
+        ),
         exercisesLabel = exercisesLabel(sessionRow.exerciseCount),
         tonnageLabel = tonnage(sessionRow.tonnage),
         musclesLabel = muscles
