@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -56,6 +57,7 @@ import com.gymtracker.ui.history.PeriodFilter
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
+import com.gymtracker.util.formatDuration
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.workoutsLabel
 
@@ -80,6 +82,8 @@ const val TAG_INFO_SHEET = "exercise_info_sheet"
 const val TAG_INFO_SESSION = "info_session"
 const val TAG_INFO_CHIP = "info_chip"
 const val TAG_INFO_COMMENT = "info_comment"
+/** Секундомер отдыха в правом верхнем углу экрана тренировки. */
+const val TAG_REST_TIMER = "rest_timer"
 
 /** Экран «Тренировка»: A1 — нет активной сессии; A2/A3/A3a — сессия. */
 @Composable
@@ -93,9 +97,18 @@ fun WorkoutScreen(
     val state by vm.uiState.collectAsState()
     val palette = LocalGymPalette.current
 
+    val session = state.session
     Column(Modifier.fillMaxWidth().fillMaxHeight()) {
-        ScreenTitle("Тренировка")
-        val session = state.session
+        // Заголовок; справа — секундомер отдыха: виден при активной сессии (A2, A3).
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            ScreenTitle("Тренировка", modifier = Modifier.weight(1f))
+            if (session != null) {
+                RestTimer(vm, session.restAnchorMillis)
+            }
+        }
         val sub = if (session == null || session.blocks.isEmpty()) {
             state.todayLabel
         } else {
@@ -225,6 +238,26 @@ fun WorkoutScreen(
             canDelete = saved != null,
         )
     }
+}
+
+/**
+ * Секундомер отдыха: время с последнего добавленного подхода, подходов нет —
+ * с начала сессии. Правый край заголовка, второстепенный muted-текст с
+ * моноширинными цифрами; формат «mm:ss.f», обновление каждые 100 мс.
+ */
+@Composable
+private fun RestTimer(vm: WorkoutsViewModel, anchorMillis: Long) {
+    val tick by vm.restTick.collectAsState()
+    Text(
+        formatDuration(tick - anchorMillis),
+        fontSize = 19.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = LocalGymPalette.current.muted,
+        fontFamily = FontFamily.Monospace,
+        modifier = Modifier
+            .padding(end = 24.dp, top = 16.dp, bottom = 4.dp)
+            .testTag(TAG_REST_TIMER),
+    )
 }
 
 /**

@@ -14,6 +14,7 @@ import com.gymtracker.ui.components.commentLength
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
 import com.gymtracker.util.formatWeight
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +56,9 @@ data class SessionUi(
     val weightPrefilled: Boolean,
     /** Комментарий тренировки; null — комментария нет, строка показывает подсказ. */
     val comment: String?,
+    /** Точка отсчёта секундомера отдыха: время последнего добавленного подхода,
+     * подходов нет — время старта сессии. Живое состояние, в базе не хранится. */
+    val restAnchorMillis: Long,
 )
 
 /** Строка листа «i»: дата завершённой тренировки, подходы упражнения, его комментарий. */
@@ -100,6 +104,8 @@ private data class Base(
     val c30: Int,
     val total: Int,
     val session: WorkoutSession?,
+    /** Время последнего добавленного подхода текущей сессии; подходов нет — null. */
+    val lastSetMillis: Long?,
 )
 
 private data class Sext(
@@ -147,6 +153,19 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     // Активный блок, для которого открыт лист истории упражнения (иконка «i»);
     // 0 — лист закрыт. Лист закрывается вместе с активным блоком (упражнение завершено).
     private val infoBlockId = MutableStateFlow(0L)
+    // Секундомер отдыха: время последнего добавленного подхода текущей сессии.
+    // Подходов нет — точка отсчёта берётся из старта сессии. Значение живёт только
+    // здесь, в базе время создания подхода не хранится; сбрасывается между сессиями.
+    private val lastSetMillis = MutableStateFlow<Long?>(null)
+
+    /** Тик секундомера отдыха: реальное время, обновление каждые 100 мс, пока экран активен.
+     * Тикает только пока секундомер собран: на других экранах и в фоне поток останавливается. */
+    val restTick: StateFlow<Long> = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(100)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), System.currentTimeMillis())
 
     private val bound30 = Instant.now().minus(30, ChronoUnit.DAYS).toEpochMilli()
 
@@ -188,7 +207,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         repo.countSince(bound30),
         repo.countAll(),
         repo.activeSession(),
-    ) { last, c30, total, session -> Base(last, c30, total, session) }
+        lastSetMillis,
+    ) { last, c30, total, session, lastSet -> Base(last, c30, total, session, lastSet) }
         .flatMapLatest { base ->
             val session = base.session
             val today = formatDateFull(System.currentTimeMillis())
@@ -246,7 +266,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         lastWorkoutLabel = lastLabel,
                         count30 = base.c30,
                         totalCount = base.total,
-                        session = buildSessionUi(session, q.blocks, q.reps, q.weight, q.prefilled, q.toggled),
+                        session = buildSessionUi(session, q.blocks, q.reps, q.weight, q.prefilled, q.toggled, base.lastSetMillis),
                         showFinishConfirm = q.confirm,
                         noSetsBlockId = noSets,
                         editSetBlockId = edit.blockId,
@@ -316,6 +336,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         weight: String,
         prefilled: Boolean,
         toggled: Set<Long>,
+        lastSetMillis: Long?,
     ): SessionUi {
         val activeId = blocks.firstOrNull { it.block.status == BlockStatus.ACTIVE }?.block?.id
         val lastDoneId = blocks.filter { it.block.status == BlockStatus.DONE }.maxOfOrNull { it.block.id }
@@ -348,12 +369,15 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             weightInput = weight,
             weightPrefilled = prefilled,
             comment = session.comment,
+            restAnchorMillis = lastSetMillis ?: session.startMillis,
         )
     }
 
     fun startSession() {
         viewModelScope.launch {
             repo.startSession()
+            // Новая сессия: подходов нет, секундомер отдыха считает от её старта.
+            lastSetMillis.value = null
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
         }
@@ -380,6 +404,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         val reps = repsInput.value.toIntOrNull() ?: 10
         val weight = weightInput.value.replace(',', '.').toDoubleOrNull() ?: 0.0
         if (reps <= 0) return
+        // Момент добавления подхода — новая точка отсчёта секундомера отдыха.
+        lastSetMillis.value = System.currentTimeMillis()
         viewModelScope.launch {
             repo.addSet(active, reps, weight)
             // Следующий подход подставляет значение этого подхода; раскрытие блока не меняем.
@@ -454,6 +480,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             toggledBlocks.value = emptySet()
             commentDialog.value = null
             infoBlockId.value = 0L
+            lastSetMillis.value = null
         }
     }
 
