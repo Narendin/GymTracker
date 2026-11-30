@@ -1116,6 +1116,10 @@ class AppFlowTest {
         tapText("10 × 50 кг")
         displayed("Правка подхода")
         tapText("Удалить")
+        // Удаление уходит через Room: чип исчезает не в момент тапа, ждём состояние.
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasText("10 × 50 кг")).fetchSemanticsNodes().isEmpty()
+        }
         compose.onNodeWithText("10 × 50 кг").assertDoesNotExist()
         compose.onAllNodesWithTag(TAG_REST_TIMER)
             .filter(hasText("00:0", substring = true))
