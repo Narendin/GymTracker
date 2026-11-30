@@ -47,6 +47,9 @@ import com.gymtracker.ui.theme.LocalGymPalette
 
 /** testTag для автотестов: строка журнала; порядок строк — по дате (свежая сверху). */
 const val TAG_ROW = "journal_row"
+/** Дата с временем начала и завершения: текст строки журнала и заголовок деталей. */
+const val TAG_ROW_DATE = "journal_row_date"
+const val TAG_DETAIL_DATE = "detail_date"
 /** Комментарий тренировки под датой в строке журнала, строки комментариев в деталях. */
 const val TAG_ROW_COMMENT = "journal_comment"
 const val TAG_DETAIL_COMMENT = "detail_comment"
@@ -114,7 +117,7 @@ fun HistoryScreen(
                 vm.closeDetail()
                 onCloseDetail()
             })
-            ScreenTitle(detail.dateLabel, Modifier.padding(top = 4.dp))
+            ScreenTitle(detail.dateLabel, Modifier.padding(top = 4.dp).testTag(TAG_DETAIL_DATE))
             ScreenSub(detail.subLabel)
             Column(
                 Modifier
@@ -204,7 +207,12 @@ private fun HistoryRowCard(row: HistoryRowUi, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(12.dp),
     ) {
-        Text(row.dateLabel, fontSize = 17.sp, color = palette.text)
+        Text(
+            row.dateLabel,
+            fontSize = 17.sp,
+            color = palette.text,
+            modifier = Modifier.testTag(TAG_ROW_DATE),
+        )
         // Комментарий тренировки под датой: обрывается многоточием, полный текст —
         // в деталях и диалоге; пустого комментария в строке нет.
         if (row.comment != null) {
