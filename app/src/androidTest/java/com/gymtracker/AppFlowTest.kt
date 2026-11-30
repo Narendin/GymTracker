@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -55,6 +56,7 @@ import com.gymtracker.ui.workout.TAG_LAST
 import com.gymtracker.ui.workout.TAG_MONTH
 import com.gymtracker.ui.workout.TAG_PICK_ROW
 import com.gymtracker.ui.workout.TAG_REPS
+import com.gymtracker.ui.workout.TAG_REST_TIMER
 import com.gymtracker.ui.workout.TAG_SEARCH
 import com.gymtracker.ui.workout.TAG_TOTAL
 import com.gymtracker.ui.workout.TAG_WEIGHT
@@ -994,6 +996,52 @@ class AppFlowTest {
         tapText("Завершить тренировку")
         tapText("Завершить")
     }
+
+    /** x28. Секундомер отдыха: отсчёт от старта сессии, сброс при новом подходе, рост после него. */
+    @Test
+    fun x28_restTimerCountsFromLastSet() {
+        tapText("Начать тренировку")
+        compose.onNodeWithTag(TAG_REST_TIMER).assertIsDisplayed()
+        // Отсчёт от старта сессии: значение малое, потом растёт («00:0x.x» → «00:1x.x»).
+        compose.waitUntil(30_000) { timerHas("00:0") }
+        compose.waitUntil(30_000) { timerHas("00:1") }
+
+        tapText("Добавить упражнение")
+        pickExercise("Жим штанги лёжа")
+        typeInto(TAG_WEIGHT, "40")
+        tapText("Добавить подход")
+        displayed("10 × 40 кг")
+        // Сброс: время считается от нового подхода, значение снова малое.
+        compose.waitUntil(30_000) { timerHas("00:0") }
+
+        typeInto(TAG_WEIGHT, "50")
+        tapText("Добавить подход")
+        displayed("10 × 50 кг")
+        compose.waitUntil(30_000) { timerHas("00:0") }
+        // Рост: счётчик идёт вперёд — через десять секунд значение в «00:1x.x».
+        compose.waitUntil(30_000) { timerHas("00:1") }
+
+        // Удаление последнего подхода отсчёт не двигает: сброса в «00:0x.x» нет.
+        tapText("10 × 50 кг")
+        displayed("Правка подхода")
+        tapText("Удалить")
+        compose.onNodeWithText("10 × 50 кг").assertDoesNotExist()
+        compose.onAllNodesWithTag(TAG_REST_TIMER)
+            .filter(hasText("00:0", substring = true))
+            .assertCountEquals(0)
+
+        tapText("Завершить упражнение")
+        tapText("Завершить тренировку")
+        tapText("Завершить")
+        // Сессии нет — таймер исчезает.
+        countTag(TAG_REST_TIMER, 0)
+    }
+
+    /** Секундомер отдыха показывает значение с таким префиксом («00:0x.x» — меньше десяти секунд). */
+    private fun timerHas(prefix: String): Boolean =
+        compose.onAllNodesWithTag(TAG_REST_TIMER)
+            .filter(hasText(prefix, substring = true))
+            .fetchSemanticsNodes().isNotEmpty()
 
     /** Есть ли элемент в дереве (не обязательно виден). */
     private fun exists(text: String): Boolean =
