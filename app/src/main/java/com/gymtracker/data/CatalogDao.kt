@@ -82,17 +82,19 @@ interface CatalogDao {
     fun muscleLabels(): Flow<List<MuscleLabel>>
 
     /**
-     * C1: упражнения выбранной мышцы (основная или вторичная), по алфавиту;
-     * скрытые и видимые — отдельными потоками (блок «Скрытое»).
+     * C1: строки связей мышца→упражнение области (основная и вторичная роли).
+     * Одно упражнение даёт несколько строк; уборка дублей, фильтр мышцы и
+     * сортировка по алфавиту — на стороне Kotlin, там и покрываются тестами.
      */
     @Transaction
     @Query(
-        "SELECT DISTINCT e.* FROM exercise e " +
-            "JOIN exercise_muscle em ON em.exerciseId = e.id " +
-            "WHERE em.muscleId = :muscleId AND e.isDeleted = 0 AND e.isHidden = :hidden " +
-            "ORDER BY e.name COLLATE NOCASE"
+        "SELECT em.muscleId AS muscleId, e.id AS exerciseId, e.name AS name, " +
+            "e.imagePath AS imagePath, e.isHidden AS isHidden " +
+            "FROM exercise_muscle em JOIN exercise e ON e.id = em.exerciseId " +
+            "JOIN muscle m ON m.id = em.muscleId " +
+            "WHERE m.areaId = :areaId AND e.isDeleted = 0"
     )
-    fun exercisesForMuscle(muscleId: Long, hidden: Boolean): Flow<List<Exercise>>
+    fun areaExerciseRows(areaId: Long): Flow<List<AreaExerciseRow>>
 
     /** Иконка глаза в строке упражнения: скрыть / вернуть. */
     @Query("UPDATE exercise SET isHidden = :hidden WHERE id = :id")
@@ -120,6 +122,15 @@ interface CatalogDao {
 }
 
 data class MuscleWithRole(val muscleId: Long, val name: String, val role: MuscleRole)
+
+/** Строка связи мышцы области с упражнением — для фильтра «Все» и фильтра мышцы. */
+data class AreaExerciseRow(
+    val muscleId: Long,
+    val exerciseId: Long,
+    val name: String,
+    val imagePath: String?,
+    val isHidden: Boolean,
+)
 
 data class MuscleLabel(
     val exerciseId: Long,

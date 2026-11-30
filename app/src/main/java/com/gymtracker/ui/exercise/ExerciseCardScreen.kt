@@ -50,6 +50,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -110,7 +111,7 @@ fun ExerciseCardScreen(
             fontWeight = FontWeight.SemiBold,
             color = palette.text,
             maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
@@ -175,6 +176,8 @@ fun ExerciseCardScreen(
                             Text(
                                 muscle.name,
                                 fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = if (primary) palette.onAccent else palette.accent,
                             )
                         }
@@ -196,11 +199,12 @@ fun ExerciseCardScreen(
                         .padding(12.dp),
                 ) {
                     Text(row.dateLabel, fontSize = 15.sp, color = palette.text)
-                    Row(
+                    FlowRow(
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         row.chips.forEach { chip -> SetChip(chip) }
                     }

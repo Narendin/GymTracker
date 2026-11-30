@@ -80,6 +80,7 @@ fun HistoryScreen(
                     .fillMaxWidth()
                     .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 PeriodChip("Неделя", PeriodFilter.WEEK, state.filter, vm)
                 PeriodChip("Месяц", PeriodFilter.MONTH, state.filter, vm)
@@ -190,6 +191,8 @@ private fun PeriodChip(label: String, filter: PeriodFilter, current: PeriodFilte
         Text(
             label,
             fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = if (active) palette.onAccent else palette.text,
         )
     }

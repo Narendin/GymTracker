@@ -162,7 +162,7 @@ fun SetChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? 
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Text(text, fontSize = 13.sp, color = palette.text)
+        Text(text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = palette.text)
     }
 }
 

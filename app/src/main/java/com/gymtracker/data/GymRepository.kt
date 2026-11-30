@@ -105,9 +105,9 @@ class GymRepository(
     /** A4: фильтр «Все» — упражнения всех областей. */
     fun exercisesAll(query: String): Flow<List<Exercise>> = catalogDao.exercisesAll(query)
     fun muscleLabels(): Flow<List<MuscleLabel>> = catalogDao.muscleLabels()
-    /** C1: видимые/скрытые упражнения выбранной мышцы — отдельными потоками. */
-    fun exercisesForMuscle(muscleId: Long, hidden: Boolean): Flow<List<Exercise>> =
-        catalogDao.exercisesForMuscle(muscleId, hidden)
+    /** C1: строки связей мышца→упражнение области; фильтр и уборка дублей — на стороне ViewModel. */
+    fun areaExerciseRows(areaId: Long): Flow<List<AreaExerciseRow>> =
+        catalogDao.areaExerciseRows(areaId)
 
     /** Иконка глаза: скрыть упражнение или вернуть его в общий список. */
     suspend fun setExerciseHidden(id: Long, hidden: Boolean) =
