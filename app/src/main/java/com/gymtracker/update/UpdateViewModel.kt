@@ -44,6 +44,9 @@ sealed class UpdateState {
      * ключи подписи разные, установку не запускаем.
      */
     data class ReadyToInstall(val canInstall: Boolean, val blockedByDebug: Boolean) : UpdateState()
+
+    /** Система не приняла передачу APK: путей передачи установщику нет. */
+    object InstallFailed : UpdateState()
 }
 
 /**
@@ -105,13 +108,24 @@ class UpdateViewModel(
                 return@launch
             }
             downloadedFile = file
-            val canInstall = installer.canInstall()
-            _ui.value = _ui.value.copy(
-                state = UpdateState.ReadyToInstall(canInstall = canInstall, blockedByDebug = isDebug),
-            )
-            // Копирование APK в поток сессии — файловое IO, не главный поток.
-            if (canInstall && !isDebug) withContext(Dispatchers.IO) { installer.install(file) }
+            installDownloaded(file)
         }
+    }
+
+    /**
+     * Передать скачанный файл установщику и показать результат.
+     *
+     * Копирование APK в поток сессии — файловое IO, не главный поток.
+     * Разрешения нет или сборка отладочная — установку не запускаем.
+     */
+    private suspend fun installDownloaded(file: File) {
+        val canInstall = installer.canInstall()
+        _ui.value = _ui.value.copy(
+            state = UpdateState.ReadyToInstall(canInstall = canInstall, blockedByDebug = isDebug),
+        )
+        if (!canInstall || isDebug) return
+        val accepted = withContext(Dispatchers.IO) { installer.install(file) }
+        if (!accepted) _ui.value = _ui.value.copy(state = UpdateState.InstallFailed)
     }
 
     /** Экран системных настроек с разрешением на установку. */
@@ -127,13 +141,7 @@ class UpdateViewModel(
             _ui.value = _ui.value.copy(state = UpdateState.DownloadFailed)
             return
         }
-        viewModelScope.launch {
-            val canInstall = installer.canInstall()
-            _ui.value = _ui.value.copy(
-                state = UpdateState.ReadyToInstall(canInstall = canInstall, blockedByDebug = isDebug),
-            )
-            if (canInstall && !isDebug) withContext(Dispatchers.IO) { installer.install(file) }
-        }
+        viewModelScope.launch { installDownloaded(file) }
     }
 
     /** Закрыть диалог: результат остаётся в строке настроек. */
@@ -152,6 +160,7 @@ fun updateRowLabel(state: UpdateState, currentVersion: String): String = when (s
     UpdateState.UnreadableResponse -> "нет ответа"
     UpdateState.Downloading -> "скачивание…"
     UpdateState.DownloadFailed -> "не скачалось"
+    UpdateState.InstallFailed -> "не установилось"
     is UpdateState.ReadyToInstall -> when {
         state.blockedByDebug -> "вручную"
         state.canInstall -> "готов"

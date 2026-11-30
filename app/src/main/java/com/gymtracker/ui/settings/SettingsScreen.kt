@@ -178,6 +178,18 @@ private fun UpdateDialog(state: UpdateState, isDebug: Boolean, vm: UpdateViewMod
             secondaryAction = dismiss
             showDebugWarning = false
         }
+        UpdateState.InstallFailed -> {
+            // Ни основной путь, ни запасной не сработали: установщик не
+            // открылся, повтор по скачанному файлу доступен.
+            title = "Установка не удалась"
+            message = "Система не приняла передачу APK установщику. Проверьте " +
+                "разрешение на установку из приложения и повторите."
+            primaryText = "Повторить установку"
+            primaryAction = retry
+            secondaryText = "Закрыть"
+            secondaryAction = dismiss
+            showDebugWarning = false
+        }
         is UpdateState.ReadyToInstall -> {
             // Разрешения нет: установка невозможна, ведём человека в настройки.
             val needPermission = !state.canInstall && !state.blockedByDebug

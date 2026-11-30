@@ -7,12 +7,11 @@ const val MIME_APK = "application/vnd.android.package-archive"
 
 /**
  * План передачи APK установщику. План — данные, а не Intent: логику
- * выбора пути проверяет юнит-test на обычной JVM.
+ * выбора пути проверяет юнит-тест на обычной JVM.
  *
  * [sessionId] — id сессии установщика. [action] — намерение, которое
- * приложение отправляет напрямую: null означает основной путь, сессия
- * подтверждена и установщик откроется через статусный ресивер;
- * ACTION_VIEW с FileProvider выбирается только когда сессия недоступна.
+ * приложение отправляет напрямую. План без намерения и без id сессии
+ * означает, что передачу осуществить нечем.
  * [grantRead] — выдача получателю права чтения передаваемого файла.
  */
 data class InstallIntentPlan(
@@ -23,13 +22,19 @@ data class InstallIntentPlan(
 )
 
 /**
- * План передачи: есть сессия — прямого намерения нет, установщик откроется
- * по статусу сессии; ACTION_VIEW с FileProvider — только при недоступной
- * сессии.
+ * План передачи: основной путь — ACTION_VIEW с FileProvider, когда система
+ * находит обработчик такого намерения ([viewResolvable]): он не зависит от
+ * широкаста подтверждения сессии, который система вправе не послать
+ * приложению. Сессия ([sessionId]) — запасной путь, когда обработчика
+ * нет: установщик откроется статусным ресивером по подтверждению сессии.
+ * Если ни пути нет, план остаётся пустым, и установка не запускается.
  */
-fun planInstallIntent(sessionId: Int?): InstallIntentPlan =
-    if (sessionId != null) {
-        InstallIntentPlan(sessionId, null, MIME_APK, grantRead = true)
-    } else {
-        InstallIntentPlan(null, Intent.ACTION_VIEW, MIME_APK, grantRead = true)
+fun planInstallIntent(sessionId: Int?, viewResolvable: Boolean): InstallIntentPlan =
+    when {
+        viewResolvable ->
+            InstallIntentPlan(null, Intent.ACTION_VIEW, MIME_APK, grantRead = true)
+        sessionId != null ->
+            InstallIntentPlan(sessionId, null, MIME_APK, grantRead = true)
+        else ->
+            InstallIntentPlan(null, null, MIME_APK, grantRead = true)
     }

@@ -76,13 +76,15 @@ class UpdateCheckTest {
     private class RecordingInstaller(
         context: Context,
         var granted: Boolean,
+        var accepted: Boolean = true,
     ) : ApkInstaller(context) {
         val installs = mutableListOf<String>()
         var permissionScreenOpened = 0
         override fun canInstall(): Boolean = granted
         override fun install(file: File): Boolean {
             installs += file.name
-            return true
+            // accepted = false: система не приняла передачу, установщик не открылся.
+            return accepted
         }
 
         override fun openPermissionSettings(): Boolean {
@@ -307,5 +309,31 @@ class UpdateCheckTest {
         displayed("APK скачан")
         assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
+    }
+
+    /**
+     * s9. Система не приняла передачу: диалог «Установка не удалась», строка
+     * «не установилось», повтор по скачанному файлу без повторного скачивания.
+     */
+    @Test
+    fun s9_installRejectedShowsFailureState() {
+        val installer = RecordingInstaller(context, granted = true, accepted = false)
+        val downloader = FakeDownloader(updatesDir)
+        startWith(UpdateResult.NewVersion(release), downloader, installer, isDebug = false)
+        openSettings()
+
+        compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
+        tapText("Скачать и установить")
+        displayed("Установка не удалась")
+        scrollTo("Повторить установку")
+        tapText("Повторить установку")
+        // Повтор передаёт тот же файл, скачивания второго нет. Передача
+        // асинхронная: ждём второго вызова, а не читаем список сразу.
+        compose.waitUntil(30_000) { installer.installs.size == 2 }
+        assertEquals(listOf("update-v9.9.9.apk", "update-v9.9.9.apk"), installer.installs)
+        assertEquals(1, downloader.downloads)
+
+        tapText("Закрыть")
+        displayed("не установилось")
     }
 }
