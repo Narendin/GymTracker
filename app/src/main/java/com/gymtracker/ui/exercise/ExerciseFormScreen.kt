@@ -56,6 +56,8 @@ const val TAG_ADD_SECONDARY = "add_secondary"
 const val TAG_SAVE = "form_save"
 const val TAG_BODYWEIGHT_TOGGLE = "form_bodyweight"
 const val TAG_FORM_BACK = "form_back"
+/** Фото в форме — тап открывает лист источника (C3a). */
+const val TAG_FORM_PHOTO = "form_photo"
 
 /** C2/C3c — форма упражнения: фото, название, основные и вторичные мышцы, «Сохранить». */
 @Composable
@@ -91,13 +93,14 @@ fun ExerciseFormScreen(
                     .height(150.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
+                    .testTag(TAG_FORM_PHOTO)
                     .clickable { showSheet = true },
                 contentAlignment = Alignment.Center,
             ) {
                 if (state.photoPath != null) {
                     AsyncImage(
                         model = File(state.photoPath),
-                        contentDescription = null,
+                        contentDescription = "Фото упражнения",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )

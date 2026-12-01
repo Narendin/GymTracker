@@ -8,17 +8,27 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import android.content.ContentValues
+import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.gymtracker.ui.exercise.TAG_CARD_PHOTO
+import com.gymtracker.ui.exercise.TAG_PHOTO_VIEWER
 import com.gymtracker.ui.history.TAG_ROW_DATE
 import com.gymtracker.ui.muscles.TAG_AREA
 import com.gymtracker.ui.muscles.TAG_MUSCLE
@@ -224,7 +234,16 @@ abstract class FlowTestBase {
 
     /** Текст исчез из дерева (свернутый блок, закрытый диалог): ждёт, а не проверяет мгновенно. */
     protected fun textGone(text: String) {
-        compose.waitUntil(30_000) { !exists(text) }
+        try {
+            compose.waitUntil(30_000) { !exists(text) }
+        } catch (e: Throwable) {
+            fail("Текст «$text» не исчез; теги: ${tagsInTree()}")
+        }
+    }
+
+    /** Текст отсутствует в дереве: мгновенная проверка, лист открывается синхронно с тапом. */
+    protected fun absent(text: String) {
+        compose.onAllNodes(hasText(text)).assertCountEquals(0)
     }
 
     /**
@@ -316,6 +335,30 @@ abstract class FlowTestBase {
         node.performClick()
     }
 
+    /** Теги всех узлов дерева: диагностика упавшего тапа. */
+    private fun tagsInTree(): String {
+        val nodes = compose.onAllNodes(SemanticsMatcher("hasTestTag") {
+            it.config.contains(SemanticsProperties.TestTag)
+        })
+        return nodes.fetchSemanticsNodes().joinToString(",") {
+            it.config[SemanticsProperties.TestTag] as String
+        }
+    }
+
+    /**
+     * Тап в геометрический центр узла с тегом. Границы узла в dp, тап на
+     * устройстве — в пикселях: координаты переводятся через плотность экрана.
+     */
+    protected fun tapTagCenter(tag: String) {
+        val bounds = compose.onNodeWithTag(tag).getBoundsInRoot()
+        val density = InstrumentationRegistry.getInstrumentation().targetContext
+            .resources.displayMetrics.density
+        device.click(
+            ((bounds.left + bounds.right).value / 2f * density).toInt(),
+            ((bounds.top + bounds.bottom).value / 2f * density).toInt(),
+        )
+    }
+
     protected fun tapTag(tag: String) {
         // Ждём появления в дереве: узел под сгибом экрана не «displayed»,
         // поэтому сначала доскроллить, затем клик.
@@ -324,7 +367,7 @@ abstract class FlowTestBase {
                 compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (e: Throwable) {
-            fail("Нет узла с тегом $tag")
+            fail("Нет узла с тегом $tag; дерево: ${tagsInTree()}")
         }
         val node = compose.onNodeWithTag(tag)
         try {
@@ -334,6 +377,120 @@ abstract class FlowTestBase {
         }
         compose.waitUntil(30_000) { node.isDisplayed() }
         node.performClick()
+    }
+
+    /**
+     * Снимок на экране: узел фото с описанием виден (ждём, пока Coil загрузит файл).
+     */
+    protected fun photoPresent() {
+        try {
+            compose.waitUntil(30_000) {
+                try {
+                    compose.onNodeWithContentDescription("Фото упражнения").assertIsDisplayed()
+                    true
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+        } catch (e: Throwable) {
+            fail("Фото не видно; теги: ${tagsInTree()}")
+        }
+    }
+
+    /** Снимка нет: узел фото с описания отсутствует в дереве (заглушка без фото). */
+    protected fun photoAbsent() {
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithContentDescription("Фото упражнения").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** Снимок, добавленный pickFromGallery: запись в галерее, удаляется после импорта. */
+    private var lastGalleryUri: Uri? = null
+
+    /**
+     * Выбор снимка из галереи после тапа по строке листа: добавляем свой файл
+     * в MediaStore, ждём открытия системного выборщика, тапаем самый свежий
+     * снимок (в сетке выборщика он сверху) и подтверждаем кнопкой Done.
+     * Снимок ищется по описанию сетки выборщика (английская локаль эмулятора);
+     * выборщик — внешний процесс, testTag здесь недоступен.
+     */
+    protected fun pickFromGallery(fileName: String) {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures")
+            put(MediaStore.Images.Media.DATE_ADDED, System.currentTimeMillis() / 1000)
+        }
+        val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        if (uri == null) fail("Не удалось добавить снимок $fileName в галерею")
+        ctx.contentResolver.openOutputStream(uri!!)!!.use { out ->
+            Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        lastGalleryUri = uri
+        // Снимок в сетке выборщика подписан «Photo taken on …»; ждём открытия выборщика.
+        val item = pollUntil(10_000) { device.findObjects(By.descContains("Photo taken")).firstOrNull() }
+        if (item == null) fail("Снимок не появился в выборщике галереи")
+        item!!.click()
+        val done = pollUntil(10_000) { device.findObject(By.text("Done")) }
+        if (done == null) fail("Кнопка подтверждения выбора не появилась")
+        done!!.click()
+    }
+
+    /**
+     * Удаление снимка из галереи после импорта приложением: вызывать после
+     * photoPresent (файл скопирован в каталог приложения), иначе приложение
+     * читает удалённый URI и падает. Прогоны не накапливают файлы в Pictures.
+     */
+    protected fun deletePickedPhoto() {
+        val uri = lastGalleryUri ?: return
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .contentResolver.delete(uri, null, null)
+        lastGalleryUri = null
+    }
+
+    /** Опрос внешнего окна: раз в 200 мс до таймаута, значение или null. */
+    protected fun <T> pollUntil(ms: Long, find: () -> T?): T? {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            val v = find()
+            if (v != null) return v
+            Thread.sleep(200)
+        }
+        return null
+    }
+
+    /**
+     * Полноэкранный просмотр открыт: окно Dialog с тегом просмотра видно
+     * Compose-правилу (Dialog доступен правилу как окно того же процесса).
+     */
+    protected fun viewerShown() {
+        try {
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag(TAG_PHOTO_VIEWER).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: Throwable) {
+            fail("Полноэкранный просмотр не открылся; теги: ${tagsInTree()}")
+        }
+    }
+
+    /** Просмотр закрыт: узел с тегом просмотра пропал. */
+    protected fun viewerGone() {
+        try {
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag(TAG_PHOTO_VIEWER).fetchSemanticsNodes().isEmpty()
+            }
+        } catch (e: Throwable) {
+            fail("Просмотр не закрылся; теги: ${tagsInTree()}")
+        }
+    }
+
+    /** Свайп вверх по центру экрана — жест закрытия полноэкранного просмотра. */
+    protected fun swipeUp() {
+        val h = device.displayHeight
+        val x = device.displayWidth / 2
+        device.swipe(x, h * 3 / 4, x, h / 4, 10)
     }
 
     protected fun todayFull(): String = formatDateFull(System.currentTimeMillis())
