@@ -43,6 +43,7 @@ import coil.compose.AsyncImage
 import com.gymtracker.ui.components.OutlinedButton
 import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
+import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
 import java.io.File
 
@@ -125,6 +126,7 @@ fun ExerciseFormScreen(
                 onValueChange = { vm.setFormName(it) },
                 modifier = Modifier.testTag(TAG_FORM_NAME),
                 singleLine = true,
+                keyboardOptions = textKeyboardOptions(),
                 textStyle = TextStyle(fontSize = 16.sp, color = palette.text),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                 decorationBox = { inner ->
