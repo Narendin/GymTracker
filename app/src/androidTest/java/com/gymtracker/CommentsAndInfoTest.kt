@@ -7,12 +7,22 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gymtracker.ui.components.TAG_COMMENT_CANCEL
 import com.gymtracker.ui.components.TAG_COMMENT_COUNTER
+import com.gymtracker.ui.components.TAG_COMMENT_DELETE
 import com.gymtracker.ui.components.TAG_COMMENT_FIELD
+import com.gymtracker.ui.components.TAG_COMMENT_SAVE
 import com.gymtracker.ui.history.TAG_DETAIL_BLOCK_COMMENT
 import com.gymtracker.ui.history.TAG_DETAIL_COMMENT
+import com.gymtracker.ui.history.TAG_JOURNAL_BACK
 import com.gymtracker.ui.history.TAG_ROW
 import com.gymtracker.ui.history.TAG_ROW_COMMENT
+import com.gymtracker.ui.workout.TAG_ADD_EXERCISE
+import com.gymtracker.ui.workout.TAG_ADD_SET
+import com.gymtracker.ui.workout.TAG_FINISH_CONFIRM
+import com.gymtracker.ui.workout.TAG_FINISH_EXERCISE
+import com.gymtracker.ui.workout.TAG_FINISH_WORKOUT
+import com.gymtracker.ui.workout.TAG_START
 import com.gymtracker.ui.workout.TAG_BLOCK_COMMENT
 import com.gymtracker.ui.workout.TAG_BLOCK_ROW
 import com.gymtracker.ui.workout.TAG_INFO
@@ -44,11 +54,11 @@ class CommentsAndInfoTest : FlowTestBase() {
     /** a1. Комментарий тренировки над блоками, комментарий упражнения под чипами. */
     @Test
     fun a1_workoutAndExerciseComments() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         // Повторы не набраны: на чистой базе поля подставлены подстановкой
         // (повторы по умолчанию 10), чип «10 × 40 кг».
         displayed("10 × 40 кг")
@@ -61,14 +71,14 @@ class CommentsAndInfoTest : FlowTestBase() {
         fieldHas(TAG_COMMENT_FIELD, "")
         typeInto(TAG_COMMENT_FIELD, "Было сложно")
         fieldHas(TAG_COMMENT_FIELD, "Было сложно")
-        tapText("Сохранить")
+        tapTag(TAG_COMMENT_SAVE)
         displayed("Было сложно")
 
         // Комментарий упражнения — под чипами раскрытого блока.
         tapTag(TAG_BLOCK_COMMENT)
         displayed("Комментарий упражнения")
         typeInto(TAG_COMMENT_FIELD, "Левая рука отставала")
-        tapText("Сохранить")
+        tapTag(TAG_COMMENT_SAVE)
         displayed("Левая рука отставала")
 
         // Тап по строке сворачивает блок: комментарий упражнения скрыт, комментарий
@@ -81,12 +91,12 @@ class CommentsAndInfoTest : FlowTestBase() {
         // блок комментария не показывает; нижние кнопки появляются (A3a).
         tapTag(TAG_BLOCK_ROW)
         displayed("Левая рука отставала")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         tagGone(TAG_BLOCK_COMMENT)
 
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         displayed("Завершить тренировку?")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
         counterValue(TAG_TOTAL, "1")
 
         // B2: комментарий тренировки над блоками, комментарий упражнения под чипами.
@@ -97,7 +107,7 @@ class CommentsAndInfoTest : FlowTestBase() {
         displayed("Левая рука отставала")
 
         // B1: комментарий тренировки в строке журнала под датой.
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         tagHas(TAG_ROW_COMMENT, "Было сложно")
 
         device.pressBack()
@@ -115,7 +125,7 @@ class CommentsAndInfoTest : FlowTestBase() {
         // у блоков без комментария строка показывает подсказ под тем же тегом.
         tapTagIndex(TAG_DETAIL_BLOCK_COMMENT, 0)
         fieldHas(TAG_COMMENT_FIELD, "Левая рука отставала")
-        tapText("Отмена")
+        tapTag(TAG_COMMENT_CANCEL)
 
         // Ввод 250 знаков: поле принимает, счётчик показывает «250 / 250».
         // 251-й знак отклоняется: поле остаётся 250 знаков.
@@ -126,10 +136,10 @@ class CommentsAndInfoTest : FlowTestBase() {
         compose.onNodeWithTag(TAG_COMMENT_FIELD).performTextInput("!")
         fieldHas(TAG_COMMENT_FIELD, longText(250))
         tagHas(TAG_COMMENT_COUNTER, "250 / 250")
-        tapText("Сохранить")
+        tapTag(TAG_COMMENT_SAVE)
 
         // Строка журнала показывает длинный комментарий (обрывается многоточием).
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         tagHas(TAG_ROW_COMMENT, longText(250))
 
         // «Удалить» очищает комментарий: строка деталей снова с подсказом,
@@ -137,9 +147,9 @@ class CommentsAndInfoTest : FlowTestBase() {
         compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
         tapTag(TAG_DETAIL_COMMENT)
         fieldHas(TAG_COMMENT_FIELD, longText(250))
-        tapText("Удалить")
+        tapTag(TAG_COMMENT_DELETE)
         tagHas(TAG_DETAIL_COMMENT, "Добавить комментарий")
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         tagGone(TAG_ROW_COMMENT)
 
         device.pressBack()
@@ -149,12 +159,12 @@ class CommentsAndInfoTest : FlowTestBase() {
     /** c3. Иконка «i» в раскрытом активном блоке: лист истории упражнения. */
     @Test
     fun c3_infoIconOpensHistorySheet() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 40 кг")
 
         // Иконка «i» в раскрытом активном блоке: тап открывает лист истории.
@@ -184,20 +194,20 @@ class CommentsAndInfoTest : FlowTestBase() {
         displayed("Тренировка")
         compose.waitUntil(30_000) { device.currentPackageName == appPackage }
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
         counterValue(TAG_TOTAL, "2")
     }
 
     /** d4. Упражнение без истории: лист показывает пустое состояние. */
     @Test
     fun d4_infoSheetEmptyState() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Отжимания от пола")
         typeInto(TAG_REPS, "10")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 повт.")
 
         tapTag(TAG_INFO)
@@ -210,21 +220,21 @@ class CommentsAndInfoTest : FlowTestBase() {
         device.pressBack()
         tagGone(TAG_INFO_SHEET)
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
         counterValue(TAG_TOTAL, "3")
     }
 
     /** e5. Дата строки листа — дата тренировки, не id сессии. */
     @Test
     fun e5_infoSheetDateIsTrainingDate() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         tapTag(TAG_INFO)
         displayedInLabel("История упражнения")
         // Строки листа: завершённые тренировки с этим упражнением (a1 и c3);
@@ -233,8 +243,8 @@ class CommentsAndInfoTest : FlowTestBase() {
         displayedInLabel(todayFull())
         displayedInLabel("10 × 40 кг")
         device.pressBack()
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
     }
 }

@@ -14,9 +14,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gymtracker.ui.exercise.TAG_CARD_HISTORY_ROW
+import com.gymtracker.ui.history.TAG_DELETE_CONFIRM
+import com.gymtracker.ui.history.TAG_DELETE_SESSION
 import com.gymtracker.ui.history.TAG_DETAIL_DATE
+import com.gymtracker.ui.history.TAG_JOURNAL_BACK
 import com.gymtracker.ui.history.TAG_ROW
+import com.gymtracker.ui.workout.TAG_ADD_EXERCISE
+import com.gymtracker.ui.workout.TAG_ADD_SET
 import com.gymtracker.ui.workout.TAG_BLOCK_ROW
+import com.gymtracker.ui.workout.TAG_FINISH_CONFIRM
+import com.gymtracker.ui.workout.TAG_FINISH_EXERCISE
+import com.gymtracker.ui.workout.TAG_FINISH_WORKOUT
+import com.gymtracker.ui.workout.TAG_START
+import com.gymtracker.ui.workout.TAG_EDIT_DELETE
 import com.gymtracker.ui.workout.TAG_EDIT_REPS
 import com.gymtracker.ui.workout.TAG_EDIT_WEIGHT
 import com.gymtracker.ui.workout.TAG_LAST
@@ -45,15 +55,15 @@ class JournalDetailsTest : FlowTestBase() {
     /** a1. Первая тренировка: создание полного цикла и детали через счётчик «Последняя тренировка». */
     @Test
     fun a1_firstWorkoutDetailsFromCounter() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 40 кг")
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
         counterValue(TAG_TOTAL, "1")
 
         tapTag(TAG_LAST)
@@ -64,7 +74,7 @@ class JournalDetailsTest : FlowTestBase() {
         displayed("10 × 40 кг")
         displayed("Удалить тренировку")
 
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         // Строка журнала: основная мышца, число упражнений, тоннаж.
         displayed("грудь")
         displayed("1 упражнение")
@@ -96,26 +106,26 @@ class JournalDetailsTest : FlowTestBase() {
     /** c3. Вторая тренировка: строки журнала, детали через верхнюю строку, счётчики. */
     @Test
     fun c3_secondWorkoutJournalRowsAndDetails() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Приседания со штангой")
         typeInto(TAG_WEIGHT, "60")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 60 кг")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
         // A3a: активного блока нет — нижние кнопки возвращаются.
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим гантелей лёжа")
         typeInto(TAG_WEIGHT, "20")
         typeInto(TAG_REPS, "12")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("12 × 20 кг")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         displayed("Завершить тренировку?")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
 
         tapTab("Журнал")
         compose.onAllNodesWithTag(TAG_ROW).assertCountEquals(2)
@@ -129,7 +139,7 @@ class JournalDetailsTest : FlowTestBase() {
         displayed("10 × 60 кг")
         displayed("12 × 20 кг")
 
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         compose.onNodeWithTag(TAG_LAST).assertIsDisplayed()
 
@@ -141,20 +151,20 @@ class JournalDetailsTest : FlowTestBase() {
     /** d4. Удаление подхода из завершённого блока пересчитывает тоннаж; чипы в деталях прошлой тренировки read-only. */
     @Test
     fun d4_journalChipsAreReadOnly() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Приседания со штангой")
         typeInto(TAG_WEIGHT, "80")
         typeInto(TAG_REPS, "5")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("5 × 80 кг")
 
         typeInto(TAG_WEIGHT, "90")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("5 × 90 кг")
 
         // Завершить блок — он свёрнут в одну строку, чипы скрыты.
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
         // Раскрыть блок тапом по строке: чипы появляются, тап по чипу — диалог правки.
         tapTag(TAG_BLOCK_ROW)
@@ -164,19 +174,20 @@ class JournalDetailsTest : FlowTestBase() {
         displayed("Правка подхода")
         fieldHas(TAG_EDIT_WEIGHT, "80")
         fieldHas(TAG_EDIT_REPS, "5")
-        tapText("Удалить")
+        tapTag(TAG_EDIT_DELETE)
 
-        // Чип «5 × 80 кг» исчез, «5 × 90 кг» остался; тоннаж: 90×5=450.
-        compose.onNodeWithText("5 × 80 кг").assertDoesNotExist()
+        // Чип «5 × 80 кг» исчез (удаление идёт через Room — ждём), «5 × 90 кг»
+        // остался; тоннаж: 90×5=450.
+        textGone("5 × 80 кг")
         displayed("5 × 90 кг")
 
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         tapTab("Журнал")
         compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
         displayedInLabel("450 кг")
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         displayed("Начать тренировку")
 
@@ -189,7 +200,7 @@ class JournalDetailsTest : FlowTestBase() {
         chip.assertIsDisplayed()
         chip.assert(hasClickAction().not())
 
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         displayed("Начать тренировку")
     }
@@ -197,26 +208,26 @@ class JournalDetailsTest : FlowTestBase() {
     /** e5. Две тренировки перед цепочкой удалений: журнал, счётчик и карточка «Жим штанги лёжа». */
     @Test
     fun e5_twoWorkoutsBeforeDeletionChain() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 40 кг")
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим гантелей лёжа")
         typeInto(TAG_WEIGHT, "20")
         typeInto(TAG_REPS, "12")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("12 × 20 кг")
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         counterValue(TAG_TOTAL, "5")
     }
@@ -231,8 +242,8 @@ class JournalDetailsTest : FlowTestBase() {
         // В деталях панель не показывается: табы отсутствуют в дереве.
         compose.onNodeWithContentDescription("Журнал").assertDoesNotExist()
 
-        tapText("Удалить тренировку")
-        tapText("Удалить")
+        tapTag(TAG_DELETE_SESSION)
+        tapTag(TAG_DELETE_CONFIRM)
 
         // После удаления: список журнала, панель видна.
         displayed("Журнал")
@@ -244,8 +255,8 @@ class JournalDetailsTest : FlowTestBase() {
         tapTag(TAG_LAST)
         displayed("← Журнал")
 
-        tapText("Удалить тренировку")
-        tapText("Удалить")
+        tapTag(TAG_DELETE_SESSION)
+        tapTag(TAG_DELETE_CONFIRM)
 
         // Возврат на журнал, панель видна, активен таб «Журнал».
         displayed("Журнал")
@@ -263,8 +274,8 @@ class JournalDetailsTest : FlowTestBase() {
         tapTag(TAG_CARD_HISTORY_ROW)
         displayed("← Журнал")
 
-        tapText("Удалить тренировку")
-        tapText("Удалить")
+        tapTag(TAG_DELETE_SESSION)
+        tapTag(TAG_DELETE_CONFIRM)
 
         // Возврат на «Мышцы»: панель видна (top — Tab).
         displayed("Мышцы")
@@ -292,16 +303,16 @@ class JournalDetailsTest : FlowTestBase() {
         displayedInLabel(todayFull())
         tagHasTime(TAG_WORKOUT_SUB, listOf(startBefore, startAfter))
 
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_WEIGHT, "60")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 60 кг")
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
         val finishBefore = formatTime(System.currentTimeMillis())
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
         val finishAfter = formatTime(System.currentTimeMillis())
 
         tapTab("Журнал")
@@ -315,7 +326,7 @@ class JournalDetailsTest : FlowTestBase() {
         tagHasTime(TAG_DETAIL_DATE, listOf(startBefore, startAfter))
         tagHasTime(TAG_DETAIL_DATE, listOf(finishBefore, finishAfter))
 
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         // Из журнала-таба возвращаемся на A1 табом «Тренировка»: «Назад» от
         // верхнего экрана сворачивает приложение.
         tapTab("Тренировка")

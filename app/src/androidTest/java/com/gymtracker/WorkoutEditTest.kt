@@ -8,10 +8,21 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gymtracker.ui.history.TAG_JOURNAL_BACK
 import com.gymtracker.ui.history.TAG_ROW
+import com.gymtracker.ui.workout.TAG_ADD_EXERCISE
+import com.gymtracker.ui.workout.TAG_ADD_SET
 import com.gymtracker.ui.workout.TAG_BLOCK_ROW
+import com.gymtracker.ui.workout.TAG_EDIT_DELETE
 import com.gymtracker.ui.workout.TAG_EDIT_REPS
+import com.gymtracker.ui.workout.TAG_EDIT_SAVE
 import com.gymtracker.ui.workout.TAG_EDIT_WEIGHT
+import com.gymtracker.ui.workout.TAG_FINISH_CONFIRM
+import com.gymtracker.ui.workout.TAG_FINISH_EXERCISE
+import com.gymtracker.ui.workout.TAG_FINISH_WORKOUT
+import com.gymtracker.ui.workout.TAG_NOSETS_FINISH
+import com.gymtracker.ui.workout.TAG_RESUME_BLOCK
+import com.gymtracker.ui.workout.TAG_START
 import com.gymtracker.ui.workout.TAG_REPS
 import com.gymtracker.ui.workout.TAG_REST_TIMER
 import com.gymtracker.ui.workout.TAG_TOTAL
@@ -35,12 +46,12 @@ class WorkoutEditTest : FlowTestBase() {
     /** a1. Правка подхода: диалог с текущими значениями, чип и тоннаж обновляются. */
     @Test
     fun a1_editSetUpdatesChipAndTonnage() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         typeInto(TAG_WEIGHT, "50")
         typeInto(TAG_REPS, "8")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("8 × 50 кг")
 
         // Тап по чипу открывает диалог правки с текущими значениями.
@@ -54,23 +65,23 @@ class WorkoutEditTest : FlowTestBase() {
         // экрана, а не vm.uiState.value (иначе набитый текст не появляется).
         typeInto(TAG_EDIT_WEIGHT, "60")
         fieldHas(TAG_EDIT_WEIGHT, "60")
-        tapText("Сохранить")
+        tapTag(TAG_EDIT_SAVE)
 
         // Чип обновлён, диалог закрыт.
         displayed("8 × 60 кг")
         compose.onNodeWithText("Правка подхода").assertDoesNotExist()
 
         // Завершить упражнение и тренировку — тоннаж пересчитан (60×8=480).
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         counterValue(TAG_TOTAL, "1")
         // Проверка тоннажа в журнале: 480 кг.
         tapTab("Журнал")
         compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
         displayedInLabel("480 кг")
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         displayed("Начать тренировку")
     }
@@ -78,20 +89,20 @@ class WorkoutEditTest : FlowTestBase() {
     /** b2. Удаление подхода из завершённого блока: чип исчезает, тоннаж пересчитывается. */
     @Test
     fun b2_deleteSetFromCompletedBlock() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Приседания со штангой")
         typeInto(TAG_WEIGHT, "80")
         typeInto(TAG_REPS, "5")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("5 × 80 кг")
 
         typeInto(TAG_WEIGHT, "90")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("5 × 90 кг")
 
         // Завершить блок — он свёрнут в одну строку, чипы скрыты.
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
         // Раскрыть блок тапом по строке: чипы появляются, тап по чипу — диалог правки.
         tapTag(TAG_BLOCK_ROW)
@@ -103,21 +114,21 @@ class WorkoutEditTest : FlowTestBase() {
         fieldHas(TAG_EDIT_REPS, "5")
 
         // Удалить подход.
-        tapText("Удалить")
+        tapTag(TAG_EDIT_DELETE)
 
         // Чип «5 × 80 кг» исчез (удаление уходит через Room, ждём состояние),
         // «5 × 90 кг» остался.
         textGone("5 × 80 кг")
         displayed("5 × 90 кг")
 
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         // Тоннаж: 90×5=450.
         tapTab("Журнал")
         compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
         displayedInLabel("450 кг")
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         displayed("Начать тренировку")
     }
@@ -125,25 +136,25 @@ class WorkoutEditTest : FlowTestBase() {
     /** c3. Удаление последнего подхода блока — показывается A6 «Подходов нет». */
     @Test
     fun c3_deleteLastSetShowsNoSetsDialog() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим гантелей лёжа")
         typeInto(TAG_WEIGHT, "30")
         typeInto(TAG_REPS, "10")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 30 кг")
 
         // Удалить единственный подход через диалог.
         tapText("10 × 30 кг")
         displayed("Правка подхода")
-        tapText("Удалить")
+        tapTag(TAG_EDIT_DELETE)
 
         // A6: «Подходов нет».
         displayed("Подходов нет")
-        tapText("Завершить без записи")
+        tapTag(TAG_NOSETS_FINISH)
 
         // Блок удалён, сессия пуста — завершение без подтверждения.
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         compose.onNodeWithText("Завершить тренировку?").assertDoesNotExist()
         displayed("Начать тренировку")
         // Тренировка не записана: счётчик не вырос.
@@ -153,15 +164,15 @@ class WorkoutEditTest : FlowTestBase() {
     /** d4. Активный блок сворачивается в одну строку и раскрывается тапом по строке. */
     @Test
     fun d4_activeBlockCollapseAndExpand() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим гантелей лёжа")
 
         // Активный блок по умолчанию раскрыт: поля ввода на месте.
         compose.onNodeWithTag(TAG_REPS).assertIsDisplayed()
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "25")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 25 кг")
         // Добавление подхода раскрытие не меняет — блок остаётся открытым.
         compose.onNodeWithTag(TAG_REPS).assertIsDisplayed()
@@ -195,7 +206,7 @@ class WorkoutEditTest : FlowTestBase() {
 
         // В раскрытом блоке подход добавляется.
         typeInto(TAG_REPS, "12")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("12 × 25 кг")
 
         // Перезапуск приложения: состояние ViewModel новое, активный блок по
@@ -207,14 +218,14 @@ class WorkoutEditTest : FlowTestBase() {
         textGone("↻")
         textGone("Добавить упражнение")
 
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         // Завершённый блок свёрнут: чипы скрыты; состояние приходит асинхронно,
         // поэтому ждем исчезновения, а не проверяем мгновенно.
         textGone("12 × 25 кг")
 
         // Второе упражнение: активный блок раскрыт, свёрнутый завершённый
         // раскрывают тапом по строке; «↻» не появляется, пока есть активное упражнение.
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Приседания со штангой")
         tapTagIndex(TAG_BLOCK_ROW, 0)
         displayed("12 × 25 кг")
@@ -224,10 +235,10 @@ class WorkoutEditTest : FlowTestBase() {
         // 5 повторов), поэтому повторы задаем явно перед новым подходом.
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "70")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 70 кг")
 
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         // A3a: активного упражнения нет — нижние кнопки доступны, «↻» появляется
         // на последнем завершённом блоке в раскрытом виде. Тап по «↻» делает блок
         // активным и раскрывает, поля подставлены из последнего подхода.
@@ -236,17 +247,17 @@ class WorkoutEditTest : FlowTestBase() {
         displayed("Добавить упражнение")
         tapTagIndex(TAG_BLOCK_ROW, 1)
         displayed("↻")
-        tapText("↻")
+        tapTag(TAG_RESUME_BLOCK)
         // «↻» делает блок активным: нижние кнопки снова скрыты; ждем обновления состояния.
         textGone("Добавить упражнение")
         fieldHas(TAG_REPS, "10")
         fieldHas(TAG_WEIGHT, "70")
         displayed("10 × 70 кг")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         displayed("Завершить тренировку?")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
 
         // Тренировка записана: a1 и b2 добавили по одной, этот шаг — третью.
         counterValue(TAG_TOTAL, "3")
@@ -264,19 +275,19 @@ class WorkoutEditTest : FlowTestBase() {
         compose.waitUntil(30_000) { timerHas("00:0") }
         compose.waitUntil(30_000) { timerHas("00:1") }
 
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим штанги лёжа")
         // Поля подставлены из истории упражнения (a1 оставил 8 повторов),
         // поэтому повторы задаем явно.
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 40 кг")
         // Сброс: время считается от нового подхода, значение снова малое.
         compose.waitUntil(30_000) { timerHas("00:0") }
 
         typeInto(TAG_WEIGHT, "50")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 50 кг")
         compose.waitUntil(30_000) { timerHas("00:0") }
         // Рост: счётчик идёт вперёд — через десять секунд значение в «00:1x.x».
@@ -287,7 +298,7 @@ class WorkoutEditTest : FlowTestBase() {
         val before = timerSeconds()
         tapText("10 × 50 кг")
         displayed("Правка подхода")
-        tapText("Удалить")
+        tapTag(TAG_EDIT_DELETE)
         // Удаление уходит через Room: чип исчезает не в момент тапа, ждём состояние.
         compose.waitUntil(30_000) {
             compose.onAllNodes(hasText("10 × 50 кг")).fetchSemanticsNodes().isEmpty()
@@ -298,9 +309,9 @@ class WorkoutEditTest : FlowTestBase() {
             throw AssertionError("Удаление последнего подхода сдвинуло отсчёт отдыха")
         }
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
         // Сессии нет — таймер исчезает.
         countTag(TAG_REST_TIMER, 0)
     }

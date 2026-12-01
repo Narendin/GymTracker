@@ -54,6 +54,14 @@ const val TAG_DETAIL_DATE = "detail_date"
 const val TAG_ROW_COMMENT = "journal_comment"
 const val TAG_DETAIL_COMMENT = "detail_comment"
 const val TAG_DETAIL_BLOCK_COMMENT = "detail_block_comment"
+/** Кнопка возврата из деталей записи в журнал. */
+const val TAG_JOURNAL_BACK = "journal_back"
+/** Кнопка удаления тренировки в деталях записи. */
+const val TAG_DELETE_SESSION = "delete_session"
+/** Кнопка подтверждения удаления в диалоге. */
+const val TAG_DELETE_CONFIRM = "delete_confirm"
+/** Кнопка отмены удаления в диалоге. */
+const val TAG_DELETE_CANCEL = "delete_cancel"
 
 /**
  * B1 — Журнал; B2 — детали тренировки.
@@ -117,7 +125,7 @@ fun HistoryScreen(
             BackHeader("← Журнал", onClick = {
                 vm.closeDetail()
                 onCloseDetail()
-            })
+            }, modifier = Modifier.testTag(TAG_JOURNAL_BACK))
             ScreenTitle(detail.dateLabel, Modifier.padding(top = 4.dp).testTag(TAG_DETAIL_DATE))
             ScreenSub(detail.subLabel)
             Column(
@@ -140,7 +148,7 @@ fun HistoryScreen(
                         onEditComment = { vm.openComment(block.blockId) },
                     )
                 }
-                DangerSmallButton("Удалить тренировку", onClick = { vm.requestDelete() })
+                DangerSmallButton("Удалить тренировку", onClick = { vm.requestDelete() }, modifier = Modifier.testTag(TAG_DELETE_SESSION))
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -152,6 +160,8 @@ fun HistoryScreen(
                 secondaryText = "Отмена",
                 onPrimary = { vm.confirmDelete(); onDeleted() },
                 onSecondary = { vm.cancelDelete() },
+                primaryTag = TAG_DELETE_CONFIRM,
+                secondaryTag = TAG_DELETE_CANCEL,
             )
         }
         // Диалог комментария: тренировка или блок упражнения — правка из деталей записи.

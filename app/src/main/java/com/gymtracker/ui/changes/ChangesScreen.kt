@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +61,23 @@ import com.gymtracker.util.plural
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
+
+/** testTag для автотестов. */
+const val TAG_ADD_GROUP = "changes_add_group"
+const val TAG_GROUP_ROW = "changes_group_row"
+const val TAG_SAVE_GROUP = "changes_save_group"
+const val TAG_CANCEL_GROUP = "changes_cancel_group"
+const val TAG_BACK = "changes_back"
+const val TAG_PHOTO = "changes_photo"
+const val TAG_COMPARE = "changes_compare"
+const val TAG_DELETE = "changes_delete"
+const val TAG_CANCEL_SELECTION = "changes_cancel_selection"
+const val TAG_ADD_PHOTO = "changes_add_photo"
+const val TAG_CAMERA = "changes_camera"
+const val TAG_GALLERY = "changes_gallery"
+const val TAG_DELETE_CONFIRM = "changes_delete_confirm"
+const val TAG_DELETE_CANCEL = "changes_delete_cancel"
+const val TAG_COMPARE_THUMB = "changes_compare_thumb"
 
 /** E1 — список групп; E2/E2a/E3/E4 — экран группы фото. */
 @Composable
@@ -95,6 +113,7 @@ private fun GroupList(vm: ChangesViewModel, state: ChangesUiState) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(palette.panel)
+                        .testTag(TAG_GROUP_ROW)
                         .clickable { vm.openGroupPhotos(group.id, group.name) }
                         .padding(12.dp),
                 ) {
@@ -114,7 +133,7 @@ private fun GroupList(vm: ChangesViewModel, state: ChangesUiState) {
                     }
                 }
             }
-            OutlinedButton("Новая группа", onClick = { vm.openAdd() })
+            OutlinedButton("Новая группа", onClick = { vm.openAdd() }, modifier = Modifier.testTag(TAG_ADD_GROUP))
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -163,9 +182,9 @@ private fun AddGroupDialog(vm: ChangesViewModel, state: ChangesUiState) {
                 },
             )
             Spacer(Modifier.height(12.dp))
-            PrimaryButton("Сохранить", onClick = { vm.saveGroup() })
+            PrimaryButton("Сохранить", onClick = { vm.saveGroup() }, modifier = Modifier.testTag(TAG_SAVE_GROUP))
             Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton("Отмена", onClick = { vm.closeAdd() })
+            OutlinedSmallButton("Отмена", onClick = { vm.closeAdd() }, modifier = Modifier.testTag(TAG_CANCEL_GROUP))
         }
     }
 }
@@ -199,7 +218,7 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
     ) { uri -> if (uri != null) vm.addFromGallery(context.contentResolver, uri) }
 
     Column(Modifier.fillMaxWidth()) {
-        BackHeader("← Изменения", onClick = { vm.closeGroup() })
+        BackHeader("← Изменения", onClick = { vm.closeGroup() }, modifier = Modifier.testTag(TAG_BACK))
         ScreenTitle(groupName)
 
         Column(
@@ -229,6 +248,7 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                             .height(100.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(palette.photo)
+                            .testTag(TAG_PHOTO)
                             .then(
                                 if (isSelected) {
                                     Modifier.border(2.dp, palette.accent, RoundedCornerShape(10.dp))
@@ -293,18 +313,18 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                 ) {
                     if (state.selected.size >= 2) {
                         Box(Modifier.weight(1f)) {
-                            OutlinedSmallButton("Сравнить", onClick = { vm.openCompare() })
+                            OutlinedSmallButton("Сравнить", onClick = { vm.openCompare() }, modifier = Modifier.testTag(TAG_COMPARE))
                         }
                     }
                     Box(Modifier.weight(1f)) {
-                        DangerSmallButton("Удалить", onClick = { vm.requestDelete() })
+                        DangerSmallButton("Удалить", onClick = { vm.requestDelete() }, modifier = Modifier.testTag(TAG_DELETE))
                     }
                     Box(Modifier.weight(1f)) {
-                        OutlinedSmallButton("Отменить", onClick = { vm.clearSelection() })
+                        OutlinedSmallButton("Отменить", onClick = { vm.clearSelection() }, modifier = Modifier.testTag(TAG_CANCEL_SELECTION))
                     }
                 }
             } else {
-                OutlinedButton("Добавить", onClick = { showSheet = true })
+                OutlinedButton("Добавить", onClick = { showSheet = true }, modifier = Modifier.testTag(TAG_ADD_PHOTO))
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -318,6 +338,8 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                 secondaryText = "Отмена",
                 onPrimary = { vm.confirmDelete() },
                 onSecondary = { vm.cancelDelete() },
+                primaryTag = TAG_DELETE_CONFIRM,
+                secondaryTag = TAG_DELETE_CANCEL,
             )
         }
     }
@@ -331,6 +353,7 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .testTag(TAG_CAMERA)
                         .clickable {
                             val dir = File(context.cacheDir, "camera").apply { mkdirs() }
                             val file = File(dir, "shot_${System.currentTimeMillis()}.jpg")
@@ -350,6 +373,7 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .testTag(TAG_GALLERY)
                         .clickable {
                             galleryLauncher.launch("image/*")
                             showSheet = false
@@ -494,6 +518,7 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
                             Box(
                                 Modifier
                                     .size(56.dp)
+                                    .testTag(TAG_COMPARE_THUMB)
                                     .clip(RoundedCornerShape(8.dp))
                                     .then(
                                         if (cmpPager.currentPage == i) {

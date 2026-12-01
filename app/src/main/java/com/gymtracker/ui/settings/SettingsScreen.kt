@@ -39,8 +39,13 @@ import com.gymtracker.update.UpdateViewModel
 import com.gymtracker.update.formatReleaseDate
 import com.gymtracker.update.updateRowLabel
 
-/** testTag для автотестов: строка «Проверка обновлений». */
+/** testTag для автотестов. */
+const val TAG_THEME_DARK = "theme_dark"
+const val TAG_THEME_LIGHT = "theme_light"
+const val TAG_THEME_SYSTEM = "theme_system"
 const val TAG_UPDATE_ROW = "update_row"
+const val TAG_UPDATE_PRIMARY_BUTTON = "update_primary_button"
+const val TAG_UPDATE_SECONDARY_BUTTON = "update_secondary_button"
 
 /** D1. Настройки: тема, серые пункты фазы 2, проверка обновлений, о приложении. */
 @Composable
@@ -63,9 +68,9 @@ fun SettingsScreen(settings: SettingsStore, updateVm: UpdateViewModel) {
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
             SectionLabel("Тема")
-            ThemeOption("Тёмная", ThemeMode.DARK, mode.value, settings)
-            ThemeOption("Светлая", ThemeMode.LIGHT, mode.value, settings)
-            ThemeOption("Как в системе", ThemeMode.SYSTEM, mode.value, settings)
+            ThemeOption("Тёмная", ThemeMode.DARK, mode.value, settings, Modifier.testTag(TAG_THEME_DARK))
+            ThemeOption("Светлая", ThemeMode.LIGHT, mode.value, settings, Modifier.testTag(TAG_THEME_LIGHT))
+            ThemeOption("Как в системе", ThemeMode.SYSTEM, mode.value, settings, Modifier.testTag(TAG_THEME_SYSTEM))
 
             SectionLabel("Данные")
             SettingsRow("Экспорт", "фаза 2", enabled = false)
@@ -255,10 +260,10 @@ private fun UpdateDialog(state: UpdateState, isDebug: Boolean, vm: UpdateViewMod
                 )
             }
             if (primaryText != null && primaryAction != null) {
-                PrimaryButton(primaryText, onClick = primaryAction)
+                PrimaryButton(primaryText, onClick = primaryAction, modifier = Modifier.testTag(TAG_UPDATE_PRIMARY_BUTTON))
                 Spacer(Modifier.height(8.dp))
             }
-            OutlinedSmallButton(secondaryText, onClick = secondaryAction)
+            OutlinedSmallButton(secondaryText, onClick = secondaryAction, modifier = Modifier.testTag(TAG_UPDATE_SECONDARY_BUTTON))
         }
     }
 }
@@ -275,11 +280,17 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ThemeOption(label: String, mode: ThemeMode, current: ThemeMode, settings: SettingsStore) {
+private fun ThemeOption(
+    label: String,
+    mode: ThemeMode,
+    current: ThemeMode,
+    settings: SettingsStore,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalGymPalette.current
     val selected = mode == current
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(56.dp)
             .clip(RoundedCornerShape(12.dp))
