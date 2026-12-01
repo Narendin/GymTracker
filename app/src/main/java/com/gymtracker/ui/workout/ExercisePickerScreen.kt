@@ -38,9 +38,12 @@ import com.gymtracker.ui.components.ExerciseThumb
 import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.theme.LocalGymPalette
 
-/** testTag для автотестов: поле поиска и строки списка выбора. */
+/** testTag для автотестов: поле поиска, чипы фильтров, строки списка выбора и кнопка возврата. */
 const val TAG_SEARCH = "picker_search"
 const val TAG_PICK_ROW = "pick_row"
+const val TAG_BACK = "picker_back"
+const val TAG_PICK_ALL = "pick_all"
+const val TAG_PICK_AREA = "pick_area"
 
 /** A4. Выбор упражнения (вложенный из A2/A3): тап возвращает активным блоком. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -50,7 +53,7 @@ fun ExercisePickerScreen(vm: PickerViewModel, onBack: () -> Unit) {
     val palette = LocalGymPalette.current
 
     Column(Modifier.fillMaxWidth()) {
-        BackHeader("← Тренировка", onClick = onBack)
+        BackHeader("← Тренировка", onClick = onBack, modifier = Modifier.testTag(TAG_BACK))
         ScreenTitle("Добавить упражнение", Modifier.padding(top = 4.dp))
 
         // Поиск находит и по названию, и по мышце.
@@ -94,12 +97,18 @@ fun ExercisePickerScreen(vm: PickerViewModel, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PickerChip("Все", active = state.areaId == null, onClick = { vm.selectArea(null) })
+            PickerChip(
+                "Все",
+                active = state.areaId == null,
+                onClick = { vm.selectArea(null) },
+                modifier = Modifier.testTag(TAG_PICK_ALL),
+            )
             state.areas.forEach { area ->
                 PickerChip(
                     area.name,
                     active = area.id == state.areaId,
                     onClick = { vm.selectArea(area.id) },
+                    modifier = Modifier.testTag(TAG_PICK_AREA),
                 )
             }
         }
@@ -120,10 +129,15 @@ fun ExercisePickerScreen(vm: PickerViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PickerChip(label: String, active: Boolean, onClick: () -> Unit) {
+private fun PickerChip(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalGymPalette.current
     Box(
-        Modifier
+        modifier
             // Признак выбора — часть семантики: автотест проверяет выбранный фильтр.
             .semantics { selected = active }
             .clip(RoundedCornerShape(17.dp))

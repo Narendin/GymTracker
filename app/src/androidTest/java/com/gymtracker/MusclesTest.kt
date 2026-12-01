@@ -1,5 +1,6 @@
 package com.gymtracker
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,14 +16,26 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gymtracker.ui.exercise.TAG_ADD_PRIMARY
 import com.gymtracker.ui.exercise.TAG_ADD_SECONDARY
+import com.gymtracker.ui.exercise.TAG_CARD_BACK
 import com.gymtracker.ui.exercise.TAG_CARD_HISTORY_ROW
 import com.gymtracker.ui.exercise.TAG_DELETE
+import com.gymtracker.ui.exercise.TAG_DELETE_CANCEL
+import com.gymtracker.ui.exercise.TAG_DELETE_CONFIRM
 import com.gymtracker.ui.exercise.TAG_EDIT
 import com.gymtracker.ui.exercise.TAG_FORM_CHIP
 import com.gymtracker.ui.exercise.TAG_FORM_NAME
+import com.gymtracker.ui.exercise.TAG_PICKER_ROW
 import com.gymtracker.ui.exercise.TAG_SAVE
+import com.gymtracker.ui.history.TAG_JOURNAL_BACK
 import com.gymtracker.ui.history.TAG_ROW
 import com.gymtracker.ui.muscles.TAG_ADD_EXERCISE
+import com.gymtracker.ui.workout.TAG_ADD_EXERCISE as TAG_WORKOUT_ADD
+import com.gymtracker.ui.workout.TAG_ADD_SET
+import com.gymtracker.ui.workout.TAG_FINISH_CONFIRM
+import com.gymtracker.ui.workout.TAG_FINISH_EXERCISE
+import com.gymtracker.ui.workout.TAG_FINISH_WORKOUT
+import com.gymtracker.ui.workout.TAG_NOSETS_CONTINUE
+import com.gymtracker.ui.workout.TAG_START
 import com.gymtracker.ui.muscles.TAG_EYE
 import com.gymtracker.ui.muscles.TAG_HIDDEN_HEADER
 import com.gymtracker.ui.muscles.TAG_MUSCLE
@@ -31,6 +44,7 @@ import com.gymtracker.ui.muscles.TAG_MUSCLE_ROW
 import com.gymtracker.ui.workout.TAG_REPS
 import com.gymtracker.ui.workout.TAG_TOTAL
 import com.gymtracker.ui.workout.TAG_WEIGHT
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -52,22 +66,22 @@ class MusclesTest : FlowTestBase() {
     /** a1. Подготовка: тренировка с Тягой верхнего блока (10 × 0 кг) — её история нужна для карточки в e5. */
     @Test
     fun a1_workoutForCardHistory() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_WORKOUT_ADD)
         pickExercise("Тяга верхнего блока")
 
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         displayed("Подходов нет")
-        tapText("Продолжить упражнение")
+        tapTag(TAG_NOSETS_CONTINUE)
 
         compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REPS).isDisplayed() }
         typeInto(TAG_WEIGHT, "0")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 0 кг")
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         counterValue(TAG_TOTAL, "1")
     }
@@ -219,7 +233,7 @@ class MusclesTest : FlowTestBase() {
         tapTag(TAG_CARD_HISTORY_ROW)
         displayed("← Журнал")
         displayed("10 × 0 кг")
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         displayed("Мышцы")
         countTag(TAG_MUSCLE_ROW, 5)
 
@@ -237,12 +251,12 @@ class MusclesTest : FlowTestBase() {
         // Удаление: «Отмена» оставляет карточку, «Удалить» скрывает упражнение.
         tapTag(TAG_DELETE)
         displayed("Удалить упражнение?")
-        tapText("Отмена")
+        tapTag(TAG_DELETE_CANCEL)
         displayed("← Мышцы")
 
         tapTag(TAG_DELETE)
         displayed("Удалить упражнение?")
-        tapText("Удалить")
+        tapTag(TAG_DELETE_CONFIRM)
         // Карточка закрывается: возврат на экран «Мышцы».
         displayed("Мышцы")
         countTag(TAG_MUSCLE_ROW, 4)
@@ -268,12 +282,13 @@ class MusclesTest : FlowTestBase() {
 
         typeInto(TAG_FORM_NAME, "Тяга блока сверху")
 
-        // «+ добавить» в основных: лист мышц, тап добавляет чип.
+        // «+ добавить» в основных: лист мышц по алфавиту, тап добавляет чип.
         tapTag(TAG_ADD_PRIMARY)
         displayed("Основная мышца")
-        tapText("Широчайшие")
+        // Лист не прокручивается: берём мышцу из видимой части списка.
+        tapText("Бицепс бедра")
         countTag(TAG_FORM_CHIP, 2)
-        displayed("Широчайшие")
+        displayed("Бицепс бедра")
 
         tapTag(TAG_ADD_SECONDARY)
         displayed("Вторичная мышца")
@@ -300,13 +315,13 @@ class MusclesTest : FlowTestBase() {
         displayed("← Мышцы")
         displayed("Тяга блока сверху")
         displayed("Большая круглая")
-        displayed("Широчайшие")
+        displayed("Бицепс бедра")
         displayed("Грудь")
         displayed("История упражнения")
         countTag(TAG_CARD_HISTORY_ROW, 0)
 
         // Возврат на верхний экран (A1).
-        tapText("← Мышцы")
+        tapTag(TAG_CARD_BACK)
         displayed("Мышцы")
         device.pressBack()
         displayed("Начать тренировку")
@@ -315,8 +330,8 @@ class MusclesTest : FlowTestBase() {
     /** h8. Упражнение без веса: чип по повторам, поле «Вес» отсутствует, тоннаж 0. */
     @Test
     fun h8_bodyweightExerciseChipAndNoWeightField() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_WORKOUT_ADD)
         pickExercise("Подтягивания")
 
         // Поле «Вес» отсутствует — только «Повторы».
@@ -324,12 +339,12 @@ class MusclesTest : FlowTestBase() {
         compose.onNodeWithTag(TAG_REPS).assertIsDisplayed()
 
         typeInto(TAG_REPS, "12")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("12 повт.")
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         // Тоннаж: упражнения без веса дают 0 — тренировка показывает 0 кг.
         tapTab("Журнал")
@@ -338,7 +353,7 @@ class MusclesTest : FlowTestBase() {
         displayed("12 повт.")
         displayedInLabel("0 кг")
 
-        tapText("← Журнал")
+        tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
         displayed("Начать тренировку")
     }
@@ -347,18 +362,18 @@ class MusclesTest : FlowTestBase() {
     @Test
     fun i9_historyChipsWrapInCard() {
         startSession()
-        tapText("Добавить упражнение")
+        tapTag(TAG_WORKOUT_ADD)
         pickExercise("Жим штанги лёжа")
 
         // Шесть широких подходов — чипы не влезают в один ряд.
         repeat(6) {
             typeInto(TAG_REPS, "12")
             typeInto(TAG_WEIGHT, "120")
-            tapText("Добавить подход")
+            tapTag(TAG_ADD_SET)
         }
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         // Карточка упражнения: строка истории свежая — сверху.
         tapTab("Мышцы")
@@ -378,4 +393,81 @@ class MusclesTest : FlowTestBase() {
             fail("Чип подхода в истории карточки не перенесён на новую строку")
         }
     }
+
+    /** j10. Алфавитный порядок мышц в форме: лист по алфавиту, чипы по алфавиту, повторный вход не меняет порядок. */
+    @Test
+    fun j10_musclesAlphabeticalInForm() {
+        // Конец i9 — экран A1 «Тренировка»: карточка закрыта (факт из дампа дерева).
+        tapTab("Мышцы")
+        // Сброс выбора мышцы (после f6 выбрана «Большая круглая»): с «Все» форма
+        // открывается пустой, лист показывает весь каталог по алфавиту.
+        tapText("Все")
+
+        // Открытая область — «Спина»: четыре строки, кнопка «Добавить упражнение» видна под ними.
+        openArea("Спина")
+        tapTag(TAG_ADD_EXERCISE)
+        displayed("Новое упражнение")
+
+        // Лист основных мышц: первые строки по русскому алфавиту.
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        compose.waitUntil(30_000) { textsOf(TAG_PICKER_ROW).size >= 4 }
+        assertEquals(
+            listOf("Бицепс", "Бицепс бедра", "Большая круглая", "Грудь"),
+            textsOf(TAG_PICKER_ROW).take(4),
+        )
+        tapTagIndex(TAG_PICKER_ROW, 3)
+        countTag(TAG_FORM_CHIP, 1)
+
+        // Лист фильтрается: выбранная «Грудь» исчезла, порядок остался алфавитным.
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        compose.waitUntil(30_000) { textsOf(TAG_PICKER_ROW).size >= 3 }
+        assertEquals(
+            listOf("Бицепс", "Бицепс бедра", "Большая круглая"),
+            textsOf(TAG_PICKER_ROW).take(3),
+        )
+        tapTagIndex(TAG_PICKER_ROW, 0)
+        // Порядок чипов — алфавитный: «Грудь» добавлена раньше, «Бицепс» стоит первой.
+        assertEquals(listOf("Бицепс", "Грудь"), textsOf(TAG_FORM_CHIP))
+
+        // Лист вторичных мышц: лист исключает уже выбранные вторичные, порядок алфавитный.
+        tapTag(TAG_ADD_SECONDARY)
+        displayed("Вторичная мышца")
+        compose.waitUntil(30_000) { textsOf(TAG_PICKER_ROW).size >= 3 }
+        assertEquals(
+            listOf("Бицепс", "Бицепс бедра", "Большая круглая"),
+            textsOf(TAG_PICKER_ROW).take(3),
+        )
+        tapTagIndex(TAG_PICKER_ROW, 1)
+
+        typeInto(TAG_FORM_NAME, "Разведение в сторону")
+        tapTag(TAG_SAVE)
+        displayed("Мышцы")
+
+        // C3c: повторный вход через карточку — порядок чипов тот же.
+        openAreaHeader(0)
+        tapText("Разведение в сторону")
+        displayed("← Мышцы")
+        tapTag(TAG_EDIT)
+        displayed("Редактировать упражнение")
+        // Секции чипов: основные по алфавиту, затем вторичные; порядок не зависит
+        // от порядка добавления («Грудь» выбрана раньше, стоит после «Бицепс»).
+        // Форма правки грузится из Room в корутине — ждём полной формы.
+        compose.waitUntil(30_000) {
+            textsOf(TAG_FORM_CHIP) == listOf("Бицепс", "Грудь", "Бицепс бедра")
+        }
+        assertEquals(listOf("Бицепс", "Грудь", "Бицепс бедра"), textsOf(TAG_FORM_CHIP))
+        tapTag(TAG_SAVE)
+        displayed("← Мышцы")
+        tapTag(TAG_CARD_BACK)
+        displayed("Мышцы")
+    }
+
+    /** Тексты узлов с тегом в порядке дерева (видимые элементы). */
+    private fun textsOf(tag: String): List<String> =
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map {
+            it.config[SemanticsProperties.Text].joinToString()
+        }
 }
+

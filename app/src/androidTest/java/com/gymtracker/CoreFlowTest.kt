@@ -12,8 +12,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gymtracker.ui.workout.TAG_ADD_EXERCISE
+import com.gymtracker.ui.workout.TAG_ADD_SET
 import com.gymtracker.ui.workout.TAG_BLOCK_ROW
+import com.gymtracker.ui.workout.TAG_FINISH_CONFIRM
+import com.gymtracker.ui.workout.TAG_FINISH_EXERCISE
+import com.gymtracker.ui.workout.TAG_FINISH_WORKOUT
 import com.gymtracker.ui.workout.TAG_LAST
+import com.gymtracker.ui.workout.TAG_NOSETS_CONTINUE
+import com.gymtracker.ui.workout.TAG_START
 import com.gymtracker.ui.workout.TAG_MONTH
 import com.gymtracker.ui.workout.TAG_REPS
 import com.gymtracker.ui.history.TAG_ROW
@@ -57,10 +64,10 @@ class CoreFlowTest : FlowTestBase() {
     /** b2. Полный цикл первой тренировки: старт, упражнение из каталога, подход, завершение. */
     @Test
     fun b2_firstWorkoutFullCycle() {
-        tapText("Начать тренировку")
+        tapTag(TAG_START)
         displayed("Пока пусто. Добавьте первое упражнение.")
 
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         displayed("← Тренировка")
         compose.onNodeWithText("Все").assert(isSelected())
         pickExercise("Жим штанги лёжа")
@@ -71,12 +78,12 @@ class CoreFlowTest : FlowTestBase() {
         fieldHas(TAG_WEIGHT, "")
 
         typeInto(TAG_WEIGHT, "40")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 40 кг")
         // Следующий подход подставляет значение этого подхода.
         fieldHas(TAG_WEIGHT, "40")
 
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         // Блок свёрнут в одну строку: поля ввода исчезли, чипы скрыты.
         fieldGone(TAG_REPS)
         compose.onNodeWithText("10 × 40 кг").assertDoesNotExist()
@@ -87,9 +94,9 @@ class CoreFlowTest : FlowTestBase() {
         tapTag(TAG_BLOCK_ROW)
         compose.onNodeWithText("10 × 40 кг").assertDoesNotExist()
 
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         displayed("Завершить тренировку?")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
 
         compose.onNodeWithTag(TAG_LAST).assert(hasClickAction())
         counterValue(TAG_LAST, todayShort())
@@ -100,27 +107,27 @@ class CoreFlowTest : FlowTestBase() {
     /** c3. Вторая тренировка: два упражнения, подставленный вес, завершение с подтверждением. */
     @Test
     fun c3_secondWorkoutTwoExercises() {
-        tapText("Начать тренировку")
+        tapTag(TAG_START)
 
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Приседания со штангой")
         typeInto(TAG_WEIGHT, "60")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 60 кг")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
         // A3a: активного блока нет — нижние кнопки возвращаются.
-        tapText("Добавить упражнение")
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим гантелей лёжа")
         typeInto(TAG_WEIGHT, "20")
         typeInto(TAG_REPS, "12")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("12 × 20 кг")
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
 
-        tapText("Завершить тренировку")
+        tapTag(TAG_FINISH_WORKOUT)
         displayed("Завершить тренировку?")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_CONFIRM)
 
         counterValue(TAG_MONTH, "2 тренировки")
         counterValue(TAG_TOTAL, "2")
@@ -129,8 +136,8 @@ class CoreFlowTest : FlowTestBase() {
     /** d4. Пустая сессия: завершение без подтверждения и без записи в журнал. */
     @Test
     fun d4_emptySessionIsNotRecorded() {
-        tapText("Начать тренировку")
-        tapText("Завершить тренировку")
+        tapTag(TAG_START)
+        tapTag(TAG_FINISH_WORKOUT)
 
         compose.onNodeWithText("Завершить тренировку?").assertDoesNotExist()
         displayed("Начать тренировку")
@@ -140,22 +147,22 @@ class CoreFlowTest : FlowTestBase() {
     /** e5. A6 «Подходов нет»: «Продолжить» оставляет блок активным, запись появляется после подхода. */
     @Test
     fun e5_noSetsDialogKeepsExercise() {
-        tapText("Начать тренировку")
-        tapText("Добавить упражнение")
+        tapTag(TAG_START)
+        tapTag(TAG_ADD_EXERCISE)
         pickExercise("Тяга верхнего блока")
 
-        tapText("Завершить упражнение")
+        tapTag(TAG_FINISH_EXERCISE)
         displayed("Подходов нет")
-        tapText("Продолжить упражнение")
+        tapTag(TAG_NOSETS_CONTINUE)
 
         compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REPS).isDisplayed() }
         typeInto(TAG_WEIGHT, "0")
-        tapText("Добавить подход")
+        tapTag(TAG_ADD_SET)
         displayed("10 × 0 кг")
 
-        tapText("Завершить упражнение")
-        tapText("Завершить тренировку")
-        tapText("Завершить")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
 
         counterValue(TAG_TOTAL, "3")
         counterValue(TAG_MONTH, "3 тренировки")

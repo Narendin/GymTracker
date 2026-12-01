@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +20,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.gymtracker.di.AppContainer
 import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.GymApp
+import com.gymtracker.ui.settings.TAG_UPDATE_PRIMARY_BUTTON
 import com.gymtracker.ui.settings.TAG_UPDATE_ROW
+import com.gymtracker.ui.settings.TAG_UPDATE_SECONDARY_BUTTON
 import com.gymtracker.ui.theme.GymTrackerTheme
 import com.gymtracker.update.ApkDownloader
 import com.gymtracker.update.ApkInstaller
@@ -140,18 +143,19 @@ class UpdateCheckTest {
         }
     }
 
-    private fun tapText(text: String) {
-        compose.waitUntil(30_000) { compose.onNodeWithText(text).isDisplayed() }
-        compose.onNodeWithText(text).performClick()
+    /** Тап по кнопке диалога по тегу. */
+    private fun tapTag(tag: String) {
+        compose.waitUntil(30_000) { compose.onNodeWithTag(tag).isDisplayed() }
+        compose.onNodeWithTag(tag).performClick()
     }
 
-    /** Доскроллить элемент до видимости: содержимое диалога прокручивается. */
-    private fun scrollTo(text: String) {
+    /** Доскроллить элемент с тегом до видимости: содержимое диалога прокручивается. */
+    private fun scrollToTag(tag: String) {
         compose.waitUntil(30_000) {
-            compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onAllNodes(hasText(text, substring = true)).get(0).performScrollTo()
-        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithTag(tag).performScrollTo()
+        compose.onNodeWithTag(tag).assertIsDisplayed()
     }
 
     /** Текущая версия установленного приложения. */
@@ -181,7 +185,7 @@ class UpdateCheckTest {
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
         displayed("Сеть недоступна")
-        tapText("Закрыть")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("сеть недоступна")
     }
 
@@ -193,7 +197,7 @@ class UpdateCheckTest {
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
         displayed("Версия актуальна")
-        tapText("Закрыть")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("актуальна")
     }
 
@@ -222,7 +226,7 @@ class UpdateCheckTest {
         // Отладочная сборка: установка невозможна, предупреждение обязано быть.
         displayedIn("ключи подписи разные")
 
-        tapText("Позже")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("v1.0.3")
     }
 
@@ -234,7 +238,7 @@ class UpdateCheckTest {
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
         displayed("Ответ не читается")
-        tapText("Закрыть")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("нет ответа")
     }
 
@@ -250,13 +254,13 @@ class UpdateCheckTest {
         openSettings()
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
-        tapText("Скачать и установить")
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         displayed("APK скачан")
         displayedIn("Открыт системный установщик")
         assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
 
-        tapText("Закрыть")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("готов")
     }
 
@@ -273,13 +277,15 @@ class UpdateCheckTest {
         openSettings()
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
-        tapText("Скачать и установить")
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         displayed("APK скачан")
         displayedIn("Нужно разрешение на установку")
-        tapText("Открыть настройки")
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         assertEquals(1, installer.permissionScreenOpened)
 
-        tapText("Повторить установку")
+        // Повтор по скачанному файлу — вторичная кнопка диалога; разрешение
+        // уже включено, установщик открывается.
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayedIn("Открыт системный установщик")
         assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
@@ -304,8 +310,8 @@ class UpdateCheckTest {
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
         displayed("Есть версия v9.9.9")
-        scrollTo("Скачать и установить")
-        compose.onNodeWithText("Скачать и установить").performClick()
+        scrollToTag(TAG_UPDATE_PRIMARY_BUTTON)
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         displayed("APK скачан")
         assertEquals(listOf("update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
@@ -323,17 +329,17 @@ class UpdateCheckTest {
         openSettings()
 
         compose.onNodeWithTag(TAG_UPDATE_ROW).performClick()
-        tapText("Скачать и установить")
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         displayed("Установка не удалась")
-        scrollTo("Повторить установку")
-        tapText("Повторить установку")
+        scrollToTag(TAG_UPDATE_PRIMARY_BUTTON)
+        tapTag(TAG_UPDATE_PRIMARY_BUTTON)
         // Повтор передаёт тот же файл, скачивания второго нет. Передача
         // асинхронная: ждём второго вызова, а не читаем список сразу.
         compose.waitUntil(30_000) { installer.installs.size == 2 }
         assertEquals(listOf("update-v9.9.9.apk", "update-v9.9.9.apk"), installer.installs)
         assertEquals(1, downloader.downloads)
 
-        tapText("Закрыть")
+        tapTag(TAG_UPDATE_SECONDARY_BUTTON)
         displayed("не установилось")
     }
 

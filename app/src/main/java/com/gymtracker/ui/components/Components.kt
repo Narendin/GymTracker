@@ -229,7 +229,10 @@ fun BackHeader(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
-/** Диалог A5/A6: заголовок по центру, акцентная кнопка, контурная — без поясняющего текста. */
+/**
+ * Диалог A5/A6: заголовок по центру, акцентная кнопка, контурная — без поясняющего текста.
+ * primaryTag/secondaryTag — testTag кнопок для автотестов; пустая строка — тег не присваивается.
+ */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -237,6 +240,8 @@ fun ConfirmDialog(
     secondaryText: String,
     onPrimary: () -> Unit,
     onSecondary: () -> Unit,
+    primaryTag: String = "",
+    secondaryTag: String = "",
 ) {
     val palette = LocalGymPalette.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onSecondary) {
@@ -255,14 +260,25 @@ fun ConfirmDialog(
                 textAlign = TextAlign.Center,
                 color = palette.text,
             )
-            PrimaryButton(primaryText, onClick = onPrimary)
+            PrimaryButton(
+                primaryText,
+                onClick = onPrimary,
+                modifier = if (primaryTag.isNotEmpty()) Modifier.testTag(primaryTag) else Modifier,
+            )
             Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton(secondaryText, onClick = onSecondary)
+            OutlinedSmallButton(
+                secondaryText,
+                onClick = onSecondary,
+                modifier = if (secondaryTag.isNotEmpty()) Modifier.testTag(secondaryTag) else Modifier,
+            )
         }
     }
 }
 
-/** Диалог подтверждения с текстом (удаление). */
+/**
+ * Диалог подтверждения с текстом (удаление).
+ * primaryTag/secondaryTag — testTag кнопок для автотестов; пустая строка — тег не присваивается.
+ */
 @Composable
 fun TextConfirmDialog(
     title: String,
@@ -271,6 +287,8 @@ fun TextConfirmDialog(
     secondaryText: String,
     onPrimary: () -> Unit,
     onSecondary: () -> Unit,
+    primaryTag: String = "",
+    secondaryTag: String = "",
 ) {
     val palette = LocalGymPalette.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onSecondary) {
@@ -294,9 +312,17 @@ fun TextConfirmDialog(
                 fontSize = 14.sp,
                 color = palette.muted,
             )
-            PrimaryButton(primaryText, onClick = onPrimary)
+            PrimaryButton(
+                primaryText,
+                onClick = onPrimary,
+                modifier = if (primaryTag.isNotEmpty()) Modifier.testTag(primaryTag) else Modifier,
+            )
             Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton(secondaryText, onClick = onSecondary)
+            OutlinedSmallButton(
+                secondaryText,
+                onClick = onSecondary,
+                modifier = if (secondaryTag.isNotEmpty()) Modifier.testTag(secondaryTag) else Modifier,
+            )
         }
     }
 }
@@ -327,9 +353,12 @@ data class CommentUi(
     val text: String,
 )
 
-/** testTag поля и счётчика диалога комментария. */
+/** testTag поля, счётчика и кнопок диалога комментария. */
 const val TAG_COMMENT_FIELD = "comment_input"
 const val TAG_COMMENT_COUNTER = "comment_counter"
+const val TAG_COMMENT_SAVE = "comment_save"
+const val TAG_COMMENT_DELETE = "comment_delete"
+const val TAG_COMMENT_CANCEL = "comment_cancel"
 
 /** Число знаков комментария: эмодзи (суррогатная пара) считается одним знаком. */
 fun commentLength(text: String): Int = text.codePointCount(0, text.length)
@@ -422,13 +451,13 @@ fun CommentDialog(
                     .padding(top = 4.dp),
             )
             Spacer(Modifier.height(10.dp))
-            PrimaryButton("Сохранить", onClick = onSave)
+            PrimaryButton("Сохранить", onClick = onSave, modifier = Modifier.testTag(TAG_COMMENT_SAVE))
             if (canDelete) {
                 Spacer(Modifier.height(8.dp))
-                DangerSmallButton("Удалить", onClick = onClear)
+                DangerSmallButton("Удалить", onClick = onClear, modifier = Modifier.testTag(TAG_COMMENT_DELETE))
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton("Отмена", onClick = onCancel)
+            OutlinedSmallButton("Отмена", onClick = onCancel, modifier = Modifier.testTag(TAG_COMMENT_CANCEL))
         }
     }
 }

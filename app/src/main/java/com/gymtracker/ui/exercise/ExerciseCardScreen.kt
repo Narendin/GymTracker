@@ -68,6 +68,14 @@ import kotlin.math.max
 const val TAG_EDIT = "exercise_edit"
 const val TAG_CARD_HISTORY_ROW = "card_history_row"
 const val TAG_DELETE = "exercise_delete"
+/** Кнопки диалога подтверждения удаления упражнения. */
+const val TAG_DELETE_CONFIRM = "exercise_delete_confirm"
+const val TAG_DELETE_CANCEL = "exercise_delete_cancel"
+const val TAG_CARD_BACK = "card_back"
+const val TAG_CARD_PHOTO = "card_photo"
+const val TAG_SHEET_CAMERA = "sheet_camera"
+const val TAG_SHEET_GALLERY = "sheet_gallery"
+const val TAG_SHEET_DELETE_PHOTO = "sheet_delete_photo"
 
 /** C3 — карточка упражнения: фото, мышцы цветом, график, история, удаление. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -90,7 +98,7 @@ fun ExerciseCardScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f).clickable(onClick = onBack)) {
+            Box(Modifier.weight(1f).testTag(TAG_CARD_BACK).clickable(onClick = onBack)) {
                 Text(state.fromLabel, fontSize = 15.sp, color = palette.muted)
             }
             // Карандаш в правом верхнем углу — редактирование (C3c).
@@ -131,6 +139,7 @@ fun ExerciseCardScreen(
                     .height(150.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
+                    .testTag(TAG_CARD_PHOTO)
                     .clickable { vm.openPhotoSheet() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -232,6 +241,8 @@ fun ExerciseCardScreen(
                 onDeleted()
             },
             onSecondary = { vm.cancelDelete() },
+            primaryTag = TAG_DELETE_CONFIRM,
+            secondaryTag = TAG_DELETE_CANCEL,
         )
     }
 
@@ -391,7 +402,7 @@ fun PhotoSourceSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = palette.panel) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SheetRow("Снять фото камерой", palette) {
+            SheetRow("Снять фото камерой", palette, modifier = Modifier.testTag(TAG_SHEET_CAMERA)) {
                 val dir = File(context.cacheDir, "camera").apply { mkdirs() }
                 val file = File(dir, "shot_${System.currentTimeMillis()}.jpg")
                 cameraFile = file
@@ -402,9 +413,9 @@ fun PhotoSourceSheet(
                 )
                 cameraLauncher.launch(uri)
             }
-            SheetRow("Выбрать из галереи", palette) { galleryLauncher.launch("image/*") }
+            SheetRow("Выбрать из галереи", palette, modifier = Modifier.testTag(TAG_SHEET_GALLERY)) { galleryLauncher.launch("image/*") }
             if (hasPhoto) {
-                SheetRow("Удалить фото", palette, danger = true, onClick = { onDelete() })
+                SheetRow("Удалить фото", palette, danger = true, modifier = Modifier.testTag(TAG_SHEET_DELETE_PHOTO), onClick = { onDelete() })
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -412,9 +423,15 @@ fun PhotoSourceSheet(
 }
 
 @Composable
-private fun SheetRow(label: String, palette: com.gymtracker.ui.theme.GymPalette, danger: Boolean = false, onClick: () -> Unit) {
+private fun SheetRow(
+    label: String,
+    palette: com.gymtracker.ui.theme.GymPalette,
+    danger: Boolean = false,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)

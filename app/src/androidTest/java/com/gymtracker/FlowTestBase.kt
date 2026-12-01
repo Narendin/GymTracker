@@ -25,8 +25,10 @@ import com.gymtracker.ui.muscles.TAG_MUSCLE
 import com.gymtracker.ui.workout.TAG_PICK_ROW
 import com.gymtracker.ui.workout.TAG_REST_TIMER
 import com.gymtracker.ui.workout.TAG_SEARCH
+import com.gymtracker.ui.workout.TAG_START
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
+import org.junit.Assert.fail
 import org.junit.Rule
 
 /**
@@ -60,9 +62,9 @@ abstract class FlowTestBase {
     protected val appPackage: String =
         InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
-    /** Старт сессии: тап по «Начать тренировку», затем ждём экран с секундомером отдыха. */
+    /** Старт сессии: тап по кнопке (testTag), затем ждём экран с секундомером отдыха. */
     protected fun startSession() {
-        tapText("Начать тренировку")
+        tapTag(TAG_START)
         compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REST_TIMER).isDisplayed() }
     }
 
@@ -315,8 +317,23 @@ abstract class FlowTestBase {
     }
 
     protected fun tapTag(tag: String) {
-        compose.waitUntil(30_000) { compose.onNodeWithTag(tag).isDisplayed() }
-        compose.onNodeWithTag(tag).performClick()
+        // Ждём появления в дереве: узел под сгибом экрана не «displayed»,
+        // поэтому сначала доскроллить, затем клик.
+        try {
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: Throwable) {
+            fail("Нет узла с тегом $tag")
+        }
+        val node = compose.onNodeWithTag(tag)
+        try {
+            node.performScrollTo()
+        } catch (_: Throwable) {
+            // Прокрутка не нужна: элемент вне прокручиваемого контейнера.
+        }
+        compose.waitUntil(30_000) { node.isDisplayed() }
+        node.performClick()
     }
 
     protected fun todayFull(): String = formatDateFull(System.currentTimeMillis())

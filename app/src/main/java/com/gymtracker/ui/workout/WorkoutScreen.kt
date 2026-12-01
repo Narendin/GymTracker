@@ -87,6 +87,26 @@ const val TAG_INFO_COMMENT = "info_comment"
 const val TAG_REST_TIMER = "rest_timer"
 /** Подзаголовок экрана тренировки: дата, при активной сессии — с временем начала. */
 const val TAG_WORKOUT_SUB = "workout_sub"
+/** Кнопки экрана: старт сессии, добавление упражнения, завершение тренировки. */
+const val TAG_START = "start_workout"
+const val TAG_ADD_EXERCISE = "workout_add_exercise"
+const val TAG_FINISH_WORKOUT = "finish_workout"
+/** Кнопки активного блока: добавление подхода, завершение упражнения, возобновление блока. */
+const val TAG_ADD_SET = "add_set"
+const val TAG_FINISH_EXERCISE = "finish_exercise"
+const val TAG_RESUME_BLOCK = "resume_block"
+/** Чип подхода в раскрытом блоке: тап открывает диалог правки. */
+const val TAG_SET_CHIP = "set_chip"
+/** Кнопки диалога правки подхода. */
+const val TAG_EDIT_SAVE = "edit_save"
+const val TAG_EDIT_DELETE = "edit_delete"
+const val TAG_EDIT_CANCEL = "edit_cancel"
+/** Кнопки диалога подтверждения завершения тренировки. */
+const val TAG_FINISH_CONFIRM = "workout_finish_confirm"
+const val TAG_FINISH_CANCEL = "workout_finish_cancel"
+/** Кнопки диалога «Подходов нет». */
+const val TAG_NOSETS_FINISH = "nosets_finish"
+const val TAG_NOSETS_CONTINUE = "nosets_continue"
 
 /** Экран «Тренировка»: A1 — нет активной сессии; A2/A3/A3a — сессия. */
 @Composable
@@ -155,7 +175,11 @@ fun WorkoutScreen(
                     onClick = { onOpenHistory(PeriodFilter.ALL) },
                 )
                 Spacer(Modifier.height(6.dp))
-                PrimaryButton("Начать тренировку", onClick = { vm.startSession() })
+                PrimaryButton(
+                    "Начать тренировку",
+                    onClick = { vm.startSession() },
+                    modifier = Modifier.testTag(TAG_START),
+                )
             } else if (session.blocks.isEmpty()) {
                 // A2. Сессия начата, упражнений нет: обе кнопки доступны.
                 Text(
@@ -164,8 +188,16 @@ fun WorkoutScreen(
                     color = palette.text,
                     modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
                 )
-                PrimaryButton("Добавить упражнение", onClick = onOpenPicker)
-                OutlinedButton("Завершить тренировку", onClick = { vm.completeWorkout() })
+                PrimaryButton(
+                    "Добавить упражнение",
+                    onClick = onOpenPicker,
+                    modifier = Modifier.testTag(TAG_ADD_EXERCISE),
+                )
+                OutlinedButton(
+                    "Завершить тренировку",
+                    onClick = { vm.completeWorkout() },
+                    modifier = Modifier.testTag(TAG_FINISH_WORKOUT),
+                )
             } else {
                 // A3/A3a. Блоки в порядке добавления; раскрытие переключает тап по
                 // строке блока, активный блок по умолчанию раскрыт. Комментарий
@@ -184,8 +216,16 @@ fun WorkoutScreen(
                 }
                 if (session.activeBlockId == null) {
                     // A3a: нет активного упражнения — нижние кнопки возвращаются.
-                    PrimaryButton("Добавить упражнение", onClick = onOpenPicker)
-                    OutlinedButton("Завершить тренировку", onClick = { vm.completeWorkout() })
+                    PrimaryButton(
+                        "Добавить упражнение",
+                        onClick = onOpenPicker,
+                        modifier = Modifier.testTag(TAG_ADD_EXERCISE),
+                    )
+                    OutlinedButton(
+                        "Завершить тренировку",
+                        onClick = { vm.completeWorkout() },
+                        modifier = Modifier.testTag(TAG_FINISH_WORKOUT),
+                    )
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -209,6 +249,8 @@ fun WorkoutScreen(
             secondaryText = "Отмена",
             onPrimary = { vm.confirmComplete() },
             onSecondary = { vm.cancelComplete() },
+            primaryTag = TAG_FINISH_CONFIRM,
+            secondaryTag = TAG_FINISH_CANCEL,
         )
     }
     // A6: «Подходов нет».
@@ -219,6 +261,8 @@ fun WorkoutScreen(
             secondaryText = "Продолжить упражнение",
             onPrimary = { vm.confirmNoSets() },
             onSecondary = { vm.continueExercise() },
+            primaryTag = TAG_NOSETS_FINISH,
+            secondaryTag = TAG_NOSETS_CONTINUE,
         )
     }
     // Диалог правки подхода.
@@ -354,6 +398,7 @@ private fun ExerciseBlockCard(
                         SetChip(
                             chipLabel,
                             onClick = { vm.openEditSet(block.blockId, set.id, set.weightKg, set.reps, block.isBodyweight) },
+                            modifier = Modifier.testTag(TAG_SET_CHIP),
                         )
                     }
                 }
@@ -372,7 +417,11 @@ private fun ExerciseBlockCard(
                         .fillMaxWidth()
                         .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 ) {
-                    RoundIconButton("↻", onClick = { vm.resumeBlock(block.blockId) })
+                    RoundIconButton(
+                        "↻",
+                        onClick = { vm.resumeBlock(block.blockId) },
+                        modifier = Modifier.testTag(TAG_RESUME_BLOCK),
+                    )
                 }
             }
         }
@@ -418,9 +467,17 @@ private fun ExerciseBlockCard(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton("Добавить подход", onClick = { vm.addSet() })
+                PrimaryButton(
+                    "Добавить подход",
+                    onClick = { vm.addSet() },
+                    modifier = Modifier.testTag(TAG_ADD_SET),
+                )
                 Spacer(Modifier.height(8.dp))
-                OutlinedSmallButton("Завершить упражнение", onClick = { vm.finishExercise(block.blockId) })
+                OutlinedSmallButton(
+                    "Завершить упражнение",
+                    onClick = { vm.finishExercise(block.blockId) },
+                    modifier = Modifier.testTag(TAG_FINISH_EXERCISE),
+                )
             }
         }
     }
@@ -487,11 +544,23 @@ private fun EditSetDialog(vm: WorkoutsViewModel, state: WorkoutUiState) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            PrimaryButton("Сохранить", onClick = { vm.saveEditSet() })
+            PrimaryButton(
+                "Сохранить",
+                onClick = { vm.saveEditSet() },
+                modifier = Modifier.testTag(TAG_EDIT_SAVE),
+            )
             Spacer(Modifier.height(8.dp))
-            DangerSmallButton("Удалить", onClick = { vm.deleteSet() })
+            DangerSmallButton(
+                "Удалить",
+                onClick = { vm.deleteSet() },
+                modifier = Modifier.testTag(TAG_EDIT_DELETE),
+            )
             Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton("Отмена", onClick = { vm.cancelEditSet() })
+            OutlinedSmallButton(
+                "Отмена",
+                onClick = { vm.cancelEditSet() },
+                modifier = Modifier.testTag(TAG_EDIT_CANCEL),
+            )
         }
     }
 }

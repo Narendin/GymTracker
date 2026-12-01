@@ -49,10 +49,12 @@ import java.io.File
 /** testTag для автотестов. */
 const val TAG_FORM_NAME = "form_name"
 const val TAG_FORM_CHIP = "form_chip"
+const val TAG_PICKER_ROW = "picker_muscle"
 const val TAG_ADD_PRIMARY = "add_primary"
 const val TAG_ADD_SECONDARY = "add_secondary"
 const val TAG_SAVE = "form_save"
 const val TAG_BODYWEIGHT_TOGGLE = "form_bodyweight"
+const val TAG_FORM_BACK = "form_back"
 
 /** C2/C3c — форма упражнения: фото, название, основные и вторичные мышцы, «Сохранить». */
 @Composable
@@ -250,6 +252,7 @@ private enum class Picker { None, Primary, Secondary }
 /**
  * Секция мышц формы по мокапу C2: чипы выбранных мышц и чип «+ добавить» в одном ряду.
  * Основные — акцентной заливкой, вторичные — серым; тап по чипу снимает мышцу.
+ * Порядок чипов — по русскому алфавиту, он не зависит от порядка добавления.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -263,7 +266,8 @@ private fun MuscleSection(
     onAdd: () -> Unit,
 ) {
     val palette = LocalGymPalette.current
-    // Порядок чипов — по каталогу мышц.
+    // Порядок чипов — по русскому алфавиту: лист allMuscles приходит
+    // отсортированным из ViewModel, filter порядок сохраняет.
     val selected = allMuscles.filter { it.first in selectedIds }
 
     Text(title, fontSize = 12.sp, color = palette.muted, modifier = Modifier.padding(top = 4.dp))
@@ -310,7 +314,10 @@ private fun MuscleSection(
     }
 }
 
-/** Лист выбора мышцы: список каталога, тап добавляет мышцу в секцию формы. */
+/**
+ * Лист выбора мышцы: тап добавляет мышцу в секцию формы. Строки идут по
+ * русскому алфавиту, показываются только мышцы, ещё не выбранные в секции.
+ */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun MusclePickerSheet(
@@ -333,6 +340,7 @@ private fun MusclePickerSheet(
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .testTag(TAG_PICKER_ROW)
                         .clip(RoundedCornerShape(10.dp))
                         .clickable { onAdd(id) }
                         .padding(vertical = 13.dp),
@@ -352,6 +360,7 @@ private fun BackHeaderLocal(text: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp)
+            .testTag(TAG_FORM_BACK)
             .clickable(onClick = onClick),
     ) {
         Text(text, fontSize = 15.sp, color = palette.muted)

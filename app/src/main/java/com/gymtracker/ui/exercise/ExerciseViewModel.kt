@@ -9,6 +9,7 @@ import com.gymtracker.data.Muscle
 import com.gymtracker.data.WeightPoint
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatSet
+import com.gymtracker.util.russianAlphaKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -167,7 +168,8 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
     /** initialMuscleId — основная мышца из экрана «Мышцы»; null, если область не открыта. */
     fun openFormCreate(initialMuscleId: Long?) {
         viewModelScope.launch {
-            val muscles = repo.allMuscles().first()
+            // Порядок для формы — по алфавиту; порядок каталога остаётся на экране мышц.
+            val muscles = repo.allMuscles().first().sortedBy { russianAlphaKey(it.name) }
             form.value = ExerciseFormUiState(
                 open = true,
                 editingId = null,
@@ -180,7 +182,7 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
     fun openFormEdit(exerciseId: Long) {
         viewModelScope.launch {
             val exercise = repo.exerciseByIdOnce(exerciseId)
-            val muscles = repo.allMuscles().first()
+            val muscles = repo.allMuscles().first().sortedBy { russianAlphaKey(it.name) }
             val links = repo.linksForExercise(exerciseId).first()
             form.value = ExerciseFormUiState(
                 open = true,
