@@ -1,29 +1,43 @@
 ---
 name: write-autotests
-description: "Writing and extending GymTracker instrumented UI autotests (AppFlowTest): structure, conventions, testTag rules, helper functions, adding new methods. Use when adding a new feature, fixing a bug, or changing behavior that needs autotest coverage."
+description: "Writing and extending GymTracker instrumented UI autotests (functional files on FlowTestBase): structure, conventions, testTag rules, helper functions, adding new methods. Use when adding a new feature, fixing a bug, or changing behavior that needs autotest coverage."
 ---
 
 # Написание автотестов GymTracker
 
-Инструментальные тесты — `app/src/androidTest/java/com/gymtracker/AppFlowTest.kt`.
-Один класс, сквозной прогон от пустой базы. Прогон — `skills/run-autotests/SKILL.md`.
+Инструментальные тесты — `app/src/androidTest/java/com/gymtracker`: пять
+функциональных файлов (`CoreFlowTest`, `JournalDetailsTest`, `MusclesTest`,
+`WorkoutEditTest`, `CommentsAndInfoTest`) плюс `UpdateCheckTest` и общий
+базовый класс `FlowTestBase`. Прогон — `skills/run-autotests/SKILL.md`.
 
 ## Структура
 
-- Один класс `AppFlowTest`, аннотации `@RunWith(AndroidJUnit4::class)` и
-  `@FixMethodOrder(MethodSorters.NAME_ASCENDING)`.
-- Методы идут по нарастанию имён: `a1_`, `b2_`, `c3_`, …, `p16_`, `p17_`.
-  Порядок задаёт накопление состояния: пустая база → одна тренировка → две → три.
-- Каждый метод опирается на результат предыдущего. Новый метод вставляют
-  в нужное место по логике накопления, а не в конец.
-- Перед прогоном данные очищают (`adb shell pm clear <applicationId>`),
-  первый метод стартует с пустой базы.
+- Один файл — одна функциональная область. Файл самодостаточен: аннотации
+  `@RunWith(AndroidJUnit4::class)` и `@FixMethodOrder(MethodSorters.NAME_ASCENDING)`,
+  наследник `FlowTestBase`.
+- Общие правила и вспомогательные функции — в `FlowTestBase`:
+  `compose`, `device`, `appPackage` и все функции из таблицы ниже.
+- Чистая база перед прогоном — параметром `clearPackageData=true`
+  (см. `skills/run-autotests/SKILL.md`). Внутри теста и в `@BeforeClass`
+  очищать данные нельзя: инстументация живёт в процессе приложения, `pm clear`
+  убивает прогон. Каждый прогон файла стартует с чистой базы, поэтому файл
+  самодостаточен и гоняется отдельно от других файлов.
+- Методы идут по нарастанию имён внутри файла: `a1_`, `b2_`, …, `z30_`.
+  Порядок задаёт накопление состояния внутри файла: пустая база → одна
+  тренировка → две.
+- Каждый метод опирается только на результаты методов своего файла. Новый
+  метод вставляют в нужное место по логике накопления, а не в конец.
+- Счётчики (`counterValue`, `countTag`) считают по локальному состоянию файла,
+  не по сквозной цепочке. Комментарий, ссылаясь на метод, называет метод
+  своего файла (`а1`, `b2`); на чужой файл ссылки не пишутся.
+- Перед прогоном данных достаточно очищать только первый класс файла:
+  `@BeforeClass` делает это сам.
 
 ## Именование методов
 
-- Префикс — буква + номер: `a1`, `b2`, `c3`, …, `p16`, `p17`.
-  Буква — группа (a = пустое состояние, b = первая тренировка, c = счётчики,
-  d = фильтры, …, p = правка/удаление подходов).
+- Префикс — буква + номер: `a1`, `b2`, `c3`, …, `z30`. Нумерация своя в каждом
+  файле, порядок alphabetical (NAME_ASCENDING).
+- Буква — группа по логике внутри файла.
 - Имя метода — английское, описывает проверяемое поведение:
   `p17_deleteSetFromCompletedBlock`.
 - KDoc по-русски: одна строка — что проверяется.

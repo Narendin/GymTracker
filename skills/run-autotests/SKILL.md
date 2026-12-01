@@ -5,8 +5,12 @@ description: "Running GymTracker instrumented UI autotests on a device/emulator:
 
 # Прогон автотестов GymTracker
 
-Инструментальные тесты — `app/src/androidTest` (`AppFlowTest`), методы по
-нарастанию имён, состояние накапливается от пустой базы. Число методов
+Инструментальные тесты — `app/src/androidTest`: пять функциональных файлов
+(`CoreFlowTest`, `JournalDetailsTest`, `MusclesTest`, `WorkoutEditTest`,
+`CommentsAndInfoTest`) плюс `UpdateCheckTest`; общий базовый класс
+`FlowTestBase` очищает данные (`pm clear`) перед каждым классом. Методы по
+нарастанию имён внутри файла, состояние накапливается от чистой базы
+внутри файла; файлы между собой не связаны. Число методов
 считают командой по всем файлам `app/src/androidTest`, оно есть в строке
 прогресса. Команды сборки и ловушки — `docs/BUILD.md`, раздел
 «Автотесты интерфейса».
@@ -16,28 +20,34 @@ description: "Running GymTracker instrumented UI autotests on a device/emulator:
 1. После правки тестов — компиляция (`:app:compileDebugAndroidTestKotlin`),
    прогон не делается.
 2. Точечный прогон тестов доработки, стартующих с чистого экрана, — одной
-   командой, в порядке имён, с очисткой данных. Тесты со счётиками
-   накопленного состояния в точечный набор не входят. Аргумент фильтра
-   пишется одинарных кавычках; без них прогон падает за секунды, тесты
-   не стартуют:
+   командой, в порядке имён, с очисткой данных (`clearPackageData=true`).
+   Тесты со счётиками накопленного состояния в точечный набор не входят.
+   Аргумент фильтра пишется одинарных кавычках; без них прогон падает за
+   секунды, тесты не стартуют:
    ```
    $env:JAVA_HOME='C:\Users\Владимир\.jdks\jbr-21.0.11'
    .\gradlew.bat :app:connectedDebugAndroidTest --console=plain `
-     '-Pandroid.testInstrumentationRunnerArguments.class=com.gymtracker.AppFlowTest#l30_allFilterShowsWholeArea,com.gymtracker.AppFlowTest#l31_chipsWrapToNewLine' `
+     '-Pandroid.testInstrumentationRunnerArguments.class=com.gymtracker.MusclesTest#c3_allFilterShowsWholeArea,com.gymtracker.MusclesTest#d4_chipsWrapToNewLine' `
+     '-Pandroid.testInstrumentationRunnerArguments.clearPackageData=true' `
      *> poll.log
    ```
 3. Тесты, зависящие от накопленного состояния, поодиночке не гоняют: они
-   стартуют с пустой базы и падают не из-за бага. Полный прогон — один, после
-   правки; повтор — только после следующей правки (правило 8).
+   стартуют с пустой базы и падают не из-за бага. Полный прогон — по одному
+   прогону на файл, после правки; повтор — только после следующей правки
+   (правило 8).
 4. Холодный перезапуск AVD — только после убийства прогона или деградации
-   (тесты по 20–35 с). Точечный прогон — на работающем эмуляторе, с
-   `pm clear`. Окно (`headless: false`) включают только перед ручной
-   проверкой пользователя; прогоны идут на headless-AVD.
+   (тесты по 20–35 с). Точечный прогон — на работающем эмуляторе. Окно
+   (`headless: false`) включают только перед ручной проверкой пользователя;
+   прогоны идут на headless-AVD.
 
 ## Железные правила
 
-1. **Перед прогоном очищать данные приложения.** Первый метод стартует с
-   пустой базы; без очистки тесты падают каскадом.
+1. **Очистка данных — параметром прогона `clearPackageData=true`, не `pm clear`
+   вручную и не внутри теста.** Инстументация живёт в процессе приложения;
+   `pm clear` (и очистка в `@BeforeClass`) убивает процесс прогона:
+   «Instrumentation run failed due to Process crashed», 0 тестов. Первый
+   метод каждого прогона стартует с чистой базы; без очистки тесты падают
+   каскадом.
 2. **Прогон — фоновое задание с выводом в файл.** Конвейер с `Select-String`
     в конце буферизует вывод до конца Gradle: чтение такого задания висит.
 3. **Опрос — короткие вызовы, а не длинный цикл, и без `Start-Sleep`.** Цикл
@@ -141,7 +151,7 @@ $f = Get-ChildItem app\build\outputs\androidTest-results -Recurse -Filter *.xml 
 Get-Content $f.FullName | Select-String 'testsuite name'
 ```
 В строке `testsuite`: `tests`, `failures`, `errors`, `skipped`, `time`.
-При падениях — имена методов и строки `AppFlowTest.kt:N` из `<failure>`.
+При падениях — имена методов и строки `<имя_файла>.kt:N` из `<failure>`.
 Время Gradle (сборка + установка) и время тестов — разные числа.
 
 `poll.log` удалить: в коммит он не идёт.
