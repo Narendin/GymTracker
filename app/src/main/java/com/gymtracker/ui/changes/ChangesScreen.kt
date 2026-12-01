@@ -53,6 +53,7 @@ import com.gymtracker.ui.components.OutlinedSmallButton
 import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.components.TextConfirmDialog
+import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
@@ -65,6 +66,7 @@ import java.time.ZoneId
 /** testTag для автотестов. */
 const val TAG_ADD_GROUP = "changes_add_group"
 const val TAG_GROUP_ROW = "changes_group_row"
+const val TAG_GROUP_NAME = "changes_group_name"
 const val TAG_SAVE_GROUP = "changes_save_group"
 const val TAG_CANCEL_GROUP = "changes_cancel_group"
 const val TAG_BACK = "changes_back"
@@ -161,6 +163,8 @@ private fun AddGroupDialog(vm: ChangesViewModel, state: ChangesUiState) {
                 value = state.nameInput,
                 onValueChange = { vm.setGroupName(it) },
                 singleLine = true,
+                keyboardOptions = textKeyboardOptions(),
+                modifier = Modifier.testTag(TAG_GROUP_NAME),
                 textStyle = TextStyle(fontSize = 16.sp, color = palette.text),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
                 decorationBox = { inner ->

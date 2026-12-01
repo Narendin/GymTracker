@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -392,6 +393,18 @@ fun CommentRow(
 }
 
 /**
+ * Опции клавиатуры текстового поля: тип «Text», режим заглавного символа
+ * предложения. При фокусе на пустом поле первый введённый знак — заглавный;
+ * для заполненного поля клавиатура решает сама. Одинаковые настройки для
+ * всех текстовых полей: название упражнения, комментарий, название группы.
+ */
+fun textKeyboardOptions(): KeyboardOptions =
+    KeyboardOptions(
+        keyboardType = KeyboardType.Text,
+        capitalization = KeyboardCapitalization.Sentences,
+    )
+
+/**
  * Диалог комментария: поле, счётчик «N / 250», «Сохранить», «Удалить», «Отмена».
  * Состояние приходит параметром из наблюдаемого `collectAsState()` экрана, как в
  * диалоге правки подхода: поле должно показывать набранный текст.
@@ -430,7 +443,7 @@ fun CommentDialog(
                 onValueChange = onValueChange,
                 textStyle = TextStyle(fontSize = 15.sp, color = palette.text),
                 cursorBrush = SolidColor(palette.accent),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                keyboardOptions = textKeyboardOptions(),
                 modifier = Modifier
                     .testTag(TAG_COMMENT_FIELD)
                     .fillMaxWidth()
