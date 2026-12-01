@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,11 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -53,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.gymtracker.data.WeightPoint
 import com.gymtracker.ui.components.DangerSmallButton
@@ -66,18 +67,24 @@ import kotlin.math.max
 
 /** testTag для автотестов. */
 const val TAG_EDIT = "exercise_edit"
+/** Заголовок карточки — имя упражнения, читается тестом. */
+const val TAG_CARD_NAME = "card_name"
 const val TAG_CARD_HISTORY_ROW = "card_history_row"
 const val TAG_DELETE = "exercise_delete"
 /** Кнопки диалога подтверждения удаления упражнения. */
 const val TAG_DELETE_CONFIRM = "exercise_delete_confirm"
 const val TAG_DELETE_CANCEL = "exercise_delete_cancel"
 const val TAG_CARD_BACK = "card_back"
+/** Фото в карточке: read-only, тап открывает полноэкранный просмотр. */
 const val TAG_CARD_PHOTO = "card_photo"
+/** Полноэкранный просмотр фото (без правки). */
+const val TAG_PHOTO_VIEWER = "card_photo_viewer"
+/** Строки листа источника фото (C3a) — лист открыт только в форме. */
 const val TAG_SHEET_CAMERA = "sheet_camera"
 const val TAG_SHEET_GALLERY = "sheet_gallery"
 const val TAG_SHEET_DELETE_PHOTO = "sheet_delete_photo"
 
-/** C3 — карточка упражнения: фото, мышцы цветом, график, история, удаление. */
+/** C3 — карточка упражнения: read-only фото, мышцы цветом, график, история, удаление. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExerciseCardScreen(
@@ -89,7 +96,6 @@ fun ExerciseCardScreen(
 ) {
     val state by vm.cardState.collectAsState()
     val palette = LocalGymPalette.current
-    val context = LocalContext.current
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -122,6 +128,7 @@ fun ExerciseCardScreen(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag(TAG_CARD_NAME)
                 .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
         )
 
@@ -132,7 +139,8 @@ fun ExerciseCardScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Фото с плюсом в круге: тап открывает лист источника (C3a).
+            // Фото read-only: правка только в форме; тап по снимку открывает полноэкранный
+            // просмотр (без правки). Заглушка без фото не кликабельна.
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -140,18 +148,17 @@ fun ExerciseCardScreen(
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
                     .testTag(TAG_CARD_PHOTO)
-                    .clickable { vm.openPhotoSheet() },
+                    .then(if (state.imagePath != null) Modifier.clickable { vm.openPhotoViewer() } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 if (state.imagePath != null) {
                     AsyncImage(
                         model = File(state.imagePath),
-                        contentDescription = null,
+                        contentDescription = "Фото упражнения",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                PlusInCircle()
             }
             // Под фото только подпись «Фото».
             Text("Фото", fontSize = 13.sp, color = palette.muted)
@@ -246,29 +253,36 @@ fun ExerciseCardScreen(
         )
     }
 
-    if (state.showPhotoSheet) {
-        PhotoSourceSheet(
-            context = context,
-            hasPhoto = state.imagePath != null,
-            onPicked = { uri -> vm.onPickedPhoto(context.contentResolver, uri) },
-            onDelete = { vm.deletePhoto() },
-            onDismiss = { vm.closePhotoSheet() },
-        )
-    }
-}
-
-/** Векторный плюс в круге (не текстовый «+»), центрируется по кругу. */
-@Composable
-private fun PlusInCircle() {
-    val palette = LocalGymPalette.current
-    Canvas(Modifier.size(64.dp)) {
-        val r = size.minDimension / 2f
-        drawCircle(color = palette.accent, radius = r, style = Stroke(width = 2.dp.toPx()))
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val arm = r * 0.45f
-        drawLine(palette.accent, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(palette.accent, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    // C3: полноэкранный просмотр снимка (без правки). Свайп вверх или «назад» закрывает.
+    if (state.showPhotoViewer && state.imagePath != null) {
+        var accUp by remember { mutableStateOf(0f) }
+        Dialog(
+            onDismissRequest = { vm.closePhotoViewer() },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .testTag(TAG_PHOTO_VIEWER)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragStart = { accUp = 0f },
+                            onVerticalDrag = { _, dy ->
+                                accUp += dy
+                                if (accUp < -300f) vm.closePhotoViewer()
+                            },
+                        )
+                    },
+            ) {
+                AsyncImage(
+                    model = File(state.imagePath),
+                    contentDescription = "Просмотр фото",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 

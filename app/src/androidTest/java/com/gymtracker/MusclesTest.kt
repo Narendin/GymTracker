@@ -18,14 +18,19 @@ import com.gymtracker.ui.exercise.TAG_ADD_PRIMARY
 import com.gymtracker.ui.exercise.TAG_ADD_SECONDARY
 import com.gymtracker.ui.exercise.TAG_CARD_BACK
 import com.gymtracker.ui.exercise.TAG_CARD_HISTORY_ROW
+import com.gymtracker.ui.exercise.TAG_CARD_NAME
+import com.gymtracker.ui.exercise.TAG_CARD_PHOTO
 import com.gymtracker.ui.exercise.TAG_DELETE
 import com.gymtracker.ui.exercise.TAG_DELETE_CANCEL
 import com.gymtracker.ui.exercise.TAG_DELETE_CONFIRM
 import com.gymtracker.ui.exercise.TAG_EDIT
 import com.gymtracker.ui.exercise.TAG_FORM_CHIP
 import com.gymtracker.ui.exercise.TAG_FORM_NAME
+import com.gymtracker.ui.exercise.TAG_FORM_PHOTO
 import com.gymtracker.ui.exercise.TAG_PICKER_ROW
 import com.gymtracker.ui.exercise.TAG_SAVE
+import com.gymtracker.ui.exercise.TAG_SHEET_DELETE_PHOTO
+import com.gymtracker.ui.exercise.TAG_SHEET_GALLERY
 import com.gymtracker.ui.history.TAG_JOURNAL_BACK
 import com.gymtracker.ui.history.TAG_ROW
 import com.gymtracker.ui.muscles.TAG_ADD_EXERCISE
@@ -460,6 +465,107 @@ class MusclesTest : FlowTestBase() {
         assertEquals(listOf("Бицепс", "Грудь", "Бицепс бедра"), textsOf(TAG_FORM_CHIP))
         tapTag(TAG_SAVE)
         displayed("← Мышцы")
+        tapTag(TAG_CARD_BACK)
+        displayed("Мышцы")
+    }
+
+    /** k11. Фото карточки read-only: тап по фото не открывает лист, «+» нет; правка — только через карандаш формы. */
+    @Test
+    fun k11_cardPhotoReadOnly() {
+        // Каждый тест стартует с экрана A1. Первая строка первой области
+        // («Грудь») — упражнение без фото: тап по строке открывает карточку,
+        // имя карточки читается из заголовка и сверяется с полем формы.
+        tapTab("Мышцы")
+        openAreaHeader(0)
+        tapTagIndex(TAG_MUSCLE_ROW, 0)
+        displayed("История упражнения")
+        displayed("← Мышцы")
+        val name = textsOf(TAG_CARD_NAME).first()
+        // Карточка без фото: заглушка, узла фото с описанием нет.
+        photoAbsent()
+
+        // Фото в карточке: заглушка не кликабельна, лист правки и просмотр не открываются.
+        tapTagCenter(TAG_CARD_PHOTO)
+        absent("Снять фото камерой")
+        viewerGone()
+
+        // Карандаш открывает форму правки — правка фото только там.
+        tapTag(TAG_EDIT)
+        displayed("Редактировать упражнение")
+        fieldHas(TAG_FORM_NAME, name)
+        tapTag(TAG_FORM_PHOTO)
+        displayed("Снять фото камерой")
+        displayed("Выбрать из галереи")
+        // Фото нет: строка «Удалить фото» в листе отсутствует.
+        countTag(TAG_SHEET_DELETE_PHOTO, 0)
+
+        tapTag(TAG_SHEET_GALLERY)
+        pickFromGallery("gym_form_1.png")
+        // Импорт снимка асинхронен: ждём, пока снимок появится, и проверяем строку листа.
+        photoPresent()
+        // Лист остался открыт: снимок выбран — строка «Удалить фото» появилась.
+        countTag(TAG_SHEET_DELETE_PHOTO, 1)
+        deletePickedPhoto()
+        device.pressBack()
+        textGone("Снять фото камерой")
+
+        tapTag(TAG_SAVE)
+        displayed("← Мышцы")
+        // Карточка показывает сохранённый снимок.
+        photoPresent()
+
+        // Тап по фото открывает полноэкранный просмотр (без правки); свайп вверх закрывает.
+        tapTag(TAG_CARD_PHOTO)
+        viewerShown()
+        swipeUp()
+        viewerGone()
+
+        // Тап по фото, «назад» телефона закрывает просмотр.
+        tapTag(TAG_CARD_PHOTO)
+        viewerShown()
+        device.pressBack()
+        viewerGone()
+
+        tapTag(TAG_CARD_BACK)
+        displayed("Мышцы")
+    }
+
+    /** l12. Создание упражнения со снимком: лист фото в форме C2, карточка новой записи показывает снимок. */
+    @Test
+    fun l12_createWithPhoto() {
+        // Каждый тест стартует с экрана A1; область «Спина» маленькая —
+        // кнопка «Добавить упражнение» под её строками видна.
+        tapTab("Мышцы")
+        openArea("Спина")
+        tapTag(TAG_ADD_EXERCISE)
+        displayed("Новое упражнение")
+        photoAbsent()
+        tapTag(TAG_FORM_PHOTO)
+        displayed("Выбрать из галереи")
+        tapTag(TAG_SHEET_GALLERY)
+        pickFromGallery("gym_form_2.png")
+        // Импорт снимка асинхронен: ждём, пока снимок появится, и проверяем строку листа.
+        photoPresent()
+        countTag(TAG_SHEET_DELETE_PHOTO, 1)
+        deletePickedPhoto()
+        device.pressBack()
+        textGone("Снять фото камерой")
+
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        tapTagIndex(TAG_PICKER_ROW, 0)
+        typeInto(TAG_FORM_NAME, "Разведение с канатом")
+        tapTag(TAG_SAVE)
+        displayed("Мышцы")
+
+        // Новая запись в области «Руки» («Бицепс» — первая по алфавиту): карточка со снимком.
+        // Строки области имеют тег; индекс созданного упражнения берётся из самого списка.
+        openArea("Руки")
+        val idx = textsOf(TAG_MUSCLE_ROW).indexOf("Разведение с канатом")
+        if (idx < 0) fail("Созданное упражнение не в списке области «Руки»")
+        tapTagIndex(TAG_MUSCLE_ROW, idx)
+        displayed("История упражнения")
+        photoPresent()
         tapTag(TAG_CARD_BACK)
         displayed("Мышцы")
     }

@@ -33,7 +33,7 @@ data class ExerciseCardUiState(
     val history: List<HistoryRowUi> = emptyList(),
     val isBodyweight: Boolean = false,
     val showDeleteConfirm: Boolean = false,
-    val showPhotoSheet: Boolean = false,
+    val showPhotoViewer: Boolean = false,
 )
 
 data class ExerciseFormUiState(
@@ -47,7 +47,7 @@ data class ExerciseFormUiState(
     val isBodyweight: Boolean = false,
 )
 
-/** C3 — карточка упражнения; C2/C3c — форма создания/редактирования; C3a — лист фото. */
+/** C3 — карточка упражнения; C2/C3c — форма создания/редактирования; лист фото (C3a) — в форме. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
 
@@ -99,7 +99,20 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
     }
 
     fun closeCard() {
-        card.value = card.value.copy(exerciseId = 0L, showDeleteConfirm = false, showPhotoSheet = false)
+        card.value = card.value.copy(exerciseId = 0L, showDeleteConfirm = false, showPhotoViewer = false)
+    }
+
+    // ——— C3: полноэкранный просмотр фото (без правки) ———
+    /** Открыть просмотр. Снимок в объединённом состоянии UI приходит из Room, поэтому
+     * доступность снимка проверяет экран (тап кликабелен при снимке, диалог открыт
+     * при showPhotoViewer и снимке); здесь флаг поднимается безусловно. */
+    fun openPhotoViewer() {
+        card.value = card.value.copy(showPhotoViewer = true)
+    }
+
+    /** Свайп вверх или «назад» закрывает просмотр. */
+    fun closePhotoViewer() {
+        card.value = card.value.copy(showPhotoViewer = false)
     }
 
     // ——— C3b: удаление (мягкое) ———
@@ -117,39 +130,6 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
         viewModelScope.launch {
             repo.softDeleteExercise(id)
             card.value = card.value.copy(showDeleteConfirm = false, exerciseId = 0L)
-        }
-    }
-
-    // ——— C3a: лист источника фото ———
-    fun openPhotoSheet() {
-        card.value = card.value.copy(showPhotoSheet = true)
-    }
-
-    fun closePhotoSheet() {
-        card.value = card.value.copy(showPhotoSheet = false)
-    }
-
-    /** Снимок камеры/галереи: копируется в каталог приложения, путь идёт в базу. */
-    fun onPickedPhoto(resolver: ContentResolver, uri: Uri) {
-        val id = card.value.exerciseId
-        viewModelScope.launch {
-            val path = repo.importPhoto(resolver, uri)
-            if (id != 0L) {
-                repo.setExercisePhoto(id, path)
-            } else {
-                form.value = form.value.copy(photoPath = path)
-            }
-            card.value = card.value.copy(showPhotoSheet = false)
-        }
-    }
-
-    fun deletePhoto() {
-        val id = card.value.exerciseId
-        viewModelScope.launch {
-            if (id != 0L) {
-                repo.setExercisePhoto(id, null)
-            }
-            card.value = card.value.copy(showPhotoSheet = false)
         }
     }
 
