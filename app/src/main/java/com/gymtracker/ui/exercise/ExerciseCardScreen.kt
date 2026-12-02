@@ -1,6 +1,5 @@
 package com.gymtracker.ui.exercise
 
-import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -393,40 +392,23 @@ private fun WeightGraph(points: List<WeightPoint>, isBodyweight: Boolean) {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun PhotoSourceSheet(
-    context: Context,
     hasPhoto: Boolean,
+    onCamera: () -> Unit,
     onPicked: (Uri) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val palette = LocalGymPalette.current
-    var cameraFile by remember { mutableStateOf<File?>(null) }
 
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture(),
-    ) { success ->
-        val file = cameraFile
-        if (success && file != null && file.exists()) {
-            onPicked(Uri.fromFile(file))
-        }
-    }
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri -> if (uri != null) onPicked(uri) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = palette.panel) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            SheetRow("Снять фото камерой", palette, modifier = Modifier.testTag(TAG_SHEET_CAMERA)) {
-                val dir = File(context.cacheDir, "camera").apply { mkdirs() }
-                val file = File(dir, "shot_${System.currentTimeMillis()}.jpg")
-                cameraFile = file
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file,
-                )
-                cameraLauncher.launch(uri)
-            }
+            // Камера — экран приложения: подтверждение снимка с галочкой и
+            // крестиком нужно здесь, системная камера его дать не может.
+            SheetRow("Снять фото камерой", palette, modifier = Modifier.testTag(TAG_SHEET_CAMERA), onClick = onCamera)
             SheetRow("Выбрать из галереи", palette, modifier = Modifier.testTag(TAG_SHEET_GALLERY)) { galleryLauncher.launch("image/*") }
             if (hasPhoto) {
                 SheetRow("Удалить фото", palette, danger = true, modifier = Modifier.testTag(TAG_SHEET_DELETE_PHOTO), onClick = { onDelete() })

@@ -173,7 +173,7 @@ class CoreFlowTest : FlowTestBase() {
     fun f6_dataSurvivesAppRestart() {
         // Экран пересоздаётся (recreate): процесс тот же, состояние ViewModel — новое,
         // данные читаются из Room.
-        compose.activityRule.scenario.onActivity { activity -> activity.recreate() }
+        recreateActivity()
         compose.waitForIdle()
 
         displayed("Тренировка")

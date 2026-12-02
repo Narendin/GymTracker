@@ -65,6 +65,7 @@ fun ExerciseFormScreen(
     vm: ExerciseViewModel,
     onBack: () -> Unit,
     onSaved: () -> Unit,
+    onCamera: () -> Unit,
 ) {
     val state by vm.formState.collectAsState()
     val palette = LocalGymPalette.current
@@ -220,8 +221,12 @@ fun ExerciseFormScreen(
 
     if (showSheet) {
         PhotoSourceSheet(
-            context = context,
             hasPhoto = state.photoPath != null,
+            // Камера: лист закрывается, съёмка идёт на экране камеры приложения.
+            onCamera = {
+                showSheet = false
+                onCamera()
+            },
             onPicked = { uri -> vm.onFormPickedPhoto(context.contentResolver, uri) },
             onDelete = { vm.deleteFormPhoto() },
             onDismiss = { showSheet = false },

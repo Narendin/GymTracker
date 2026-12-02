@@ -106,6 +106,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
 
     ksp(libs.androidx.room.compiler)
 
@@ -116,6 +120,8 @@ dependencies {
     // Espresso 3.5/3.6 не работает на API 36 (InputManager.getInstance удалён) — нужен 3.7+.
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    // GrantPermissionRule: разрешение CAMERA выдаётся до старта экрана, без системного диалога.
+    androidTestImplementation("androidx.test:rules:1.7.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 

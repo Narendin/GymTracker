@@ -213,6 +213,13 @@ class GymRepository(
         return target.absolutePath
     }
 
+    /**
+     * Снимок экрана камеры (файл временного каталога съёмки) копируется в
+     * каталог фото приложения. Возвращает путь сохранённого файла.
+     */
+    suspend fun importCameraPhoto(source: File): String =
+        copyPhotoIntoAppCatalog(source.absolutePath).absolutePath
+
     /** Файл приложения не удаляется при обновлении версии; в базу идёт только путь. */
     private fun copyPhotoIntoAppCatalog(sourcePath: String): File {
         val source = File(sourcePath)

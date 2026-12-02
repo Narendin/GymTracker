@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.gymtracker.di.AppContainer
+import com.gymtracker.ui.camera.CameraScreen
 import com.gymtracker.ui.changes.ChangesScreen
 import com.gymtracker.ui.exercise.ExerciseCardScreen
 import com.gymtracker.ui.exercise.ExerciseFormScreen
@@ -68,6 +69,7 @@ private sealed class Nav {
     object Picker : Nav()
     data class Card(val id: Long, val backLabel: String) : Nav()
     object Form : Nav()
+    object Camera : Nav()
     data class HistoryDetail(val sessionId: Long) : Nav()
 }
 
@@ -135,6 +137,18 @@ fun GymApp(container: AppContainer) {
                     vm = container.exerciseVm,
                     onBack = ::pop,
                     onSaved = ::pop,
+                    // Съёмка: экран камеры приложения, подтверждение снимка здесь.
+                    onCamera = { nav.add(Nav.Camera) },
+                )
+                is Nav.Camera -> CameraScreen(
+                    vm = container.cameraVm,
+                    permissions = container.cameraPermissions,
+                    onBack = ::pop,
+                    // Галочка: файл уходит в форму, экран камеры закрывается.
+                    onConfirmed = { file ->
+                        container.exerciseVm.onFormCameraPhoto(file)
+                        pop()
+                    },
                 )
                 is Nav.Card -> ExerciseCardScreen(
                     vm = container.exerciseVm,
