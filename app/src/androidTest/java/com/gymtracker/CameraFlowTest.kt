@@ -52,7 +52,7 @@ import org.junit.runners.MethodSorters
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class AppFlowTest : FlowTestBase(createComposeRule()) {
+class CameraFlowTest : FlowTestBase(createComposeRule()) {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
