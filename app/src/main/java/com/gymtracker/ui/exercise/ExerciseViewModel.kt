@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class ExerciseMuscleUi(val muscleId: Long, val name: String, val role: String)
 
@@ -137,6 +138,14 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
     fun onFormPickedPhoto(resolver: ContentResolver, uri: Uri) {
         viewModelScope.launch {
             val path = repo.importPhoto(resolver, uri)
+            form.value = form.value.copy(photoPath = path)
+        }
+    }
+
+    /** Снимок экрана камеры: файл из каталога снимков копируется в каталог фото приложения. */
+    fun onFormCameraPhoto(source: File) {
+        viewModelScope.launch {
+            val path = repo.importCameraPhoto(source)
             form.value = form.value.copy(photoPath = path)
         }
     }

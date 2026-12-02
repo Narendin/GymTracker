@@ -5,6 +5,10 @@
          APK системному установщику. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Съёмка фото упражнения ведётся экраном приложения: превью и снимок
+         требуют разрешения камеры, запрашивается при первом открытии экрана. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Без объявленной видимости система не показывает приложению
          установщик пакетов, и проверка обработчика намерения возвращает

@@ -2,6 +2,11 @@ package com.gymtracker.di
 
 import android.content.Context
 import com.gymtracker.BuildConfig
+import com.gymtracker.camera.CameraPermissionGate
+import com.gymtracker.camera.CameraViewModel
+import com.gymtracker.camera.CameraXEngine
+import com.gymtracker.camera.CaptureEngine
+import com.gymtracker.camera.SystemCameraPermissionGate
 import com.gymtracker.data.GymDatabase
 import com.gymtracker.data.GymRepository
 import com.gymtracker.settings.SettingsStore
@@ -26,6 +31,10 @@ import java.io.File
  * «есть версия», «актуальна» и «сеть недоступна» должны проверяться.
  * [downloader], [installer] и [isDebug] — те же швы: автотест подставляет
  * фиксированное скачивание и запись вызовов установщика.
+ * [cameraEngine] — шов движка съёмки: автотест подставляет движок с
+ * подготовленным файлом, камера эмулятора в тесте не снимает.
+ * [cameraPermissions] — шов разрешения CAMERA: автотест подставляет состояние
+ * «разрешения нет», чтобы проверить диалог отказа без системного диалога.
  */
 class AppContainer(
     context: Context,
@@ -33,7 +42,11 @@ class AppContainer(
     downloader: ApkDownloader = ApkDownloader(File(context.cacheDir, "updates")),
     installer: ApkInstaller = ApkInstaller(context),
     isDebug: Boolean = BuildConfig.DEBUG,
+    cameraEngine: CaptureEngine = CameraXEngine(context, File(context.cacheDir, "camera")),
+    cameraPermissions: CameraPermissionGate = SystemCameraPermissionGate,
 ) {
+
+    val cameraPermissions: CameraPermissionGate = cameraPermissions
 
     val settings = SettingsStore(context)
 
@@ -53,6 +66,8 @@ class AppContainer(
     val musclesVm = MusclesViewModel(repository)
     val changesVm = ChangesViewModel(repository)
     val exerciseVm = ExerciseViewModel(repository)
+
+    val cameraVm = CameraViewModel(cameraEngine)
 
     val updateVm = UpdateViewModel(
         checker = updateChecker,

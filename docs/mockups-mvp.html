@@ -907,6 +907,59 @@
       </div>
       <div class="label">C3a. Тап по фото открывает нижний лист: камера, галерея, удаление; файл копируется в каталог приложения</div>
     </div>
+
+    <!-- C3d. Экран съёмки: превью -->
+    <div>
+      <div class="screen">
+        <div class="back">← Форма</div>
+        <div class="topbar">Съёмка упражнения</div>
+        <div class="content">
+          <div style="position:relative">
+            <div class="photo" style="height:300px;background:#222730">live-превью задней камеры</div>
+            <div style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:60px;height:60px;border-radius:30px;border:2px solid #fff;display:flex;align-items:center;justify-content:center">
+              <div style="width:44px;height:44px;border-radius:22px;background:#fff"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="label">C3d. Строка «Снять фото камерой» открывает свой экран съёмки: live-превью задней камеры, поверх превью кружок съёмки — белое кольцо, прозрачный зазор и белый диск; превью не обрезается снизу, текстовых кнопок нет, разрешение снимка не показывается</div>
+    </div>
+
+    <!-- C3d. Экран съёмки: снятый снимок -->
+    <div>
+      <div class="screen">
+        <div class="back">← Форма</div>
+        <div class="topbar">Съёмка упражнения</div>
+        <div class="content">
+          <div style="position:relative">
+            <div class="photo" style="height:300px">снятый снимок</div>
+            <div style="position:absolute;left:14px;right:14px;bottom:14px;display:flex;justify-content:space-between">
+              <div style="width:56px;height:56px;border-radius:28px;background:var(--panel2);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:22px">&#10005;</div>
+              <div style="width:56px;height:56px;border-radius:28px;background:var(--accent);color:#0d1116;display:flex;align-items:center;justify-content:center;font-size:22px">&#10004;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="label">C3d. После съёмки превью заменяется снимком: у левого края крестик в круге отбрасывает снимок и возвращает превью, у правого края галочка в круге копирует файл в каталог приложения и возвращает в форму с новым фото; текста на кнопках нет</div>
+    </div>
+
+    <!-- C3d. Экран съёмки: отказ доступа -->
+    <div>
+      <div class="screen">
+        <div class="back">← Форма</div>
+        <div class="topbar">Съёмка упражнения</div>
+        <div class="content">
+          <div style="font-size:14px;color:var(--muted);padding:16px 0">Нужен доступ к камере</div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Нет доступа к камере</div>
+          <div class="btn btnPrimary">Открыть настройки</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">C3d. Отказ доступа к камере: диалог с «Открыть настройки» (системные настройки приложения) и «Отмена» (возврат в форму); возврат из настроек оставляет человека на этом экране и открывает превью, если разрешение дали</div>
+    </div>
   </div>
 
   <div class="groupTitle">Раздел «Изменения»</div>

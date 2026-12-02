@@ -9,7 +9,10 @@ import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +28,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import com.gymtracker.ui.exercise.TAG_CARD_PHOTO
@@ -60,10 +64,17 @@ import org.junit.Rule
  * асинхронно (Room на фоновом потоке) и живёт между методами, поэтому шаги
  * ждут появления элемента (30 секунд) и явно выставляют нужное состояние.
  */
-abstract class FlowTestBase {
+abstract class FlowTestBase(
+    // Правило по умолчанию — экран приложения; файл, который строит приложение
+    // сам (подставляя швы контейнера), передаёт своё правило.
+    private val initialComposeRule: ComposeContentTestRule = createAndroidComposeRule<MainActivity>(),
+) {
 
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 1)
+    val cameraGrant = GrantPermissionRule.grant(android.Manifest.permission.CAMERA)
+
+    @get:Rule(order = 2)
+    val compose: ComposeContentTestRule = initialComposeRule
 
     protected val device: UiDevice =
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -71,6 +82,19 @@ abstract class FlowTestBase {
     /** Пакет приложения — из целевого контекста, id задаёт secrets.properties. */
     protected val appPackage: String =
         InstrumentationRegistry.getInstrumentation().targetContext.packageName
+
+    /**
+     * Пересоздать окно приложения: состояние ViewModel и стек навигации
+     * переживают восстановление экрана. Требует экран приложения, созданный
+     * правилом по умолчанию.
+     */
+    @Suppress("UNCHECKED_CAST")
+    protected fun recreateActivity() {
+        val rule = initialComposeRule
+            as? AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
+        if (rule == null) fail("Экран приложения не создавался правилом по умолчанию")
+        rule!!.activityRule.scenario.onActivity { activity -> activity.recreate() }
+    }
 
     /** Старт сессии: тап по кнопке (testTag), затем ждём экран с секундомером отдыха. */
     protected fun startSession() {

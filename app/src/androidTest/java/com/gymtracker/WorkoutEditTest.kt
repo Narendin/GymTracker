@@ -211,7 +211,7 @@ class WorkoutEditTest : FlowTestBase() {
 
         // Перезапуск приложения: состояние ViewModel новое, активный блок по
         // умолчанию снова раскрыт — чипы, поля и кнопки на месте, «↻» нет.
-        compose.activityRule.scenario.onActivity { activity -> activity.recreate() }
+        recreateActivity()
         compose.waitForIdle()
         compose.onNodeWithTag(TAG_REPS).assertIsDisplayed()
         displayed("12 × 25 кг")
