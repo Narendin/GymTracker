@@ -1,7 +1,14 @@
 package com.gymtracker.data
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.gymtracker.crop.CropOutcome
+import com.gymtracker.util.CropRect
+import com.gymtracker.util.PHOTO_ASPECT_H
+import com.gymtracker.util.PHOTO_ASPECT_W
+import com.gymtracker.util.PHOTO_MAX_LONG_SIDE
 import java.io.File
 
 class GymRepository(
@@ -9,6 +16,7 @@ class GymRepository(
     private val catalogDao: CatalogDao,
     private val changeDao: ChangeDao,
     private val photosDir: File,
+    private val galleryCacheDir: File,
 ) {
     /** Результат выбора упражнения в экране A4: id выбранного упражнения. */
     val pickerResult = MutableStateFlow<Long?>(null)
@@ -190,18 +198,18 @@ class GymRepository(
             ChangeGroup(name = name, createdAt = System.currentTimeMillis(), isPreset = false)
         )
 
-    suspend fun addChangePhoto(groupId: Long, sourcePath: String): Long {
-        val target = copyPhotoIntoAppCatalog(sourcePath)
+    /** Путь уже лежит в каталоге приложения (файл создал [importPhoto]): копия не нужна. */
+    suspend fun addChangePhoto(groupId: Long, photoPath: String): Long {
         return changeDao.insertPhoto(
-            ChangePhoto(groupId = groupId, imagePath = target.absolutePath, takenAt = System.currentTimeMillis())
+            ChangePhoto(groupId = groupId, imagePath = photoPath, takenAt = System.currentTimeMillis())
         )
     }
 
     suspend fun deleteChangePhoto(id: Long) = changeDao.deletePhoto(id)
 
     /**
-     * Копирование снимка из галереи/камеры (content-URI) в каталог приложения.
-     * Возвращает путь сохранённого файла.
+     * Копирование снимка из галереи в каталог приложения (раздел «Изменения»):
+     * побайтовая копия, формат и размер оригинала. Возвращает путь файла.
      */
     suspend fun importPhoto(resolver: android.content.ContentResolver, uri: android.net.Uri): String {
         photosDir.mkdirs()
@@ -214,18 +222,96 @@ class GymRepository(
     }
 
     /**
-     * Снимок экрана камеры (файл временного каталога съёмки) копируется в
-     * каталог фото приложения. Возвращает путь сохранённого файла.
+     * Снимок из галереи во временный каталог: он идёт на экран кадрирования,
+     * файл удаляется после выреза или отмены. Возвращает путь файла.
      */
-    suspend fun importCameraPhoto(source: File): String =
-        copyPhotoIntoAppCatalog(source.absolutePath).absolutePath
+    suspend fun cacheGalleryPhoto(resolver: android.content.ContentResolver, uri: android.net.Uri): String {
+        galleryCacheDir.mkdirs()
+        val target = File(galleryCacheDir, "gallery_${System.currentTimeMillis()}.dat")
+        try {
+            resolver.openInputStream(uri).use { input ->
+                requireNotNull(input) { "Не открыт поток для $uri" }
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+        } catch (e: java.io.IOException) {
+            // Обрыв потока: обрубок файла кадрированию не отдаём.
+            target.delete()
+            throw IllegalStateException("Снимок $uri не скопирован", e)
+        }
+        return target.absolutePath
+    }
 
-    /** Файл приложения не удаляется при обновлении версии; в базу идёт только путь. */
-    private fun copyPhotoIntoAppCatalog(sourcePath: String): File {
-        val source = File(sourcePath)
+    /**
+     * Вырез из файла кадрирования (снимок камеры или выбранный из галереи): снимок
+     * расшифровывается с уменьшением в степени двойка (длинная сторона
+     * расшифрованного меньше двух пределов выреза), поворачивается на [degrees]
+     * градусов и вырезается прямоугольником [rect] — координаты в пикселях
+     * повёрнутого снимка целого размера. Целая единица 4:3 выреза ограничена
+     * пределом длинной стороны и размерами расшифрованного снимка. Вырез
+     * сохраняется в каталог фото приложения; результат — путь файла или причина
+     * отказа.
+     */
+    suspend fun cropPhoto(
+        source: File,
+        rect: CropRect,
+        rotatedWidth: Int,
+        rotatedHeight: Int,
+        degrees: Int,
+    ): CropOutcome {
+        var sample = 1
+        while (maxOf(rotatedWidth, rotatedHeight) / (sample * 2) >= PHOTO_MAX_LONG_SIDE) {
+            sample *= 2
+        }
+        val full = BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return CropOutcome.DecodeFailed
+        val rotated = rotateBitmap(full, degrees)
+        if (rotated !== full) {
+            full.recycle()
+        }
+        // Координаты выреза пересчитываются в размер расшифрованного снимка.
+        // Целая единица 4:3 берётся по меньшей из трёх сторон допуска: вырез в
+        // полном разрешении, расшифрованный снимок и предел длинной стороны.
+        val scale = rotated.width.toFloat() / rotatedWidth
+        val unit = minOf(
+            (rect.width / scale).toInt() / PHOTO_ASPECT_W,
+            (rect.height / scale).toInt() / PHOTO_ASPECT_H,
+            rotated.width / PHOTO_ASPECT_W,
+            rotated.height / PHOTO_ASPECT_H,
+            PHOTO_MAX_LONG_SIDE / PHOTO_ASPECT_W,
+        )
+        if (unit < 1) {
+            // Вырез целиком меньше целой единицы 4:3 расшифрованного снимка.
+            return CropOutcome.TooSmall
+        }
+        val width = unit * PHOTO_ASPECT_W
+        val height = unit * PHOTO_ASPECT_H
+        val x = (rect.x / scale).toInt().coerceIn(0, rotated.width - width)
+        val y = (rect.y / scale).toInt().coerceIn(0, rotated.height - height)
+        val crop = Bitmap.createBitmap(rotated, x, y, width, height)
         photosDir.mkdirs()
-        val target = File(photosDir, "photo_${System.currentTimeMillis()}_${source.name}")
-        source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-        return target
+        val target = File(photosDir, "photo_${System.currentTimeMillis()}.webp")
+        val saved = try {
+            target.outputStream().use { crop.compress(Bitmap.CompressFormat.WEBP, 90, it) }
+        } catch (e: java.io.IOException) {
+            false
+        }
+        if (rotated !== crop) {
+            rotated.recycle()
+        }
+        crop.recycle()
+        if (!saved) {
+            // Недобитый файл не остаётся: он переживал бы обновления без ссылки в базе.
+            target.delete()
+            return CropOutcome.WriteFailed
+        }
+        return CropOutcome.Saved(target.absolutePath)
+    }
+
+    private fun rotateBitmap(src: Bitmap, degrees: Int): Bitmap {
+        if (degrees == 0) {
+            return src
+        }
+        val matrix = android.graphics.Matrix().apply { postRotate(degrees.toFloat()) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, matrix, true)
     }
 }

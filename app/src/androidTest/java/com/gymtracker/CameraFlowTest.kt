@@ -21,6 +21,8 @@ import com.gymtracker.ui.camera.TAG_CAMERA_CONFIRM
 import com.gymtracker.ui.camera.TAG_CAMERA_RETAKE
 import com.gymtracker.ui.camera.TAG_CAMERA_SETTINGS
 import com.gymtracker.ui.camera.TAG_CAMERA_SHUTTER
+import com.gymtracker.ui.crop.TAG_CROP_CONFIRM
+import com.gymtracker.ui.crop.TAG_CROP_FRAME
 import com.gymtracker.ui.exercise.TAG_FORM_PHOTO
 import com.gymtracker.ui.exercise.TAG_SHEET_CAMERA
 import com.gymtracker.settings.ThemeMode
@@ -45,8 +47,9 @@ import org.junit.runners.MethodSorters
  * Приложение строится на целевом контексте с подменённым движком, экран
  * рисуется напрямую: данные журнала в сценарии съёмки не нужны.
  *
- * Сценарии: галочка на снимке копирует его в форму, крестик отбрасывает снимок
- * и возвращает превью, отказ доступа даёт диалог с переходом в настройки и
+ * Сценарии: галочка на снимке отдаёт снимок на кадрирование, галочка
+ * кадрирования сохраняет вырез в форму; крестик отбрасывает снимок и
+ * возвращает превью, отказ доступа даёт диалог с переходом в настройки и
  * возвратом на экран камеры, повторное открытие камеры даёт чистую сессию
  * вместо подтверждённого снимка прошлой сессии.
  */
@@ -80,10 +83,19 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         }
     }
 
-    /** Запустить приложение с фиксированным движком съёмки. */
+    /** Подготовить снимок движка перед каждой съёмкой: кадрирование удаляет файл из каталога съёмки. */
+    private fun prepareShot() {
+        shotFile.outputStream().use { out ->
+            Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }
+
+    /** Запустить приложение с фиксированным движком съёмки; снимок готовится перед стартом. */
     private fun startApp(
         cameraPermissions: CameraPermissionGate = SystemCameraPermissionGate,
     ) {
+        prepareShot()
         val container = AppContainer(
             context,
             cameraEngine = FixedFileEngine(shotFile),
@@ -125,7 +137,13 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CAMERA_SHUTTER).isDisplayed() }
     }
 
-    /** a1. Съёмка: лист источника открывает экран камеры, «Подтвердить» отдаёт снимок в форму. */
+    /** Галочка кадрирования: снимок вырезается, путь выреза идёт в форму. */
+    private fun confirmCrop() {
+        compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CROP_FRAME).isDisplayed() }
+        tapTag(TAG_CROP_CONFIRM)
+    }
+
+    /** a1. Съёмка: лист источника открывает экран камеры, «Подтвердить» отдаёт снимок на кадрирование, вырез лёг в форму. */
     @Test
     fun a1_cameraShotConfirmedGoesIntoForm() {
         startApp()
@@ -136,8 +154,9 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         tapTag(TAG_CAMERA_SHUTTER)
         shotShown()
         tapTag(TAG_CAMERA_CONFIRM)
+        confirmCrop()
 
-        // Снимок скопирован в каталог фото приложения и показан в форме.
+        // Вырез сохранён в каталог фото приложения и показан в форме.
         photoPresent()
         displayed("Новое упражнение")
     }
@@ -192,16 +211,18 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         startApp()
         openForm()
 
-        // Первая сессия: снимок подтверждён и лёг в форму.
+        // Первая сессия: снимок подтверждён, вырез кадрирования лёг в форму.
         openCamera()
         previewShown()
         tapTag(TAG_CAMERA_SHUTTER)
         shotShown()
         tapTag(TAG_CAMERA_CONFIRM)
+        confirmCrop()
         photoPresent()
 
         // Вторая сессия: экран открывается превью, а не зависшим снимком;
-        // кружок съёмки доступен и даёт новый снимок.
+        // кружок съёмки доступен и даёт новый снимок (файл снимка готовится заново).
+        prepareShot()
         tapTag(TAG_FORM_PHOTO)
         tapTag(TAG_SHEET_CAMERA)
         displayed("Съёмка упражнения")
@@ -209,6 +230,7 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         tapTag(TAG_CAMERA_SHUTTER)
         shotShown()
         tapTag(TAG_CAMERA_CONFIRM)
+        confirmCrop()
 
         // Форма вернулась с новым подтверждённым снимком.
         displayed("Новое упражнение")

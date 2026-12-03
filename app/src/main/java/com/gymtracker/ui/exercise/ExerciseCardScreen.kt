@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
@@ -61,6 +62,8 @@ import com.gymtracker.ui.components.TextConfirmDialog
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatWeight
+import com.gymtracker.util.PHOTO_ASPECT_H
+import com.gymtracker.util.PHOTO_ASPECT_W
 import java.io.File
 import kotlin.math.max
 
@@ -143,7 +146,8 @@ fun ExerciseCardScreen(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    // Одна пропорция фото во всех местах: ширина больше высоты.
+                    .aspectRatio(PHOTO_ASPECT_W.toFloat() / PHOTO_ASPECT_H)
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
                     .testTag(TAG_CARD_PHOTO)
