@@ -2,14 +2,13 @@ package com.gymtracker
 
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.graphics.Bitmap
@@ -24,6 +23,8 @@ import com.gymtracker.ui.components.TAG_EXERCISE_THUMB
 import com.gymtracker.ui.crop.TAG_CROP_BACK
 import com.gymtracker.ui.crop.TAG_CROP_CONFIRM
 import com.gymtracker.ui.crop.TAG_CROP_FRAME
+import com.gymtracker.ui.exercise.TAG_ADD_PRIMARY
+import com.gymtracker.ui.exercise.TAG_PICKER_ROW
 import com.gymtracker.ui.crop.TAG_CROP_HANDLE_TOP_LEFT
 import com.gymtracker.ui.crop.TAG_CROP_IMAGE
 import com.gymtracker.ui.crop.TAG_CROP_RETAKE
@@ -317,12 +318,18 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         check(isFourThree(form.width, form.height), "блок фото формы в пропорции 4:3")
 
         // Сохранить упражнение и открыть карточку «Кадрирование»: та же пропорция.
+        // Упражнение создаём с выбранной основной мышцей: без неё строки в
+        // области «Мышцы» нет. «Бицепс» — первый в списке выбора, область «Руки».
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        tapTagIndex(TAG_PICKER_ROW, 0)
         typeInto(TAG_FORM_NAME, "Кадрирование")
         tapTag(TAG_SAVE)
         displayed("Мышцы")
-        val row = compose.onAllNodesWithTag(TAG_MUSCLE_ROW).filter(hasText("Кадрирование")).get(0)
-        row.performScrollTo()
-        row.performClick()
+        openArea("Руки")
+        val idx = textsOf(TAG_MUSCLE_ROW).indexOf("Кадрирование")
+        if (idx < 0) fail("Созданное упражнение не в списке области «Руки»")
+        tapTagIndex(TAG_MUSCLE_ROW, idx)
         displayed("История упражнения")
         photoPresent()
         val card = bounds(TAG_CARD_PHOTO)
@@ -335,6 +342,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
     /** g7. Миниатюры в списке мышц: одна пропорция 4:3 у всех строк области. */
     @Test
     fun g7_listMiniaturIsFourThree() {
+        startApp()
         tapTab("Мышцы")
         openArea("Спина")
         // Все миниатюры открытой области (посев и «Кадрирование» из f6): 4:3.
@@ -500,4 +508,10 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
             fail(what)
         }
     }
+
+    /** Тексты всех строк с тегом: индекс созданного упражнения берётся из самого списка. */
+    private fun textsOf(tag: String): List<String> =
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map {
+            it.config[SemanticsProperties.Text].joinToString()
+        }
 }
