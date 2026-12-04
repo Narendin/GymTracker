@@ -9,15 +9,23 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import com.gymtracker.camera.CaptureEngine
+import com.gymtracker.camera.DeletedAfterCaptureEngine
 import com.gymtracker.camera.FixedFileEngine
+import com.gymtracker.data.FilePhotoWriter
+import com.gymtracker.data.GalleryReader
+import com.gymtracker.data.PhotoWriter
+import com.gymtracker.data.ResolverGalleryReader
 import com.gymtracker.di.AppContainer
 import com.gymtracker.ui.GymApp
 import com.gymtracker.ui.camera.TAG_CAMERA_BACK
-import com.gymtracker.ui.camera.TAG_CAMERA_CONFIRM
 import com.gymtracker.ui.camera.TAG_CAMERA_SHUTTER
 import com.gymtracker.ui.components.TAG_EXERCISE_THUMB
 import com.gymtracker.ui.crop.TAG_CROP_BACK
@@ -30,6 +38,7 @@ import com.gymtracker.ui.crop.TAG_CROP_IMAGE
 import com.gymtracker.ui.crop.TAG_CROP_RETAKE
 import com.gymtracker.ui.exercise.TAG_CARD_BACK
 import com.gymtracker.ui.exercise.TAG_CARD_PHOTO
+import com.gymtracker.ui.exercise.TAG_FORM_BACK
 import com.gymtracker.ui.exercise.TAG_FORM_NAME
 import com.gymtracker.ui.exercise.TAG_FORM_PHOTO
 import com.gymtracker.ui.exercise.TAG_SAVE
@@ -41,6 +50,7 @@ import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.theme.GymTrackerTheme
 import com.gymtracker.util.PHOTO_MAX_LONG_SIDE
 import java.io.File
+import java.io.IOException
 import kotlin.math.abs
 import org.junit.FixMethodOrder
 import org.junit.Assert.assertEquals
@@ -86,12 +96,21 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
     }
 
     /** Запустить приложение с фиксированным движком съёмки и подготовить снимок. */
-    private fun startApp() {
+    private fun startApp(
+        engine: CaptureEngine = FixedFileEngine(shotFile),
+        writer: PhotoWriter = FilePhotoWriter(),
+        reader: GalleryReader = ResolverGalleryReader(),
+    ) {
         shotFile.outputStream().use { out ->
             Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
                 .compress(Bitmap.CompressFormat.PNG, 100, out)
         }
-        val container = AppContainer(context, cameraEngine = FixedFileEngine(shotFile))
+        val container = AppContainer(
+            context,
+            cameraEngine = engine,
+            photoWriter = writer,
+            galleryReader = reader,
+        )
         compose.setContent {
             GymTrackerTheme(ThemeMode.SYSTEM) {
                 GymApp(container)
@@ -108,7 +127,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         photoAbsent()
     }
 
-    /** Форма → лист источника фото (C3a) → экран съёмки (C3d) → снимок. */
+    /** Форма → лист источника фото (C3a) → экран съёмки (C3d) → сразу экран кадрирования. */
     private fun shoot() {
         tapTag(TAG_FORM_PHOTO)
         displayed("Снять фото камерой")
@@ -116,10 +135,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         displayed("Съёмка упражнения")
         compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CAMERA_SHUTTER).isDisplayed() }
         tapTag(TAG_CAMERA_SHUTTER)
-        compose.waitUntil(10_000) {
-            compose.onNodeWithContentDescription("Снятый снимок").isDisplayed()
-        }
-        tapTag(TAG_CAMERA_CONFIRM)
+        cropShown()
     }
 
     /** Экран кадрирования открыт: рамка видна. */
@@ -184,12 +200,12 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         shoot()
         cropShown()
 
-        // Рамка по умолчанию для снимка 3:2: по высоте заполняет показ,
-        // по ширине 4:3 (8/9 показа) и центрирована.
+        // Рамка по умолчанию для снимка 3:2: по высоте 75 % показа,
+        // по ширине 4:3 (8/9 от высоты рамки) и центрирована.
         val image = bounds(TAG_CROP_IMAGE)
         val frame = bounds(TAG_CROP_FRAME)
-        assertIsClose(frame.height, image.height, "высота рамки заполняет показ")
-        assertIsClose(frame.width, image.width * 8f / 9f, "ширина рамки в пропорции 4:3")
+        assertIsClose(frame.height, image.height * 3f / 4f, "высота рамки — 75 % показа")
+        assertIsClose(frame.width, image.width * 2f / 3f, "ширина рамки в пропорции 4:3")
         assertIsClose((frame.left + frame.right) / 2f, (image.left + image.right) / 2f, "рамка центрирована")
 
         tapTag(TAG_CROP_CONFIRM)
@@ -204,8 +220,8 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
         // Вырез сохранён в каталог фото: пропорция 4:3, длинная сторона в пределе.
         val (width, height) = savedPhotoSize()
-        assertEquals(80, width)
-        assertEquals(60, height)
+        assertEquals(60, width)
+        assertEquals(45, height)
         check(width * 3 == height * 4, "вырез в пропорции 4:3")
         check(maxOf(width, height) <= PHOTO_MAX_LONG_SIDE, "длинная сторона выреза в пределе 1280 px")
 
@@ -296,7 +312,8 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         check(isFourThree(after.width, after.height), "рамка осталась в пропорции 4:3")
         assertIsClose(after.right, before.right, "правый край рамки остался")
         assertIsClose(after.bottom, before.bottom, "нижний край рамки остался")
-        assertIsClose(after.bottom, image.bottom, "закреплённый угол у края показа")
+        // Рамка по умолчанию не заполняет показ: закреплённый угол на 7/8 высоты показа.
+        assertIsClose(after.bottom, image.top + image.height * 7f / 8f, "закреплённый угол внутри показа")
     }
 
     /** f6. Фото в форме и карточке — одна пропорция 4:3. */
@@ -327,7 +344,12 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         tapTag(TAG_SAVE)
         displayed("Мышцы")
         openArea("Руки")
-        val idx = textsOf(TAG_MUSCLE_ROW).indexOf("Кадрирование")
+        // Строка появляется после записи в Room на фоновом потоке: индекс ждать, а не снимать.
+        var idx = -1
+        compose.waitUntil(30_000) {
+            idx = textsOf(TAG_MUSCLE_ROW).indexOf("Кадрирование")
+            idx >= 0
+        }
         if (idx < 0) fail("Созданное упражнение не в списке области «Руки»")
         tapTagIndex(TAG_MUSCLE_ROW, idx)
         displayed("История упражнения")
@@ -339,23 +361,45 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         displayed("Мышцы")
     }
 
-    /** g7. Миниатюры в списке мышц: одна пропорция 4:3 у всех строк области. */
+    /** g7. Миниатюры в списке мышц: одна пропорция 4:3 у посевных строк и у строки созданного упражнения. */
     @Test
     fun g7_listMiniaturIsFourThree() {
         startApp()
         tapTab("Мышцы")
+
+        // Посевные строки области «Спина».
         openArea("Спина")
-        // Все миниатюры открытой области (посев и «Кадрирование» из f6): 4:3.
+        checkAreaThumbs("Спина")
+
+        // Строка «Кадрирование» из f6 — она в области «Руки» (основная мышца «Бицепс»):
+        // миниатюра именно этого выреза, созданного кадрированием.
+        openArea("Руки")
+        var idx = -1
+        compose.waitUntil(30_000) {
+            idx = textsOf(TAG_MUSCLE_ROW).indexOf("Кадрирование")
+            idx >= 0
+        }
+        if (idx < 0) fail("«Кадрирование» не в списке области «Руки»")
+        compose.onAllNodesWithTag(TAG_MUSCLE_ROW)[idx].performScrollTo()
+        val thumb = compose.onAllNodesWithTag(TAG_EXERCISE_THUMB, useUnmergedTree = true)[idx]
+        val b = thumb.getBoundsInRoot()
+        val width = b.right.value - b.left.value
+        val height = b.bottom.value - b.top.value
+        check(width > height, "миниатюра созданного упражнения шире высоты")
+        check(isFourThree(width, height), "миниатюра созданного упражнения в пропорции 4:3")
+    }
+
+    /** Все миниатюры открытой области: пропорция 4:3, ширина больше высоты. */
+    private fun checkAreaThumbs(area: String) {
         val thumbs = compose.onAllNodesWithTag(TAG_EXERCISE_THUMB, useUnmergedTree = true)
         val count = thumbs.fetchSemanticsNodes().size
-        check(count > 0, "миниатюры в списке найдены")
+        check(count > 0, "миниатюры в области «$area» найдены")
         for (i in 0 until count) {
-            val node = thumbs.get(i)
-            val b = node.getBoundsInRoot()
+            val b = thumbs.get(i).getBoundsInRoot()
             val width = b.right.value - b.left.value
             val height = b.bottom.value - b.top.value
-            check(width > height, "миниатюра шире высоты")
-            check(isFourThree(width, height), "миниатюра в пропорции 4:3")
+            check(width > height, "миниатюра области «$area» шире высоты")
+            check(isFourThree(width, height), "миниатюра области «$area» в пропорции 4:3")
         }
     }
 
@@ -380,10 +424,11 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         displayed("Новое упражнение")
         deletePickedPhoto()
 
-        // Вырез снимка галереи 90×60 — тот же 4:3 и тот же предел: новый файл 80×60.
+        // Вырез снимка галереи 90×60 — рамка по умолчанию (75 % показа) даёт тот же
+        // 4:3: новый файл 60×45.
         val (width, height) = addedPhotoSize(before)
-        assertEquals(80, width)
-        assertEquals(60, height)
+        assertEquals(60, width)
+        assertEquals(45, height)
         check(width * 3 == height * 4, "вырез в пропорции 4:3")
 
         // Временный снимок галереи удалён после выреза.
@@ -469,8 +514,8 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath, opts)
-        assertEquals(80, opts.outWidth)
-        assertEquals(60, opts.outHeight)
+        assertEquals(60, opts.outWidth)
+        assertEquals(45, opts.outHeight)
 
         val cache = File(context.cacheDir, "gallery").listFiles()
         check(cache == null || cache.isEmpty(), "временный каталог галереи пуст")
@@ -494,6 +539,134 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         photoAbsent()
         val cache = File(context.cacheDir, "gallery").listFiles()
         check(cache == null || cache.isEmpty(), "временный каталог галереи пуст")
+    }
+
+    /** n14. Рамка растянута к закреплённому углу до минимума: вырез меньше целой единицы 4:3, экран показывает причину, выход удаляет временный файл. */
+    @Test
+    fun n14_tinyPhotoShowsTooSmallAndExitDeletesTemp() {
+        startApp()
+        openForm()
+
+        tapTag(TAG_FORM_PHOTO)
+        tapTag(TAG_SHEET_GALLERY)
+        pickFromGallery("gym_crop_tiny.png", width = 20, height = 15)
+        cropShown()
+
+        val before = bounds(TAG_CROP_FRAME)
+        // Тяга за левый верхний угол к правому нижнему: тяга длиннее рамки,
+        // она упор в минимум; начало жеста в 94 px от края, вне зоны системного
+        // жеста «назад».
+        dragCenter(TAG_CROP_HANDLE_TOP_LEFT, 600, 600)
+        val after = bounds(TAG_CROP_FRAME)
+        check(after.width < before.width - 20f / density, "рамка сужена")
+
+        tapTag(TAG_CROP_CONFIRM)
+        displayed("Вырез слишком мал")
+
+        tapTag(TAG_CROP_BACK)
+        displayed("Новое упражнение")
+        photoAbsent()
+        val cache = File(context.cacheDir, "gallery").listFiles()
+        check(cache == null || cache.isEmpty(), "временный каталог галереи пуст")
+    }
+
+    /** o15. Запись выреза не удалась: экран показывает отказ, форма остаётся без фото. */
+    @Test
+    fun o15_writeFailureShowsMessageAndFormStays() {
+        startApp(writer = FailingWriter())
+        openForm()
+        shoot()
+        cropShown()
+        val before = photoNames()
+
+        tapTag(TAG_CROP_CONFIRM)
+        displayed("Вырез не записан")
+
+        tapTag(TAG_CROP_BACK)
+        displayed("Новое упражнение")
+        photoAbsent()
+        check(photoNames() == before, "отказ записи не добавил файл в каталог фото")
+    }
+
+    /** p16. Поток выбранного снимка не читается: лист закрывается, форма остаётся, сообщается о сбое копирования. */
+    @Test
+    fun p16_galleryReadFailureShowsSnackbarAndFormStays() {
+        startApp(reader = FailingReader())
+        openForm()
+
+        tapTag(TAG_FORM_PHOTO)
+        tapTag(TAG_SHEET_GALLERY)
+        pickFromGallery("gym_crop_readfail.png")
+
+        displayed("Снимок из галереи не скопирован")
+        displayed("Новое упражнение")
+        photoAbsent()
+        val cache = File(context.cacheDir, "gallery").listFiles()
+        check(cache == null || cache.isEmpty(), "временный каталог галереи пуст")
+        deletePickedPhoto()
+    }
+
+    /** q17. Форма снимается со стека во время копирования снимка: временный файл удаляется, кадрирование не открывается. */
+    @Test
+    fun q17_formGoneDuringCopyDeletesTempFile() {
+        startApp(reader = SlowReader(3000))
+        openForm()
+
+        tapTag(TAG_FORM_PHOTO)
+        tapTag(TAG_SHEET_GALLERY)
+        // Поток держится 3 секунды: «← Форма» нажимается в середине копирования.
+        pickFromGallery("gym_crop_big.png")
+        tapTag(TAG_FORM_BACK)
+
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
+        displayed("Мышцы")
+        // Копия пришла уже снятой со стека форме: файл удаляется, каталог освобождается.
+        compose.waitUntil(10_000) {
+            File(context.cacheDir, "gallery").listFiles()?.isEmpty() != false
+        }
+    }
+
+    /** r18. Снимок удаляется сразу после съёмки: экран кадрирования сообщает, что снимок не найден. */
+    @Test
+    fun r18_missingShotFileShowsNotFound() {
+        startApp(engine = DeletedAfterCaptureEngine(shotFile))
+        openForm()
+
+        tapTag(TAG_FORM_PHOTO)
+        displayed("Снять фото камерой")
+        tapTag(TAG_SHEET_CAMERA)
+        displayed("Съёмка упражнения")
+        compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CAMERA_SHUTTER).isDisplayed() }
+        tapTag(TAG_CAMERA_SHUTTER)
+
+        // Снимок открылся кадрированием, но файла нет: рамка не показывается,
+        // экран сразу сообщает причину.
+        displayed("Снимок не найден")
+
+        tapTag(TAG_CROP_BACK)
+        displayed("Новое упражнение")
+        photoAbsent()
+    }
+
+    /** Читатель, который держит поток открытым: копия идёт заметно дольше, и форму можно снять со стека в её середине. */
+    private class SlowReader(private val millis: Long) : GalleryReader {
+        override fun read(resolver: ContentResolver, uri: Uri): ByteArray {
+            val bytes = requireNotNull(resolver.openInputStream(uri)) { "Поток снимка не открылся" }
+                .use { it.readBytes() }
+            Thread.sleep(millis)
+            return bytes
+        }
+    }
+
+    private class FailingWriter : PhotoWriter {
+        override fun write(target: File, bitmap: Bitmap): Boolean = false
+    }
+
+    private class FailingReader : GalleryReader {
+        override fun read(resolver: ContentResolver, uri: Uri): ByteArray =
+            throw IOException("Поток снимка не читается")
     }
 
     private fun assertIsClose(actual: Float, expected: Float, what: String) {

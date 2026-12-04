@@ -40,6 +40,9 @@ data class CropUiState(
 /** Меньшая сторона рамки в долях показа: совсем маленький вырез не делается. */
 const val MIN_FRAME_FRACTION = 0.12f
 
+/** Доля показа, которую рамка по умолчанию занимает по меньшей стороне допуска. */
+const val DEFAULT_FRAME_FRACTION = 0.75f
+
 val CropFrame.frameWidth: Float get() = right - left
 val CropFrame.frameHeight: Float get() = bottom - top
 
@@ -52,15 +55,16 @@ fun frameRatioFrac(boxAspect: Float): Float =
     PHOTO_ASPECT_W.toFloat() / (PHOTO_ASPECT_H.toFloat() * boxAspect)
 
 /**
- * Рамка по умолчанию: самый большой 4:3 по центру снимка. Упор по меньшей
- * стороне допуска — по ширине снимка или по его высоте.
+ * Рамка по умолчанию: 4:3 по центру снимка, по меньшей стороне допуска —
+ * 75 % показа, чтобы вокруг снимка оставались видимые края и рамку можно было
+ * увеличить и двигать.
  */
 fun defaultFrame(boxAspect: Float): CropFrame {
     if (boxAspect <= 0f) {
         return CropFrame(0f, 0f, 0f, 0f)
     }
     val ratio = frameRatioFrac(boxAspect)
-    val height = minOf(1f, 1f / ratio)
+    val height = minOf(1f, 1f / ratio) * DEFAULT_FRAME_FRACTION
     val width = ratio * height
     val left = (1f - width) / 2f
     val top = (1f - height) / 2f
@@ -236,8 +240,8 @@ class CropViewModel(private val repo: GymRepository) : ViewModel() {
             )
             val rect = cropRectFromFrame(framePx, boxWidthPx.toFloat(), current.rotatedWidth, current.rotatedHeight)
             if (rect.width <= 0) {
-                // Пустого выреза нет: рамка остаётся, сохранение отменяется.
-                state.value = state.value.copy(phase = CropPhase.EDIT)
+                // Рамка меньше целой единицы 4:3: выреза нет, причина показывается на экране.
+                state.value = state.value.copy(phase = CropPhase.FAILED, failure = "Вырез слишком мал")
                 return@launch
             }
             val source = File(current.sourcePath)

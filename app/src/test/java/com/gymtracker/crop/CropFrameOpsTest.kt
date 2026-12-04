@@ -26,23 +26,23 @@ class CropFrameOpsTest {
     }
 
     @Test
-    fun defaultFrameForLandscapeFillsHeightAndIs8of9Width() {
-        // Снимок 3:2 (показ 1.5): 4:3 упор по высоте → доли 8/9 на 1, центрировано.
+    fun defaultFrameForLandscapeIs75ofHeightAnd8of9ofThat() {
+        // Снимок 3:2 (показ 1.5): 4:3 упор по высоте, по ней берётся 75 % показа.
         val frame = defaultFrame(1.5f)
-        assertEquals(1f, frame.frameHeight, 0.001f)
-        assertEquals(8f / 9f, frame.frameWidth, 0.001f)
-        assertEquals(1f / 18f, frame.left, 0.001f)
-        assertEquals(1f - 1f / 18f, frame.right, 0.001f)
+        assertEquals(0.75f, frame.frameHeight, 0.001f)
+        assertEquals(0.75f * 8f / 9f, frame.frameWidth, 0.001f)
+        assertEquals(1f / 6f, frame.left, 0.001f)
+        assertEquals(1f - 1f / 6f, frame.right, 0.001f)
         assertProportion(frame, 1.5f)
     }
 
     @Test
-    fun defaultFrameForPortraitFillsWidth() {
-        // Снимок 9:16 (показ 0.5625): 4:3 упор по ширине, высота 0,421875.
+    fun defaultFrameForPortraitIs75ofWidth() {
+        // Снимок 9:16 (показ 0.5625): 4:3 упор по ширине, по ней 75 % показа.
         val frame = defaultFrame(9f / 16f)
-        assertEquals(1f, frame.frameWidth, 0.001f)
-        assertEquals(3f * 9f / 16f / 4f, frame.frameHeight, 0.001f)
-        assertEquals(0f, frame.left, 0.001f)
+        assertEquals(0.75f, frame.frameWidth, 0.001f)
+        assertEquals(0.75f * 3f * 9f / 16f / 4f, frame.frameHeight, 0.001f)
+        assertEquals(0.125f, frame.left, 0.001f)
         assertProportion(frame, 9f / 16f)
     }
 
@@ -53,8 +53,8 @@ class CropFrameOpsTest {
         assertEquals(frame.frameWidth, moved.frameWidth, 0.001f)
         assertEquals(frame.frameHeight, moved.frameHeight, 0.001f)
         assertEquals(frame.left + 0.05f, moved.left, 0.001f)
-        // Рамка по широкому снимку заполняет высоту: движение вверх упор в край.
-        assertEquals(0f, moved.top, 0.001f)
+        // Рамка по умолчанию не заполняет показ по высоте: движение вверх свободно.
+        assertEquals(frame.top - 0.1f, moved.top, 0.001f)
         // Толчок за левый край: рамка остаётся у края, размер тот же.
         val clamped = moveFrame(frame, -1f, 0f)
         assertEquals(0f, clamped.left, 0.001f)

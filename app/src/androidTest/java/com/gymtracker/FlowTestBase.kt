@@ -438,8 +438,8 @@ abstract class FlowTestBase(
      * Снимок ищется по описанию сетки выборщика (английская локаль эмулятора);
      * выборщик — внешний процесс, testTag здесь недоступен.
      */
-    protected fun pickFromGallery(fileName: String) {
-        addGalleryPhoto(fileName, valid = true)
+    protected fun pickFromGallery(fileName: String, width: Int = 90, height: Int = 60) {
+        addGalleryPhoto(fileName, valid = true, width = width, height = height)
         selectNewestGalleryItem()
     }
 
@@ -449,7 +449,7 @@ abstract class FlowTestBase(
         selectNewestGalleryItem()
     }
 
-    private fun addGalleryPhoto(fileName: String, valid: Boolean) {
+    private fun addGalleryPhoto(fileName: String, valid: Boolean, width: Int = 90, height: Int = 60) {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
@@ -461,7 +461,7 @@ abstract class FlowTestBase(
         if (uri == null) fail("Не удалось добавить снимок $fileName в галерею")
         ctx.contentResolver.openOutputStream(uri!!)!!.use { out ->
             if (valid) {
-                Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     .compress(Bitmap.CompressFormat.PNG, 100, out)
             } else {
                 out.write("не снимок".toByteArray())

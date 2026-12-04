@@ -7,19 +7,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,15 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import coil.compose.AsyncImage
 import com.gymtracker.camera.CameraPermissionGate
 import com.gymtracker.camera.CameraPhase
 import com.gymtracker.camera.CameraViewModel
@@ -56,21 +47,16 @@ import java.io.File
 const val TAG_CAMERA_BACK = "camera_back"
 const val TAG_CAMERA_PREVIEW = "camera_preview"
 const val TAG_CAMERA_SHUTTER = "camera_shutter"
-const val TAG_CAMERA_SHOT = "camera_shot"
-const val TAG_CAMERA_CONFIRM = "camera_confirm"
-const val TAG_CAMERA_RETAKE = "camera_retake"
 const val TAG_CAMERA_SETTINGS = "camera_settings"
 const val TAG_CAMERA_CANCEL = "camera_cancel"
 
 /**
  * Экран камеры внутри приложения: live-превью задней камеры, поверх превью белый
- * кружок съёмки (превью не обрезается снизу); после съёмки превью заменяется
- * снимком, над снимком галочка и крестик в кругах — галочка отдаёт файл
- * вызывающему экрану, крестик возвращает превью и снимок отбрасывается.
- * Разрешение снимка на экране не показывается.
+ * кружок съёмки (превью не обрезается снизу). Снятый файл на этом экране не
+ * показывается: после съёмки открывается экран кадрирования, и человек отбрасывает
+ * снимок его крестиком. Разрешение снимка на экране не показывается.
  *
- * Экран открывается новой сессией: подтверждённый снимок прошлой сессии не
- * показывается, превью снимается заново.
+ * Экран открывается новой сессией: состояние прошлой съёмки не показывается.
  *
  * Съёмка идёт через движок [CameraViewModel] (абстракция камеры), прямых
  * вызовов CameraX здесь нет. Разрешение CAMERA запрашивается при первом
@@ -81,7 +67,7 @@ const val TAG_CAMERA_CANCEL = "camera_cancel"
 fun CameraScreen(
     vm: CameraViewModel,
     onBack: () -> Unit,
-    onConfirmed: (File) -> Unit,
+    onCaptured: (File) -> Unit,
     permissions: CameraPermissionGate = SystemCameraPermissionGate,
 ) {
     val state by vm.cameraState.collectAsState()
@@ -148,12 +134,6 @@ fun CameraScreen(
                     factory = { vm.preview(it, owner) },
                     modifier = Modifier.fillMaxSize().testTag(TAG_CAMERA_PREVIEW),
                 )
-                CameraPhase.SHOT, CameraPhase.CONFIRMED -> AsyncImage(
-                    model = File(state.shotPath ?: ""),
-                    contentDescription = "Снятый снимок",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().testTag(TAG_CAMERA_SHOT),
-                )
             }
 
             // Кружок съёмки лежит поверх превью: превью не обрезается снизу.
@@ -165,7 +145,7 @@ fun CameraScreen(
                         .padding(bottom = 20.dp)
                         .size(60.dp)
                         .testTag(TAG_CAMERA_SHUTTER)
-                        .clickable { vm.capture() },
+                        .clickable { vm.capture(onCaptured) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(60.dp).border(2.dp, Color.White, CircleShape))
@@ -174,38 +154,6 @@ fun CameraScreen(
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(Color.White)
-                    )
-                }
-            }
-            // На снимке — галочка и крестик в кругах у краёв экрана, текстовых кнопок нет.
-            if (state.phase == CameraPhase.SHOT) {
-                Row(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircleAction(
-                        tag = TAG_CAMERA_RETAKE,
-                        icon = Icons.Filled.Close,
-                        description = "Переснять",
-                        background = palette.panel2,
-                        foreground = palette.text,
-                        onClick = { vm.retake() },
-                    )
-                    CircleAction(
-                        tag = TAG_CAMERA_CONFIRM,
-                        icon = Icons.Filled.Check,
-                        description = "Подтвердить снимок",
-                        background = palette.accent,
-                        foreground = palette.onAccent,
-                        onClick = {
-                            val file = vm.confirm()
-                            if (file != null) onConfirmed(file)
-                        },
                     )
                 }
             }
@@ -228,28 +176,5 @@ fun CameraScreen(
             primaryTag = TAG_CAMERA_SETTINGS,
             secondaryTag = TAG_CAMERA_CANCEL,
         )
-    }
-}
-
-/** Круглая кнопка действия над снимком: иконка в круге, без текста. */
-@Composable
-private fun CircleAction(
-    tag: String,
-    icon: ImageVector,
-    description: String,
-    background: Color,
-    foreground: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .background(background)
-            .testTag(tag)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, description, tint = foreground)
     }
 }

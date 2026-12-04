@@ -17,6 +17,8 @@ class GymRepository(
     private val changeDao: ChangeDao,
     private val photosDir: File,
     private val galleryCacheDir: File,
+    private val photoWriter: PhotoWriter = FilePhotoWriter(),
+    private val galleryReader: GalleryReader = ResolverGalleryReader(),
 ) {
     /** Результат выбора упражнения в экране A4: id выбранного упражнения. */
     val pickerResult = MutableStateFlow<Long?>(null)
@@ -229,10 +231,7 @@ class GymRepository(
         galleryCacheDir.mkdirs()
         val target = File(galleryCacheDir, "gallery_${System.currentTimeMillis()}.dat")
         try {
-            resolver.openInputStream(uri).use { input ->
-                requireNotNull(input) { "Не открыт поток для $uri" }
-                target.outputStream().use { output -> input.copyTo(output) }
-            }
+            target.outputStream().use { it.write(galleryReader.read(resolver, uri)) }
         } catch (e: java.io.IOException) {
             // Обрыв потока: обрубок файла кадрированию не отдаём.
             target.delete()
@@ -290,11 +289,7 @@ class GymRepository(
         val crop = Bitmap.createBitmap(rotated, x, y, width, height)
         photosDir.mkdirs()
         val target = File(photosDir, "photo_${System.currentTimeMillis()}.webp")
-        val saved = try {
-            target.outputStream().use { crop.compress(Bitmap.CompressFormat.WEBP, 90, it) }
-        } catch (e: java.io.IOException) {
-            false
-        }
+        val saved = photoWriter.write(target, crop)
         if (rotated !== crop) {
             rotated.recycle()
         }

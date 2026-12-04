@@ -169,8 +169,8 @@ fun GymApp(container: AppContainer) {
                     vm = container.cameraVm,
                     permissions = container.cameraPermissions,
                     onBack = ::pop,
-                    // Галочка: снимок идёт на экран кадрирования, камера закрывается.
-                    onConfirmed = { file ->
+                    // Снятый файл сразу идёт на экран кадрирования, камера закрывается.
+                    onCaptured = { file ->
                         pop()
                         nav.add(Nav.Crop(file.absolutePath, fromCamera = true))
                     },

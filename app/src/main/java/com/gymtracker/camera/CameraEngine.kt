@@ -104,3 +104,19 @@ class FixedFileEngine(private val file: File) : CaptureEngine {
 
     override fun release() = Unit
 }
+
+/** Движок для автотестов: отдаёт снимок и удаляет его, экран кадрирования видит отсутствующий файл. */
+class DeletedAfterCaptureEngine(private val file: File) : CaptureEngine {
+
+    override fun preview(context: Context, owner: LifecycleOwner): View = View(context)
+
+    override suspend fun capture(): File? {
+        if (!file.exists()) {
+            return null
+        }
+        file.delete()
+        return file
+    }
+
+    override fun release() = Unit
+}
