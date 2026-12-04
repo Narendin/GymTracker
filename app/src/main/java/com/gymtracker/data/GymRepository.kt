@@ -11,10 +11,14 @@ import com.gymtracker.util.PHOTO_ASPECT_W
 import com.gymtracker.util.PHOTO_MAX_LONG_SIDE
 import java.io.File
 
+/** Назначение выбора упражнения в экране A4. */
+enum class PickerTarget { SESSION, PLANNED, TEMPLATE }
+
 class GymRepository(
     private val sessionDao: SessionDao,
     private val catalogDao: CatalogDao,
     private val changeDao: ChangeDao,
+    private val templateDao: TemplateDao,
     private val photosDir: File,
     private val galleryCacheDir: File,
     private val photoWriter: PhotoWriter = FilePhotoWriter(),
@@ -22,6 +26,12 @@ class GymRepository(
 ) {
     /** Результат выбора упражнения в экране A4: id выбранного упражнения. */
     val pickerResult = MutableStateFlow<Long?>(null)
+
+    /** Куда уходит выбранный в A4 упражнение: активная сессия, плановый блок сессии или редактор шаблона. */
+    val pickerTarget = MutableStateFlow(PickerTarget.SESSION)
+
+    /** Шаблон, чьи упражнения помечаются «План» в A4; 0 — пометок нет. */
+    val pickerPlanTemplateId = MutableStateFlow(0L)
 
     fun clearPickerResult() {
         pickerResult.value = null
@@ -36,6 +46,10 @@ class GymRepository(
     fun activeSession(): Flow<WorkoutSession?> = sessionDao.activeSession()
     fun blocksForSession(sessionId: Long): Flow<List<BlockWithExercise>> =
         sessionDao.blocksForSession(sessionId)
+
+    /** Блоки сессии одним снимком: проверка, есть ли что записывать при завершении. */
+    suspend fun blocksOnce(sessionId: Long): List<BlockWithExercise> =
+        sessionDao.blocksForSessionOnce(sessionId)
 
     suspend fun startSession(): Long =
         sessionDao.insertSession(WorkoutSession(startMillis = System.currentTimeMillis()))
@@ -100,11 +114,106 @@ class GymRepository(
 
     suspend fun activeSessionOnce(): WorkoutSession? = sessionDao.activeSessionOnce()
 
+    /** Плановый блок из A3p: упражнение становится полупрозрачным блоком в конце списка. */
+    suspend fun addPlannedExerciseToSession(sessionId: Long, exerciseId: Long): Long {
+        val order = (sessionDao.maxBlockOrder(sessionId) ?: 0) + 1
+        return sessionDao.insertBlock(
+            WorkoutExercise(
+                sessionId = sessionId,
+                exerciseId = exerciseId,
+                orderInSession = order,
+                status = BlockStatus.PLANNED,
+            )
+        )
+    }
+
+    /** Шаблон из завершённой тренировки: состав и порядок берутся из блоков, название — дата тренировки. */
+    suspend fun createTemplateFromSession(sessionId: Long, name: String): Long {
+        val templateId = templateDao.insertTemplate(WorkoutTemplate(name = name))
+        sessionDao.blocksForSessionOnce(sessionId).forEachIndexed { index, entry ->
+            templateDao.insertRow(
+                WorkoutTemplateExercise(
+                    templateId = templateId,
+                    exerciseId = entry.block.exerciseId,
+                    orderInTemplate = index + 1,
+                )
+            )
+        }
+        return templateId
+    }
+
+    /** Новый порядок строк шаблона после перетаскивания: номера по позициям списка. */
+    suspend fun applyTemplateOrder(templateId: Long, rowIds: List<Long>) {
+        rowIds.forEachIndexed { index, id -> templateDao.setRowOrder(id, index + 1) }
+    }
+
     // ——— Журнал ———
     fun finishedSessions(): Flow<List<SessionRow>> = sessionDao.finishedSessions()
     fun sessionById(sessionId: Long): Flow<SessionRow> = sessionDao.sessionById(sessionId)
     /** Основные мышцы каждой завершённой тренировки — подписи строк журнала. */
     fun sessionPrimaryMuscles(): Flow<List<SessionPrimaryMuscle>> = sessionDao.sessionPrimaryMuscles()
+
+    // ——— Шаблоны тренировок ———
+    fun templateRows(): Flow<List<TemplateRow>> = templateDao.templateRows()
+    fun countTemplates(): Flow<Int> = templateDao.countTemplates()
+    fun rowsForTemplate(templateId: Long): Flow<List<TemplateRowWithExercise>> =
+        templateDao.rowsForTemplate(templateId)
+
+    fun templateName(templateId: Long): Flow<String?> = templateDao.templateNameFlow(templateId)
+    /** A4: упражнения текущего шаблона помечаются «План». */
+    fun templateExerciseIds(templateId: Long): Flow<List<Long>> =
+        templateDao.templateExerciseIds(templateId)
+
+    suspend fun templateNameOnce(templateId: Long): String? =
+        templateDao.templateByIdOnce(templateId)?.name
+
+    suspend fun createTemplate(name: String): Long =
+        templateDao.insertTemplate(WorkoutTemplate(name = name))
+
+    suspend fun renameTemplate(templateId: Long, name: String) =
+        templateDao.renameTemplate(templateId, name)
+
+    suspend fun deleteTemplate(templateId: Long) = templateDao.deleteTemplate(templateId)
+
+    /** Копия шаблона: название «Название Копия», тот же порядок упражнений. */
+    suspend fun copyTemplate(templateId: Long): Long {
+        val source = templateDao.templateByIdOnce(templateId) ?: return 0
+        val copyId = templateDao.insertTemplate(WorkoutTemplate(name = source.name + " Копия"))
+        templateDao.rowsForTemplateOnce(templateId).forEach { entry ->
+            templateDao.insertRow(
+                WorkoutTemplateExercise(
+                    templateId = copyId,
+                    exerciseId = entry.item.exerciseId,
+                    orderInTemplate = entry.item.orderInTemplate,
+                )
+            )
+        }
+        return copyId
+    }
+
+    suspend fun addExerciseToTemplate(templateId: Long, exerciseId: Long): Long {
+        val order = (templateDao.maxRowOrder(templateId) ?: 0) + 1
+        return templateDao.insertRow(
+            WorkoutTemplateExercise(
+                templateId = templateId,
+                exerciseId = exerciseId,
+                orderInTemplate = order,
+            )
+        )
+    }
+
+    suspend fun removeTemplateRow(rowId: Long) = templateDao.deleteRow(rowId)
+
+    /** Переставляние перетаскиванием: строке назначается новый порядковый номер. */
+    suspend fun setTemplateRowOrder(rowId: Long, order: Int) =
+        templateDao.setRowOrder(rowId, order)
+
+    /** Запуск тренировки по шаблону: сессия с плановыми блоками по строкам шаблона. */
+    suspend fun startSessionFromTemplate(templateId: Long) =
+        templateDao.startSessionFromTemplate(templateId, System.currentTimeMillis())
+
+    /** Подтверждение завершения: плановые блоки снимаются перед записью в журнал. */
+    suspend fun removePlannedBlocks(sessionId: Long) = sessionDao.deletePlannedBlocks(sessionId)
 
     // ——— Каталог ———
     fun areas(): Flow<List<MuscleArea>> = catalogDao.areas()

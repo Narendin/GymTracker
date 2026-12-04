@@ -9,7 +9,7 @@ enum class ExerciseType { CATALOG, CUSTOM }
 
 enum class MuscleRole { PRIMARY, SECONDARY }
 
-enum class BlockStatus { ACTIVE, DONE }
+enum class BlockStatus { ACTIVE, DONE, PLANNED }
 
 @Entity(tableName = "muscle_area")
 data class MuscleArea(
@@ -77,6 +77,8 @@ data class WorkoutSession(
     val startMillis: Long,
     val finishedAtMillis: Long? = null,
     val comment: String? = null,
+    /** Шаблон, по которому запущена сессия; null — тренировка без шаблона. */
+    val templateId: Long? = null,
 )
 
 @Entity(
@@ -123,6 +125,38 @@ data class SetEntry(
     val orderInExercise: Int,
     val weightKg: Double,
     val reps: Int,
+)
+
+@Entity(tableName = "workout_template")
+data class WorkoutTemplate(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+)
+
+@Entity(
+    tableName = "workout_template_exercise",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutTemplate::class,
+            parentColumns = ["id"],
+            childColumns = ["templateId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = Exercise::class,
+            parentColumns = ["id"],
+            childColumns = ["exerciseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("templateId"), Index("exerciseId")],
+)
+data class WorkoutTemplateExercise(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val templateId: Long,
+    val exerciseId: Long,
+    /** Порядковый номер упражнения в шаблоне; он же порядок плановых блоков сессии. */
+    val orderInTemplate: Int,
 )
 
 @Entity(tableName = "change_group")

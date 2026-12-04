@@ -23,6 +23,16 @@ fun workoutsLabel(n: Int): String = "$n ${workoutsWord(n)}"
 /** «3 упражнения». */
 fun exercisesLabel(n: Int): String = "$n ${exercisesWord(n)}"
 
+/** Диалог завершения тренировки, запущенной по шаблону: число плановых со склонением. */
+fun plannedFinishText(n: Int): String {
+    val phrase = plural(n, "плановое упражнение", "плановых упражнения", "плановых упражнений")
+    return if (n == 1) {
+        "$phrase не выполнено — оно будет удалено, в журнал попадёт только записанное."
+    } else {
+        "$phrase не выполнены — они будут удалены, в журнал попадёт только записанное."
+    }
+}
+
 /** Число с группировкой разрядов через неразрывный пробел: 1 495. */
 fun groupNumber(n: Int): String {
     val s = n.toString()

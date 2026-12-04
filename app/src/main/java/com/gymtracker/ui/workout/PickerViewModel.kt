@@ -6,11 +6,13 @@ import com.gymtracker.data.GymRepository
 import com.gymtracker.data.MuscleArea
 import com.gymtracker.data.MuscleLabel
 import com.gymtracker.data.MuscleRole
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 data class PickRowUi(
@@ -19,6 +21,8 @@ data class PickRowUi(
     val imagePath: String?,
     /** Подпись: первичная мышца + вторичные, кириллица, строчные. */
     val caption: String,
+    /** Упражнение уже есть в шаблоне, для которого открыт лист: чип «План» (A4p). */
+    val isPlanned: Boolean,
 )
 
 data class PickerUiState(
@@ -35,28 +39,37 @@ class PickerViewModel(private val repo: GymRepository) : ViewModel() {
     private val areaId = MutableStateFlow<Long?>(null)
     private val query = MutableStateFlow("")
 
-    val uiState: StateFlow<PickerUiState> = combine(
-        repo.areas(),
-        areaId.flatMapLatest { area ->
-            query.flatMapLatest { q ->
-                val exercises = if (area == null) repo.exercisesAll(q) else repo.exercisesByArea(area, q)
-                combine(exercises, repo.muscleLabels()) { exercises2, labels ->
-                    val byId = labels.groupBy { it.exerciseId }
-                    exercises2.map { e ->
-                        PickRowUi(
-                            id = e.id,
-                            name = e.name,
-                            imagePath = e.imagePath,
-                            caption = caption(byId[e.id] ?: emptyList()),
-                        )
-                    }
+    /** Упражнения шаблона, для которого открыт лист: они помечаются «План» (A4p). */
+    private val planIds: Flow<List<Long>> = repo.pickerPlanTemplateId.flatMapLatest { id ->
+        if (id == 0L) flowOf(emptyList()) else repo.templateExerciseIds(id)
+    }
+
+    private val rowsFlow: Flow<List<PickRowUi>> = areaId.flatMapLatest { area ->
+        query.flatMapLatest { q ->
+            val exercises = if (area == null) repo.exercisesAll(q) else repo.exercisesByArea(area, q)
+            combine(exercises, repo.muscleLabels()) { found, labels ->
+                val byId = labels.groupBy { it.exerciseId }
+                found.map { e ->
+                    PickRowUi(
+                        id = e.id,
+                        name = e.name,
+                        imagePath = e.imagePath,
+                        caption = caption(byId[e.id] ?: emptyList()),
+                        isPlanned = false,
+                    )
                 }
             }
-        },
+        }
+    }
+
+    val uiState: StateFlow<PickerUiState> = combine(
+        repo.areas(),
+        rowsFlow,
+        planIds,
         areaId,
         query,
-    ) { areas, rows, area, q ->
-        PickerUiState(areas, area, q, rows)
+    ) { areas, rows, ids, area, q ->
+        PickerUiState(areas, area, q, rows.map { it.copy(isPlanned = it.id in ids) })
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,

@@ -9,6 +9,7 @@ import com.gymtracker.ui.components.CommentUi
 import com.gymtracker.ui.components.COMMENT_LIMIT
 import com.gymtracker.ui.components.commentLength
 import com.gymtracker.util.exercisesLabel
+import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateRange
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.groupNumber
@@ -48,6 +49,8 @@ data class HistoryBlockUi(
 data class DetailUi(
     val sessionId: Long,
     val dateLabel: String,
+    /** Дата начала тренировки: по ней называется шаблон, созданный из записи. */
+    val startMillis: Long,
     val subLabel: String,
     val blocks: List<HistoryBlockUi>,
     /** Комментарий тренировки над блоками; null — комментария нет. */
@@ -124,6 +127,7 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
                                     sessionRow.session.startMillis,
                                     sessionRow.session.finishedAtMillis ?: sessionRow.session.startMillis,
                                 ),
+                                startMillis = sessionRow.session.startMillis,
                                 subLabel = "${exercisesLabel(sessionRow.exerciseCount)} · ${tonnage(sessionRow.tonnage)}",
                                 blocks = blocks
                                     .sortedBy { it.block.orderInSession }
@@ -277,5 +281,19 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
 
     fun cancelDelete() {
         showDeleteConfirm.value = false
+    }
+
+    /**
+     * «Создать шаблон из тренировки»: состав и порядок берутся из блоков записи,
+     * название по умолчанию — дата тренировки; правка названия — в редакторе шаблона,
+     * куда приложение сразу переходит.
+     */
+    fun createTemplateFromWorkout(onCreated: (Long) -> Unit = { }) {
+        val detail = uiState.value.detail ?: return
+        viewModelScope.launch {
+            val name = formatDateFull(detail.startMillis)
+            val id = repo.createTemplateFromSession(detail.sessionId, name)
+            onCreated(id)
+        }
     }
 }
