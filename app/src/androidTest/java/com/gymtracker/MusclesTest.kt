@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import com.gymtracker.ui.crop.TAG_CROP_CONFIRM
+import com.gymtracker.ui.crop.TAG_CROP_FRAME
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -501,9 +503,15 @@ class MusclesTest : FlowTestBase() {
 
         tapTag(TAG_SHEET_GALLERY)
         pickFromGallery("gym_form_1.png")
-        // Импорт снимка асинхронен: ждём, пока снимок появится, и проверяем строку листа.
+        // Галерея ведёт на кадрирование: галочка сохраняет вырез в форму.
+        compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CROP_FRAME).isDisplayed() }
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
         photoPresent()
-        // Лист остался открыт: снимок выбран — строка «Удалить фото» появилась.
+        // Лист фото открываем заново: при наличии фото появилась строка «Удалить фото».
+        tapTag(TAG_FORM_PHOTO)
         countTag(TAG_SHEET_DELETE_PHOTO, 1)
         deletePickedPhoto()
         device.pressBack()
@@ -544,8 +552,15 @@ class MusclesTest : FlowTestBase() {
         displayed("Выбрать из галереи")
         tapTag(TAG_SHEET_GALLERY)
         pickFromGallery("gym_form_2.png")
-        // Импорт снимка асинхронен: ждём, пока снимок появится, и проверяем строку листа.
+        // Галерея ведёт на кадрирование: галочка сохраняет вырез в форму.
+        compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CROP_FRAME).isDisplayed() }
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
         photoPresent()
+        // Лист фото открываем заново: при наличии фото появилась строка «Удалить фото».
+        tapTag(TAG_FORM_PHOTO)
         countTag(TAG_SHEET_DELETE_PHOTO, 1)
         deletePickedPhoto()
         device.pressBack()

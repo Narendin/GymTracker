@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -45,6 +46,8 @@ import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
+import com.gymtracker.util.PHOTO_ASPECT_H
+import com.gymtracker.util.PHOTO_ASPECT_W
 import java.io.File
 
 /** testTag для автотестов. */
@@ -66,6 +69,8 @@ fun ExerciseFormScreen(
     onBack: () -> Unit,
     onSaved: () -> Unit,
     onCamera: () -> Unit,
+    onGallerySource: (String) -> Unit,
+    onGalleryFailure: (String) -> Unit,
 ) {
     val state by vm.formState.collectAsState()
     val palette = LocalGymPalette.current
@@ -91,7 +96,8 @@ fun ExerciseFormScreen(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    // Одна пропорция фото во всех местах: ширина больше высоты.
+                    .aspectRatio(PHOTO_ASPECT_W.toFloat() / PHOTO_ASPECT_H)
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
                     .testTag(TAG_FORM_PHOTO)
@@ -227,7 +233,11 @@ fun ExerciseFormScreen(
                 showSheet = false
                 onCamera()
             },
-            onPicked = { uri -> vm.onFormPickedPhoto(context.contentResolver, uri) },
+            // Галерея: файл во временный каталог, дальше экран кадрирования.
+            onPicked = { uri ->
+                showSheet = false
+                vm.onFormPickedPhoto(context.contentResolver, uri, onGallerySource, onGalleryFailure)
+            },
             onDelete = { vm.deleteFormPhoto() },
             onDismiss = { showSheet = false },
         )

@@ -21,48 +21,34 @@ enum class CameraPhase {
 
     /** Превью задней камеры. */
     PREVIEW,
-
-    /** Снимок на экране: превью заменено снимком. */
-    SHOT,
-
-    /** Снимок подтверждён: файл передан вызывающему экрану. */
-    CONFIRMED,
 }
 
 /** Событие экрана камеры. */
 enum class CameraEvent {
-    /** Экран открылся снова: предыдущая съёмка забыта, начинается новая сессия. */
+    /** Экран открылся снова: снимок прошлой съёмки забыт, начинается новая сессия. */
     START_SESSION,
     REQUEST_PERMISSION,
     PERMISSION_GRANTED,
     PERMISSION_DENIED,
-    CAPTURE_SUCCEEDED,
-    CAPTURE_FAILED,
-    RETAKE,
-    CONFIRM,
 }
 
-/** Состояние экрана камеры: фаза и путь снятого файла. */
+/** Состояние экрана камеры: только фаза доступа и превью. */
 data class CameraUiState(
     val phase: CameraPhase = CameraPhase.NO_PERMISSION,
-    val shotPath: String? = null,
 )
 
 /**
  * Переходы состояний съёмки — чистая функция.
  *
- * - открытие экрана начинает новую сессию: подтверждённый снимок прошлой
- *   сессии не показывается, экран возвращается к превью;
+ * - открытие экрана начинает новую сессию: состояние прошлого открытия не показывается;
  * - отказ в разрешении не открывает превью: экран остаётся без превью;
- * - снимок появляется только из превью, неудачная съёмка оставляет превью;
- * - «Переснять» возвращает превью и снимок сбрасывается, он не сохраняется;
- * - «Подтвердить» переводит экран в подтверждённое состояние, из него нет
- *   выхода: повторный тап по галочке состояние не меняет, файл отдаётся один раз.
+ * - снимок с камеры не показывается на этом экране: после съёмки открывается
+ *   экран кадрирования, и человек отбрасывает снимок там;
+ * - этот экран живёт только превью: съёмка и её результат из экрана ведут наружу.
  */
-fun nextCameraState(state: CameraUiState, event: CameraEvent, shotFile: File? = null): CameraUiState =
+fun nextCameraState(state: CameraUiState, event: CameraEvent): CameraUiState =
     when {
         event == CameraEvent.START_SESSION -> CameraUiState()
-        state.phase == CameraPhase.CONFIRMED -> state
         state.phase == CameraPhase.NO_PERMISSION -> when (event) {
             CameraEvent.REQUEST_PERMISSION -> state.copy(phase = CameraPhase.REQUESTED)
             CameraEvent.PERMISSION_GRANTED -> state.copy(phase = CameraPhase.PREVIEW)
@@ -73,17 +59,12 @@ fun nextCameraState(state: CameraUiState, event: CameraEvent, shotFile: File? = 
             CameraEvent.PERMISSION_DENIED -> state.copy(phase = CameraPhase.NO_PERMISSION)
             else -> state
         }
+        // Разрешение отозвали, пока человек в превью: экран возвращается к диалогу доступа.
         state.phase == CameraPhase.PREVIEW -> when (event) {
-            CameraEvent.CAPTURE_SUCCEEDED ->
-                state.copy(phase = CameraPhase.SHOT, shotPath = shotFile?.absolutePath)
             CameraEvent.PERMISSION_DENIED -> state.copy(phase = CameraPhase.NO_PERMISSION)
             else -> state
         }
-        else -> when (event) {
-            CameraEvent.RETAKE -> state.copy(phase = CameraPhase.PREVIEW, shotPath = null)
-            CameraEvent.CONFIRM -> state.copy(phase = CameraPhase.CONFIRMED)
-            else -> state
-        }
+        else -> state
     }
 
 /**
@@ -122,34 +103,17 @@ class CameraViewModel(private val engine: CaptureEngine) : ViewModel() {
     fun onPermissionResult(granted: Boolean) =
         apply(if (granted) CameraEvent.PERMISSION_GRANTED else CameraEvent.PERMISSION_DENIED)
 
-    /** Снять кадр: из превью; снимок показывается, неудача оставляет превью. */
-    fun capture() {
+    /** Снять кадр: из превью; снятый файл передаётся наружу, экран остаётся превью. */
+    fun capture(onCaptured: (File) -> Unit) {
         if (state.value.phase != CameraPhase.PREVIEW) return
         captureJob = viewModelScope.launch {
             val file = engine.capture()
-            apply(
-                if (file != null) CameraEvent.CAPTURE_SUCCEEDED else CameraEvent.CAPTURE_FAILED,
-                file,
-            )
+            if (file != null) onCaptured(file)
         }
     }
 
-    /** Крестик: превью, предыдущий снимок отбрасывается. */
-    fun retake() = apply(CameraEvent.RETAKE)
-
-    /**
-     * Галочка: подтвердить снимок и отдать файл вызывающему экрану. Файл
-     * отдаётся один раз — повторный тап по галочке даёт null.
-     */
-    fun confirm(): File? {
-        val current = state.value
-        if (current.phase != CameraPhase.SHOT || current.shotPath == null) return null
-        apply(CameraEvent.CONFIRM)
-        return File(current.shotPath)
-    }
-
-    private fun apply(event: CameraEvent, shotFile: File? = null) {
-        state.value = nextCameraState(state.value, event, shotFile)
+    private fun apply(event: CameraEvent) {
+        state.value = nextCameraState(state.value, event)
     }
 
     override fun onCleared() {

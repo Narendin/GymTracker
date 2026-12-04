@@ -7,8 +7,13 @@ import com.gymtracker.camera.CameraViewModel
 import com.gymtracker.camera.CameraXEngine
 import com.gymtracker.camera.CaptureEngine
 import com.gymtracker.camera.SystemCameraPermissionGate
+import com.gymtracker.crop.CropViewModel
+import com.gymtracker.data.FilePhotoWriter
 import com.gymtracker.data.GymDatabase
 import com.gymtracker.data.GymRepository
+import com.gymtracker.data.GalleryReader
+import com.gymtracker.data.PhotoWriter
+import com.gymtracker.data.ResolverGalleryReader
 import com.gymtracker.settings.SettingsStore
 import com.gymtracker.ui.changes.ChangesViewModel
 import com.gymtracker.ui.exercise.ExerciseViewModel
@@ -44,6 +49,8 @@ class AppContainer(
     isDebug: Boolean = BuildConfig.DEBUG,
     cameraEngine: CaptureEngine = CameraXEngine(context, File(context.cacheDir, "camera")),
     cameraPermissions: CameraPermissionGate = SystemCameraPermissionGate,
+    photoWriter: PhotoWriter = FilePhotoWriter(),
+    galleryReader: GalleryReader = ResolverGalleryReader(),
 ) {
 
     val cameraPermissions: CameraPermissionGate = cameraPermissions
@@ -58,6 +65,10 @@ class AppContainer(
         changeDao = db.changeDao(),
         // Основной каталог фото — приватный каталог приложения, он переживает обновления.
         photosDir = File(context.filesDir, "photos"),
+        // Снимок из галереи перед кадрированием — временный каталог, файл удаляется после выреза.
+        galleryCacheDir = File(context.cacheDir, "gallery"),
+        photoWriter = photoWriter,
+        galleryReader = galleryReader,
     )
 
     val workoutsVm = WorkoutsViewModel(repository)
@@ -68,6 +79,7 @@ class AppContainer(
     val exerciseVm = ExerciseViewModel(repository)
 
     val cameraVm = CameraViewModel(cameraEngine)
+    val cropVm = CropViewModel(repository)
 
     val updateVm = UpdateViewModel(
         checker = updateChecker,

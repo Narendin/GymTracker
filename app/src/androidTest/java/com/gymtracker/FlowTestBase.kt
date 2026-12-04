@@ -438,7 +438,18 @@ abstract class FlowTestBase(
      * Снимок ищется по описанию сетки выборщика (английская локаль эмулятора);
      * выборщик — внешний процесс, testTag здесь недоступен.
      */
-    protected fun pickFromGallery(fileName: String) {
+    protected fun pickFromGallery(fileName: String, width: Int = 90, height: Int = 60) {
+        addGalleryPhoto(fileName, valid = true, width = width, height = height)
+        selectNewestGalleryItem()
+    }
+
+    /** Выбор файла без разметки снимка: приложение его не расшифровывает. */
+    protected fun pickBrokenGalleryPhoto(fileName: String) {
+        addGalleryPhoto(fileName, valid = false)
+        selectNewestGalleryItem()
+    }
+
+    private fun addGalleryPhoto(fileName: String, valid: Boolean, width: Int = 90, height: Int = 60) {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
@@ -449,10 +460,17 @@ abstract class FlowTestBase(
         val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         if (uri == null) fail("Не удалось добавить снимок $fileName в галерею")
         ctx.contentResolver.openOutputStream(uri!!)!!.use { out ->
-            Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
-                .compress(Bitmap.CompressFormat.PNG, 100, out)
+            if (valid) {
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    .compress(Bitmap.CompressFormat.PNG, 100, out)
+            } else {
+                out.write("не снимок".toByteArray())
+            }
         }
         lastGalleryUri = uri
+    }
+
+    private fun selectNewestGalleryItem() {
         // Снимок в сетке выборщика подписан «Photo taken on …»; ждём открытия выборщика.
         val item = pollUntil(10_000) { device.findObjects(By.descContains("Photo taken")).firstOrNull() }
         if (item == null) fail("Снимок не появился в выборщике галереи")

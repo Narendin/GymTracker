@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.gymtracker.ui.theme.LocalGymPalette
+import com.gymtracker.util.PHOTO_ASPECT_H
+import com.gymtracker.util.PHOTO_ASPECT_W
 import java.io.File
 
 /**
@@ -167,13 +170,19 @@ fun SetChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? 
     }
 }
 
+/** testTag миниатюры: автотест проверяет пропорцию фото в списках. */
+const val TAG_EXERCISE_THUMB = "exercise_thumb"
+
 /** Миниатюра фото упражнения; placeholder — панель цвета фото мокапа. */
 @Composable
 fun ExerciseThumb(imagePath: String?, modifier: Modifier = Modifier) {
     val palette = LocalGymPalette.current
     Box(
         modifier = modifier
-            .size(52.dp, 42.dp)
+            // Одна пропорция фото во всех местах: ширина больше высоты.
+            .height(39.dp)
+            .aspectRatio(PHOTO_ASPECT_W.toFloat() / PHOTO_ASPECT_H)
+            .testTag(TAG_EXERCISE_THUMB)
             .clip(RoundedCornerShape(8.dp))
             .background(palette.photo),
         contentAlignment = Alignment.Center,

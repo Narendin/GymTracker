@@ -41,6 +41,8 @@ import kotlinx.coroutines.launch
 import com.gymtracker.di.AppContainer
 import com.gymtracker.ui.camera.CameraScreen
 import com.gymtracker.ui.changes.ChangesScreen
+import com.gymtracker.ui.crop.CropScreen
+import java.io.File
 import com.gymtracker.ui.exercise.ExerciseCardScreen
 import com.gymtracker.ui.exercise.ExerciseFormScreen
 import com.gymtracker.ui.history.HistoryScreen
@@ -70,6 +72,7 @@ private sealed class Nav {
     data class Card(val id: Long, val backLabel: String) : Nav()
     object Form : Nav()
     object Camera : Nav()
+    data class Crop(val sourcePath: String, val fromCamera: Boolean) : Nav()
     data class HistoryDetail(val sessionId: Long) : Nav()
 }
 
@@ -99,7 +102,21 @@ fun GymApp(container: AppContainer) {
     }
 
     fun pop() {
-        if (nav.last() is Nav.HistoryDetail) container.historyVm.closeDetail()
+        val top = nav.last()
+        // Выход с кадрирования: сохранение идёт — выход блокируется, снимок
+        // удаляется посреди расшифровки и вырез осиротел бы в каталоге фото.
+        if (top is Nav.Crop && container.cropVm.isSaving()) {
+            return
+        }
+        if (top is Nav.HistoryDetail) container.historyVm.closeDetail()
+        if (top is Nav.Crop) {
+            // Вырез сохранён и ещё не передан форме (экран снят сразу после
+            // сохранения): путь передаётся здесь, иначе файл осиротеет в каталоге.
+            val saved = container.cropVm.takeSaved()
+            if (saved != null) container.exerciseVm.onFormCroppedPhoto(saved)
+            // Выход с кадрирования без галочки: временный снимок отбрасывается.
+            container.cropVm.cancelSource(top.sourcePath)
+        }
         nav.removeLast()
     }
 
@@ -139,14 +156,37 @@ fun GymApp(container: AppContainer) {
                     onSaved = ::pop,
                     // Съёмка: экран камеры приложения, подтверждение снимка здесь.
                     onCamera = { nav.add(Nav.Camera) },
+                    // Галерея: файл во временный каталог, тот же экран кадрирования;
+                    // переход только если форма ещё на стеке (выбор приходит из кастинга).
+                    onGallerySource = { path ->
+                        if (nav.last() is Nav.Form) nav.add(Nav.Crop(path, fromCamera = false))
+                        else File(path).delete()
+                    },
+                    // Битый URI галереи: сообщение в snackbar, кадрирование не открывается.
+                    onGalleryFailure = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
                 is Nav.Camera -> CameraScreen(
                     vm = container.cameraVm,
                     permissions = container.cameraPermissions,
                     onBack = ::pop,
-                    // Галочка: файл уходит в форму, экран камеры закрывается.
-                    onConfirmed = { file ->
-                        container.exerciseVm.onFormCameraPhoto(file)
+                    // Снятый файл сразу идёт на экран кадрирования, камера закрывается.
+                    onCaptured = { file ->
+                        pop()
+                        nav.add(Nav.Crop(file.absolutePath, fromCamera = true))
+                    },
+                )
+                is Nav.Crop -> CropScreen(
+                    vm = container.cropVm,
+                    sourcePath = entry.sourcePath,
+                    // Крестик: снимок отбрасывается; из камеры — съёмка заново, из
+                    // галереи — возврат в форму; галочка: вырез в форму.
+                    onRetake = {
+                        pop()
+                        if (entry.fromCamera) nav.add(Nav.Camera)
+                    },
+                    onBack = ::pop,
+                    onCropped = { path ->
+                        container.exerciseVm.onFormCroppedPhoto(path)
                         pop()
                     },
                 )

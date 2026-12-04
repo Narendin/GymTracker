@@ -10,6 +10,8 @@ import com.gymtracker.data.WeightPoint
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.russianAlphaKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +20,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.File
 
 data class ExerciseMuscleUi(val muscleId: Long, val name: String, val role: String)
 
@@ -135,19 +136,24 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
     }
 
     // ——— C2/C3c: форма ———
-    fun onFormPickedPhoto(resolver: ContentResolver, uri: Uri) {
-        viewModelScope.launch {
-            val path = repo.importPhoto(resolver, uri)
-            form.value = form.value.copy(photoPath = path)
+    /** Выбор из галереи в форме: файл во временный каталог на фоновом потоке, затем
+     * кадрирование; переход и сообщение — на главном потоке. */
+    fun onFormPickedPhoto(resolver: ContentResolver, uri: Uri, onSource: (String) -> Unit, onFailure: (String) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val path = try {
+                repo.cacheGalleryPhoto(resolver, uri)
+            } catch (e: Exception) {
+                // Битый или оборванный URI: кадрирование не открывается, файл-обрубок удалён в репозитории.
+                withContext(Dispatchers.Main) { onFailure("Снимок из галереи не скопирован") }
+                return@launch
+            }
+            withContext(Dispatchers.Main) { onSource(path) }
         }
     }
 
-    /** Снимок экрана камеры: файл из каталога снимков копируется в каталог фото приложения. */
-    fun onFormCameraPhoto(source: File) {
-        viewModelScope.launch {
-            val path = repo.importCameraPhoto(source)
-            form.value = form.value.copy(photoPath = path)
-        }
+    /** Вырез с экрана кадрирования: файл уже сохранён в каталоге фото приложения. */
+    fun onFormCroppedPhoto(path: String) {
+        form.value = form.value.copy(photoPath = path)
     }
 
     fun deleteFormPhoto() {

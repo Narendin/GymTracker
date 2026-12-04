@@ -2,10 +2,11 @@ package com.gymtracker
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,10 +18,11 @@ import com.gymtracker.di.AppContainer
 import com.gymtracker.ui.GymApp
 import com.gymtracker.ui.camera.TAG_CAMERA_BACK
 import com.gymtracker.ui.camera.TAG_CAMERA_CANCEL
-import com.gymtracker.ui.camera.TAG_CAMERA_CONFIRM
-import com.gymtracker.ui.camera.TAG_CAMERA_RETAKE
 import com.gymtracker.ui.camera.TAG_CAMERA_SETTINGS
 import com.gymtracker.ui.camera.TAG_CAMERA_SHUTTER
+import com.gymtracker.ui.crop.TAG_CROP_CONFIRM
+import com.gymtracker.ui.crop.TAG_CROP_FRAME
+import com.gymtracker.ui.crop.TAG_CROP_RETAKE
 import com.gymtracker.ui.exercise.TAG_FORM_PHOTO
 import com.gymtracker.ui.exercise.TAG_SHEET_CAMERA
 import com.gymtracker.settings.ThemeMode
@@ -28,6 +30,7 @@ import com.gymtracker.ui.muscles.TAG_ADD_EXERCISE
 import com.gymtracker.ui.theme.GymTrackerTheme
 import java.io.File
 import org.junit.FixMethodOrder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,13 +45,16 @@ import org.junit.runners.MethodSorters
  * шлюзом разрешения, который сразу отвечает отказом — системный диалог
  * разрешения проверяется ручной проверкой на эмуляторе.
  *
+ * Экран подтверждения снимка удалён: после съёмки сразу открывается экран
+ * кадрирования, и отбрасывание снимка делается его крестиком.
+ *
  * Приложение строится на целевом контексте с подменённым движком, экран
  * рисуется напрямую: данные журнала в сценарии съёмки не нужны.
  *
- * Сценарии: галочка на снимке копирует его в форму, крестик отбрасывает снимок
- * и возвращает превью, отказ доступа даёт диалог с переходом в настройки и
- * возвратом на экран камеры, повторное открытие камеры даёт чистую сессию
- * вместо подтверждённого снимка прошлой сессии.
+ * Сценарии: съёмка сразу ведёт на кадрирование, галочка кадрирования сохраняет
+ * вырез в форму; крестик кадрирования отбрасывает снимок и открывает съёмку
+ * заново; отказ доступа даёт диалог с переходом в настройки и возвратом на
+ * экран камеры; повторное открытие камеры даёт чистое превью.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -80,10 +86,19 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         }
     }
 
-    /** Запустить приложение с фиксированным движком съёмки. */
+    /** Подготовить снимок движка перед каждой съёмкой: кадрирование удаляет файл из каталога съёмки. */
+    private fun prepareShot() {
+        shotFile.outputStream().use { out ->
+            Bitmap.createBitmap(90, 60, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+    }
+
+    /** Запустить приложение с фиксированным движком съёмки; снимок готовится перед стартом. */
     private fun startApp(
         cameraPermissions: CameraPermissionGate = SystemCameraPermissionGate,
     ) {
+        prepareShot()
         val container = AppContainer(
             context,
             cameraEngine = FixedFileEngine(shotFile),
@@ -113,51 +128,86 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         displayed("Съёмка упражнения")
     }
 
-    /** Снимок на экране камеры: узел снимка с описанием виден (ждёт, пока Coil загрузит файл). */
-    private fun shotShown() {
-        compose.waitUntil(10_000) {
-            compose.onNodeWithContentDescription("Снятый снимок").isDisplayed()
-        }
-    }
-
     /** Превью на экране камеры: над превью виден белый кружок съёмки. */
     private fun previewShown() {
         compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CAMERA_SHUTTER).isDisplayed() }
     }
 
-    /** a1. Съёмка: лист источника открывает экран камеры, «Подтвердить» отдаёт снимок в форму. */
-    @Test
-    fun a1_cameraShotConfirmedGoesIntoForm() {
-        startApp()
-        openForm()
-        openCamera()
-        previewShown()
-
+    /** Съёмка: кружок съёмки, после него сразу экран кадрирования. */
+    private fun shootToCrop() {
         tapTag(TAG_CAMERA_SHUTTER)
-        shotShown()
-        tapTag(TAG_CAMERA_CONFIRM)
-
-        // Снимок скопирован в каталог фото приложения и показан в форме.
-        photoPresent()
-        displayed("Новое упражнение")
+        compose.waitUntil(10_000) { compose.onNodeWithTag(TAG_CROP_FRAME).isDisplayed() }
     }
 
-    /** b2. Пересъёмка: «Переснять» возвращает превью, снимок отбрасывается и фото формы не появляется. */
+    /** Галочка кадрирования: снимок вырезается, путь выреза идёт в форму. */
+    private fun confirmCrop() {
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    /** Проверка условия: `assert` на ART пуст, проверка обязана работать. */
+    private fun check(condition: Boolean, what: String) {
+        if (!condition) {
+            fail(what)
+        }
+    }
+
+    /** Имена файлов каталога фото приложения. */
+    private fun photoNames(): Set<String> =
+        File(context.filesDir, "photos").listFiles()?.map { it.name }?.toSet() ?: emptySet()
+
+    /** Вырез, добавленный в каталог фото после кадрирования: файлы прошлых методов там остаются. */
+    private fun addedPhotoSize(before: Set<String>): Pair<Int, Int> {
+        val added = photoNames() - before
+        if (added.size != 1) fail("Кадрирование добавило в каталог фото не один файл: $added")
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath, opts)
+        return opts.outWidth to opts.outHeight
+    }
+
+    /** a1. Съёмка: кружок съёмки сразу ведёт на кадрирование, галочка сохраняет вырез в форму. */
     @Test
-    fun b2_retakeDiscardsShotAndKeepsFormPhoto() {
+    fun a1_cameraShotGoesStraightToCropAndForm() {
+        startApp()
+        openForm()
+        openCamera()
+        previewShown()
+
+        val before = photoNames()
+        shootToCrop()
+        confirmCrop()
+
+        // Вырез сохранён в каталог фото приложения и показан в форме: новый файл 60×45,
+        // рамка по умолчанию — 75 % показа с снимка 90×60.
+        val (width, height) = addedPhotoSize(before)
+        assertEquals(60, width)
+        assertEquals(45, height)
+        check(width * 3 == height * 4, "вырез в пропорции 4:3")
+        photoPresent()
+        displayed("Новое упражнение")
+
+        // Снимок из каталога съёмки удалён после выреза.
+        check(!shotFile.exists(), "снимок удалён из каталога съёмки после выреза")
+    }
+
+    /** b2. Крестик кадрирования отбрасывает снимок и открывает съёмку заново; выход из камеры — форма без фото. */
+    @Test
+    fun b2_cropRetakeReopensCameraAndExitKeepsForm() {
         startApp()
         openForm()
         openCamera()
 
-        tapTag(TAG_CAMERA_SHUTTER)
-        shotShown()
-        tapTag(TAG_CAMERA_RETAKE)
-        previewShown()
+        shootToCrop()
+        tapTag(TAG_CROP_RETAKE)
 
-        // Выход из экрана без подтверждения: форма остаётся без фото.
+        // Камера открылась заново: снимок отброшен, превью доступно.
+        previewShown()
         tapTag(TAG_CAMERA_BACK)
         displayed("Новое упражнение")
         photoAbsent()
+        check(!shotFile.exists(), "отброшенный снимок удалён из каталога съёмки при выходе из кадрирования")
     }
 
     /** c3. Отказ доступа: экран камеры показывает диалог с переходом в настройки, отмена возвращает в форму. */
@@ -186,32 +236,36 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
         photoAbsent()
     }
 
-    /** d4. Повторное открытие камеры: снимок прошлой сессии не показывается, снимается заново. */
+    /** d4. Повторное открытие камеры: экран открывается чистым превью, вторая съёмка даёт новый вырез. */
     @Test
     fun d4_reopenedCameraStartsCleanSession() {
         startApp()
         openForm()
 
-        // Первая сессия: снимок подтверждён и лёг в форму.
+        // Первая съёмка: вырез кадрирования лёг в форму.
+        val first = photoNames()
         openCamera()
         previewShown()
-        tapTag(TAG_CAMERA_SHUTTER)
-        shotShown()
-        tapTag(TAG_CAMERA_CONFIRM)
+        shootToCrop()
+        confirmCrop()
         photoPresent()
+        check(addedPhotoSize(first) == 60 to 45, "первый вырез 60×45 в каталоге фото")
+        check(!shotFile.exists(), "снимок первой съёмки удалён из каталога съёмки")
 
-        // Вторая сессия: экран открывается превью, а не зависшим снимком;
-        // кружок съёмки доступен и даёт новый снимок.
+        // Вторая съёмка: экран открывается превью, кружок съёмки даёт новый снимок.
+        prepareShot()
+        val second = photoNames()
         tapTag(TAG_FORM_PHOTO)
         tapTag(TAG_SHEET_CAMERA)
         displayed("Съёмка упражнения")
         previewShown()
-        tapTag(TAG_CAMERA_SHUTTER)
-        shotShown()
-        tapTag(TAG_CAMERA_CONFIRM)
+        shootToCrop()
+        confirmCrop()
 
-        // Форма вернулась с новым подтверждённым снимком.
+        // Форма вернулась, и второй вырез — новый файл в каталоге фото.
         displayed("Новое упражнение")
         photoPresent()
+        check(addedPhotoSize(second) == 60 to 45, "второй вырез 60×45 в каталоге фото")
+        check(!shotFile.exists(), "снимок второй съёмки удалён из каталога съёмки")
     }
 }
