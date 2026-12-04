@@ -98,8 +98,10 @@ class CoreFlowTest : FlowTestBase() {
         displayed("Завершить тренировку?")
         tapTag(TAG_FINISH_CONFIRM)
 
-        compose.onNodeWithTag(TAG_LAST).assert(hasClickAction())
+        // A1 приходит из Room асинхронно (запись сессии и снятие плановых блоков):
+        // счётчик ждёт появления строки, кликабельность проверяется после.
         counterValue(TAG_LAST, todayShort())
+        compose.onNodeWithTag(TAG_LAST).assert(hasClickAction())
         counterValue(TAG_MONTH, "1 тренировка")
         counterValue(TAG_TOTAL, "1")
     }

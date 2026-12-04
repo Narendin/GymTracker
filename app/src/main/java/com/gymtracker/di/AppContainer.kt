@@ -20,6 +20,7 @@ import com.gymtracker.ui.exercise.ExerciseViewModel
 import com.gymtracker.ui.history.HistoryViewModel
 import com.gymtracker.ui.muscles.MusclesViewModel
 import com.gymtracker.ui.workout.PickerViewModel
+import com.gymtracker.ui.workout.TemplatesViewModel
 import com.gymtracker.ui.workout.WorkoutsViewModel
 import com.gymtracker.update.ApkDownloader
 import com.gymtracker.update.ApkInstaller
@@ -63,6 +64,7 @@ class AppContainer(
         sessionDao = db.sessionDao(),
         catalogDao = db.catalogDao(),
         changeDao = db.changeDao(),
+        templateDao = db.templateDao(),
         // Основной каталог фото — приватный каталог приложения, он переживает обновления.
         photosDir = File(context.filesDir, "photos"),
         // Снимок из галереи перед кадрированием — временный каталог, файл удаляется после выреза.
@@ -73,6 +75,7 @@ class AppContainer(
 
     val workoutsVm = WorkoutsViewModel(repository)
     val pickerVm = PickerViewModel(repository)
+    val templatesVm = TemplatesViewModel(repository)
     val historyVm = HistoryViewModel(repository)
     val musclesVm = MusclesViewModel(repository)
     val changesVm = ChangesViewModel(repository)

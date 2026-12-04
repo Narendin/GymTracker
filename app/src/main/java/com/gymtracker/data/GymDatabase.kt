@@ -17,10 +17,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WorkoutSession::class,
         WorkoutExercise::class,
         SetEntry::class,
+        WorkoutTemplate::class,
+        WorkoutTemplateExercise::class,
         ChangeGroup::class,
         ChangePhoto::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(GymConverters::class)
@@ -28,6 +30,7 @@ abstract class GymDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
     abstract fun catalogDao(): CatalogDao
     abstract fun changeDao(): ChangeDao
+    abstract fun templateDao(): TemplateDao
 
     companion object {
         private const val DB_NAME = "gymtracker.db"
@@ -53,6 +56,33 @@ abstract class GymDatabase : RoomDatabase() {
             }
         }
 
+        /** v5: шаблоны тренировок; старые тренировки и блоки не меняются. */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS workout_template (" +
+                        "id INTEGER PRIMARY KEY NOT NULL AUTOINCREMENT, name TEXT NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS workout_template_exercise (" +
+                        "id INTEGER PRIMARY KEY NOT NULL AUTOINCREMENT, " +
+                        "templateId INTEGER NOT NULL, exerciseId INTEGER NOT NULL, " +
+                        "orderInTemplate INTEGER NOT NULL, " +
+                        "FOREIGN KEY(templateId) REFERENCES workout_template(id) ON DELETE CASCADE, " +
+                        "FOREIGN KEY(exerciseId) REFERENCES exercise(id) ON DELETE CASCADE)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_workout_template_exercise_templateId " +
+                        "ON workout_template_exercise(templateId)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_workout_template_exercise_exerciseId " +
+                        "ON workout_template_exercise(exerciseId)"
+                )
+                db.execSQL("ALTER TABLE workout_session ADD COLUMN templateId INTEGER")
+            }
+        }
+
         fun get(context: Context): GymDatabase =
             Room.databaseBuilder(context.applicationContext, GymDatabase::class.java, DB_NAME)
                 .addCallback(object : RoomDatabase.Callback() {
@@ -60,7 +90,7 @@ abstract class GymDatabase : RoomDatabase() {
                         Seed.statements().forEach { db.execSQL(it) }
                     }
                 })
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

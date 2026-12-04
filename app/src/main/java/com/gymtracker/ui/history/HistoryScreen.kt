@@ -58,6 +58,8 @@ const val TAG_DETAIL_BLOCK_COMMENT = "detail_block_comment"
 const val TAG_JOURNAL_BACK = "journal_back"
 /** Кнопка удаления тренировки в деталях записи. */
 const val TAG_DELETE_SESSION = "delete_session"
+/** Кнопка «Создать шаблон из тренировки» в деталях записи. */
+const val TAG_CREATE_TEMPLATE = "create_template"
 /** Кнопка подтверждения удаления в диалоге. */
 const val TAG_DELETE_CONFIRM = "delete_confirm"
 /** Кнопка отмены удаления в диалоге. */
@@ -76,6 +78,8 @@ fun HistoryScreen(
     onOpenDetail: (Long) -> Unit = { },
     onCloseDetail: () -> Unit = { },
     onDeleted: () -> Unit = { },
+    /** id созданного шаблона: приложение открывает его редактор. */
+    onTemplateCreated: (Long) -> Unit = { },
 ) {
     val state by vm.uiState.collectAsState()
     val palette = LocalGymPalette.current
@@ -148,6 +152,13 @@ fun HistoryScreen(
                         onEditComment = { vm.openComment(block.blockId) },
                     )
                 }
+                OutlinedSmallButton(
+                    "Создать шаблон из тренировки",
+                    onClick = {
+                        vm.createTemplateFromWorkout(onTemplateCreated)
+                    },
+                    modifier = Modifier.testTag(TAG_CREATE_TEMPLATE),
+                )
                 DangerSmallButton("Удалить тренировку", onClick = { vm.requestDelete() }, modifier = Modifier.testTag(TAG_DELETE_SESSION))
                 Spacer(Modifier.height(16.dp))
             }

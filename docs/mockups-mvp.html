@@ -61,7 +61,7 @@
   .btnSmallDanger{color:#e06660; border:1px solid #7a3b3b; background:transparent;}
   .btnSmallRight{margin-left:auto;}
   .dialog{position:absolute; left:16px; right:16px; top:240px; background:#22262d; border-radius:16px;
-    padding:16px; border:1px solid var(--line);}
+    padding:16px; border:1px solid var(--line); z-index:3;}
   .dialogTitle{font-size:17px; font-weight:600; margin-bottom:12px; text-align:center;}
   .dialogText{font-size:14px; color:var(--muted); margin-bottom:12px;}
   .iconBtn{width:38px; height:38px; flex:none; border-radius:19px; border:1px solid var(--accent);
@@ -71,7 +71,7 @@
     font-size:16px; font-weight:600;}
   .sheetDate{font-size:15px; font-weight:600; margin-bottom:6px;}
   .sheetComment{font-size:13px; margin-top:4px;}
-  .dim{position:absolute; inset:0; background:rgba(8,9,11,0.55);}
+  .dim{position:absolute; inset:0; background:rgba(8,9,11,0.55); z-index:2;}
 
   .tabbar{height:66px; border-top:1px solid var(--line); display:flex; background:var(--bg);}
   .tab{flex:1; position:relative; display:flex; align-items:center; justify-content:center;
@@ -133,7 +133,7 @@
   .statValue{margin-left:auto; color:var(--accent); font-weight:600;}
 
   .sheet{position:absolute; left:0; right:0; bottom:0; background:#22262d; border-top:1px solid var(--line);
-    border-radius:20px 20px 0 0; padding:14px 16px 22px;}
+    border-radius:20px 20px 0 0; padding:14px 16px 22px; z-index:3;}
   .sheetTitle{font-size:13px; color:var(--muted); margin-bottom:8px;}
   .sheetRow{min-height:52px; display:flex; align-items:center; font-size:16px; border-bottom:1px solid var(--line);}
   .sheetRow:last-child{border-bottom:none; color:#e06660;}
@@ -147,7 +147,7 @@
   .tileDate{position:absolute; top:4px; left:6px; font-size:10px; color:#dfe3ea;}
   .tile.selected{border:2px solid var(--accent);}
   .tile.selected::after{content:"✓"; position:absolute; top:4px; right:6px; color:var(--accent); font-size:14px;}
-  .bottomBar{position:absolute; left:0; right:0; bottom:0; padding:12px 16px 20px; background:rgba(21,23,27,0.92);}
+  .bottomBar{position:absolute; left:0; right:0; bottom:0; padding:12px 16px 20px; background:rgba(21,23,27,0.92); z-index:3;}
   .barRow{display:flex; gap:10px;}
   .barRow .btn{flex:1; height:52px;}
   .pager{display:flex; gap:4px; justify-content:center; margin-top:8px;}
@@ -166,11 +166,28 @@
   .compareRow{display:flex; gap:8px;}
   .compareHalf{flex:1; height:210px; background:#2a2f38; border-radius:12px; display:flex;
     flex-direction:column; align-items:center; justify-content:center; color:var(--muted); font-size:11px;}
+
+  .tplRow{min-height:62px; background:var(--panel); border-radius:12px; padding:10px 12px; margin-bottom:8px;
+    display:flex; align-items:center; gap:10px;}
+  .tplText{flex:1; min-width:0;}
+  .tplName{font-size:16px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden;}
+  .tplMuscle{font-size:12px; color:var(--muted); margin-top:2px;}
+  .tplCount{font-size:13px; color:var(--muted); white-space:nowrap;}
+  .plannedBlock{opacity:0.45; border:1.5px dashed var(--muted);}
+  .plannedFocus{opacity:0.7; border:1.5px dashed var(--accent);}
+  .focusRow{border:1px solid var(--accent);}
+  .dashedRow{min-height:52px; border:1.5px dashed var(--muted); border-radius:12px; display:flex;
+    align-items:center; gap:8px; padding:0 12px; font-size:15px; color:var(--muted); margin-bottom:10px;}
+  .dragHandle{width:24px; flex:none; color:var(--muted); font-size:17px; text-align:center;}
+  .planTag{height:26px; padding:0 9px; border-radius:13px; background:var(--panel2); color:var(--muted);
+    font-size:12px; display:flex; align-items:center;}
+  .deletedNote{color:var(--muted); font-style:italic;}
 </style>
 </head>
 <body>
-  <h1>Мокапы MVP — 28 экран, сгруппированы по разделам меню</h1>
-  <div class="note">Пять вкладок: Тренировка, Журнал, Мышцы, Изменения, Настройки. Иконки: гантель, календарь, рука с бицепсом (SVG Repo), человечек, шестерёнка. Человечек занят разделом «Изменения». Приложение задаёт четыре группы: «Вид спереди», «Вид сзади», «Вид слева», «Вид справа», пользователь добавляет свои. Долгий тап выделяет фото: при нескольких — кнопки «Сравнить» и «Удалить», при одном — только «Удалить»; дата в левом верхнем углу плитки и снимка, порядок листания — по дате добавления. Комментарии внутри экранов убраны: пояснения только в подписях под мокапами. Слово «завершено» и числа подходов не показываются. Иконка «↻» видна только на последнем завершённом блоке при отсутствии активного упражнения (A3a). Под фото — один текст «Фото», плюс центрируется векторно. В журнале слева число упражнений, справа общий вес.</div>
+  <h1>Мокапы MVP — 43 экран, сгруппированы по разделам меню</h1>
+  <div class="note">Пять вкладок: Тренировка, Журнал, Мышцы, Изменения, Настройки. Иконки: гантель, календарь, рука с бицепсом (SVG Repo), человечек, шестерёнка. Человечек занят разделом «Изменения». Приложение задаёт четыре группы: «Вид спереди», «Вид сзади», «Вид слева», «Вид справа», пользователь добавляет свои. Долгий тап выделяет фото: при нескольких — кнопки «Сравнить» и «Удалить», при одном — только «Удалить»; дата в левом верхнем углу плитки и снимка, порядок листания — по дате добавления. Комментарии внутри экранов убраны: пояснения только в подписях под мокапами. Слово «завершено» и числа подходов не показываются. Иконка «↻» видна только на последнем завершённом блоке при отсутствии активного упражнения (A3a). Под фото — один текст «Фото», плюс центрируется векторно. В журнале слева число упражнений, справа общий вес.Шаблоны тренировок: список по алфавиту, в строке число упражнений, лист старта с первым пунктом «Без шаблона», имя шаблона в журнале не показывается, копирование в списке шаблонов, переставляние только жестом перетаскивания, ручка перетаскивания справа строки, мышцы отдельной строкой под названием.</div>
 
   <div class="groupTitle">Раздел «Тренировка»</div>
   <div class="row">
@@ -184,6 +201,7 @@
           <div class="statRow">Последняя тренировка <span class="statValue">16 ноября</span></div>
           <div class="statRow">За 30 дней <span class="statValue">12 тренировок</span></div>
           <div class="statRow">Всего тренировок <span class="statValue">23</span></div>
+          <div class="statRow">Шаблоны <span class="statValue">3</span></div>
           <div class="btn btnPrimary" style="margin-top:14px">Начать тренировку</div>
         </div>
         <div class="tabbar">
@@ -194,7 +212,7 @@
           <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm7.43 4.97c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.24l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.29 2 14.09 2h-4c-.2 0-.37.18-.41.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.22-.07-.49.02-.61.24l-2 3.46c-.13.22-.06.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.24l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.21.42.41.42h4c.2 0 .37-.18.41-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.22.07.49-.02.61-.24l2-3.46c.12-.22.06-.49-.12-.64l-2.11-1.66z"/></svg></div>
         </div>
       </div>
-      <div class="label">A1. Нет активной сессии — кнопка «Начать тренировку», счётчики и дата последней тренировки</div>
+      <div class="label">A1. Нет активной сессии — кнопка «Начать тренировку», счётчики и дата последней тренировки; строка «Шаблоны» со числом шаблонов справа открывает список шаблонов (A7); строка кликабельна всегда, при числе 0 открывает пустой список, где «Новый шаблон» создаёт первый шаблон</div>
     </div>
 
     <!-- A2. Сессия начата, упражнений нет -->
@@ -502,7 +520,355 @@
             <span class="pickMuscle">грудь · трицепс</span></div>
         </div>
       </div>
-      <div class="label">A4. Выбор упражнения (вложенный из A2/A3) — тап возвращает активным блоком</div>
+      <div class="label">A4. Выбор упражнения (вложенный из A2/A3) — тап возвращает активным блоком; при выборе упражнения для шаблона (A8) и для планового блока (A3p) упражнения текущего шаблона помечены чипом «План», поиск, чипы областей и скрытые упражнения работают как обычно</div>
+    </div>
+    <!-- A7. Список шаблонов -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><div class="tplText"><span class="tplName">Грудь и трицепс</span></div>
+            <span class="tplCount">4 упражнения</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Ноги и пресс</span></div>
+            <span class="tplCount">5 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Спина и бицепс</span></div>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+        </div>
+      </div>
+      <div class="label">A7. Список шаблонов (вложенный из A1) — строки по алфавиту названий: название, число упражнений («N упражнений»), справа карандаш в круге (тот же приём, что в карточке упражнения); тап по строке открывает редактор шаблона (A8); «Новый шаблон» создаёт пустой шаблон с названием «Новый шаблон» и открывает редактор; тап по карандашу открывает лист действий (A7a) с пунктами «Переименовать», «Копировать», «Удалить». «Копировать» создаёт строку «Название Копия» с тем же порядком упражнений. Шаблонов нет — список пуст с текстом «Пока нет ни одного шаблона», кнопка «Новый шаблон» доступна. Число шаблонов не ограничено</div>
+    </div>
+
+    <!-- A7a. Лист действий шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><div class="tplText"><span class="tplName">Грудь и трицепс</span></div>
+            <span class="tplCount">4 упражнения</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Спина и бицепс</span></div>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="sheetTitle">Спина и бицепс · 6 упражнений</div>
+          <div class="sheetRow">Переименовать</div>
+          <div class="sheetRow">Копировать</div>
+          <div class="sheetRow">Удалить</div>
+        </div>
+      </div>
+      <div class="label">A7a. Лист действий шаблона (по карандашу в строке списка) — заголовок «Название · N упражнений», пункты «Переименовать», «Копировать», «Удалить»; «Переименовать» открывает диалог (A7b), «Удалить» — подтверждение (A7c); лист закрывается «назад» и тапом вне листа</div>
+    </div>
+
+    <!-- A7b. Диалог переименования -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><span class="tplName">Спина и бицепс</span>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Переименовать шаблон</div>
+          <div class="formField">Спина и бицепс</div>
+          <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">A7b. Диалог переименования шаблона — поле с текущим названием, «Сохранить», «Отмена»; поле в режиме предложения, как поле названия упражнения; пустое поле не сохраняется, отдельного лимита длины нет (как в существующих полях названий)</div>
+    </div>
+
+    <!-- A7c. Диалог удаления шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><span class="tplName">Спина и бицепс</span>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1.5L19 8.5 15.5 5 6 14.5 4 20z"/><path d="M14 6.5 17.5 10"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Удалить шаблон?</div>
+          <div class="dialogText">Спина и бицепс · 6 упражнений</div>
+          <div class="btnSmall btnSmallDanger">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">A7c. Подтверждение удаления шаблона — заголовок, строка «Название · N упражнений», кнопки «Удалить» и «Отмена»; при подтверждении удаляются шаблон и его строки упражнений, записи журнала не меняются</div>
+    </div>
+
+    <!-- A8. Редактор шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">6 упражнений</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Тяга горизонтального блока сидя</span>
+              <div class="tplMuscle">спина</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Жим штанги лёжа</span>
+              <div class="tplMuscle">грудь</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Разведение гантелей лёжа на наклонной</span>
+              <div class="tplMuscle">грудь</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Молотковые сгибания</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8. Редактор шаблона (вложенный из A7) — поле «Название» с текстом названия: правка сохраняется сразу, отдельного действия переименования и кнопки «Сохранить» нет; под полем подзаголовок с числом упражнений, кнопка «Добавить упражнение» открывает A4 (упражнения текущего шаблона помечены «План»), строки в порядке шаблона: миниатюра, название, под названием отдельной строкой мышцы, справа ручка перетаскивания «≡». Переставляние только жестом перетаскивания, кнопок «вверх/вниз» нет; новый порядок пишется сразу. При перетаскивании вверх строки, которые встанут после перетаскиваемой, визуально сдвигаются на одну позицию вниз; при перетаскивании вниз — сдвигаются на одну позицию вверх. Список строк занимает всю оставшуюся высоту экрана, перетаскиваемая строка не уходит за нижнюю границу. Тап по строке даёт ей фокус и кнопку «Удалить» (A8f). Одно и то же упражнение можно добавить в шаблон дважды — будет вторая строка. Порядок редактора, листа старта и плановых блоков один</div>
+    </div>
+
+    <!-- A8d. Строка удалённого упражнения в редакторе -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">2 упражнения</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow" style="opacity:0.6"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName deletedNote">Упражнение удалено</span></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8d. Строка шаблона, ссылающаяся на мягко удалённое упражнение — в редакторе показывается серой строкой с пометкой «Упражнение удалено» (строка мышц под названием не показывается), справа ручка «≡»; начать такое упражнение нельзя, удаление — тем же фокусом строки с кнопкой «Удалить» (A8f). В листе старта (A9) такой шаблон открывается без этой строки, плановым блоком она не становится; в строке списка (A7) и подзаголовке удалённая строка не считается</div>
+    </div>
+
+    <!-- A8f. Строка редактора в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">3 упражнения</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow focusRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Жим штанги лёжа</span>
+              <div class="tplMuscle">грудь</div></div>
+            <div class="btnSmall btnSmallDanger" style="flex:none; padding:0 12px">Удалить</div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8f. Строка редактора в фокусе — тап по строке даёт акцентную рамку и в строке появляется кнопка «Удалить»; фокус только у одной строки, повторный тап по той же строке снимает фокус; «Удалить» убирает строку из шаблона сразу, подтверждения нет; строка «Упражнение удалено» (A8d) удаляется тем же приёмом; перетаскивание — только ручка «≡»</div>
+    </div>
+
+    <!-- A9. Лист выбора шаблона при старте -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026</div>
+        <div class="content">
+          <div class="statRow">Последняя тренировка <span class="statValue">16 ноября</span></div>
+          <div class="statRow">За 30 дней <span class="statValue">12 тренировок</span></div>
+          <div class="statRow">Всего тренировок <span class="statValue">23</span></div>
+          <div class="statRow">Шаблоны <span class="statValue">3</span></div>
+          <div class="btn btnPrimary" style="margin-top:14px">Начать тренировку</div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="sheetTitle">Начать тренировку</div>
+          <div class="sheetRow">Без шаблона</div>
+          <div class="sheetRow">Грудь и трицепс · 4 упражнения</div>
+          <div class="sheetRow">Ноги и пресс · 5 упражнений</div>
+          <div class="sheetRow" style="color:var(--text)">Спина и бицепс · 6 упражнений</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab active"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor"><path fill-rule="evenodd" d="M211.832 39.06c-15.022 15.31-15.894 22.83-23.473 43.903 2.69 9.14 5.154 16.927 9.148 25.117 5.158.283 10.765.47 15.342.43-6.11-10.208-8.276-19.32-4.733-35.274 4.3 19.05 12.847 29.993 21.203 34.332 3.032-.334 5.957-.714 8.776-1.146-6.255-10.337-8.494-19.47-4.914-35.588 3.897 17.27 11.287 27.876 18.86 32.94 4.658-1.043 9.283-2.243 13.927-3.534-5.517-9.69-7.36-18.692-3.97-33.957 3.357 14.876 9.307 24.81 15.732 30.516 5.095-1.57 9.296-2.898 13.852-4.347-.685-5.782-.416-12.187 1.064-19.115l1.883-8.8 17.603 3.76-1.88 8.804c-3.636 17.008 1.324 24.42 7.306 28.666 5.98 4.244 14.69 3.46 16.03 2.6l7.576-4.86 9.72 15.15c-3.857 2.34-7.9 5.44-11.822 7.06 18.65 27.678 32.183 61.465 24.756 93.55-2.365 9.474-6.03 18.243-11.715 24.986 12.725 12.13 21.215 22.026 31.032 34.5-3.713-2.387-7.586-4.844-11.692-7.37-11.397-7.01-23.832-14.214-34.98-19.802-16.012-7.8-31.367-18.205-47.73-20.523-22.552-2.967-46.27 4.797-73.32 21.06 7.872 8.72 13.282 15.474 20.312 24.288-6.98-4.338-14.652-9.07-23.16-14.23-32.554-17.48-65.39-48.227-100.438-49.99-30.56-1.092-59.952 14.955-89.677 38.568L18 254.293V494h31.963c45.184-17.437 80.287-57.654 97.03-94.52l.25-.564.325-.52c9.463-15.252 11.148-29.688 16.79-44.732 5.645-15.044 16.907-29.718 41.884-38.756 4.353-2.16 5.07-1.415 8.633 1.395 30.468 24.01 57.29 32.02 83.24 32.35 32.61-1.557 58.442-9.882 85.682-19.38-3.966 3.528-8.77 7.21-13.986 10.762-15.323 10.436-34.217 19.928-46.304 24.8-14.716 2.006-28.36 2.416-41.967.616-9.96 12.09-25.574 20.358-37.35 26.673 63.92 14.023 115.88.91 167.386-22.896-9.522-1.817-19.008-3.692-27.994-5.42 31.634-4.422 64.984-3.766 94.705-3.53 4.084-.02 7.213-.453 8.7-.886 14.167-51.072-4.095-97.893-34.294-145.216-30.263-47.425-72.18-94.107-101.896-143.04-21.1-17.257-48.6-31.455-77.522-46.175-20.386 4.25-41.026 9.336-61.443 14.1zm85.385 70.49c-11.678 3.6-23.71 7.425-33.852 10.012 2.527 4.93 3.735 10.664 3.395 16.202 11.028.877 21.082-2.018 28.965-6.356 4.845-2.666 8.74-6.048 11.414-8.96-3.854-2.735-7.26-6.41-9.923-10.9zm-54.213 14.698c-11.76 1.143-24.59 2.362-35.06 2.236 2.39 4.772 3.78 12.067 8.51 14.84 11.18 1.164 20.6 1.997 29.91-1.746 5.435-3.214 1.818-15.058-3.36-15.33zm-34.98 209.332c-17.593 7.233-22.586 15.14-26.813 26.406-3.998 10.66-6.227 25.076-14.48 41.014 32.29-6.38 69.625-21.23 93.852-40.088-17.017-5.098-34.553-13.852-52.557-27.332zm9.318 71.385c-18.723 7.237-40.836 16.144-59.696 14.062C143.774 446.68 124.012 474.03 91.762 494h84.68c21.564-29.798 38.067-56.575 40.9-89.035z"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.6" r="2.2"/><path d="M12 7v6M7.5 9h9M12 13l-3 7M12 13l3 7"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm7.43 4.97c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.24l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.29 2 14.09 2h-4c-.2 0-.37.18-.41.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.22-.07-.49.02-.61.24l-2 3.46c-.13.22-.06.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.24l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.21.42.41.42h4c.2 0 .37-.18.41-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.22.07.49-.02.61-.24l2-3.46c.12-.22.06-.49-.12-.64l-2.11-1.66z"/></svg></div>
+        </div>
+      </div>
+      <div class="label">A9. Лист выбора шаблона при старте — тап «Начать тренировку» на A1, когда шаблоны есть, открывает лист: первый пункт «Без шаблона» (пустая сессия, как сейчас), далее шаблоны по алфавиту с числом упражнений; шаблонов нет — тренировка начинается сразу, лист не показывается. Лист закрывается «назад» и тапом вне листа, тренировка при этом не начинается</div>
+    </div>
+
+    <!-- A3p. Плановые блоки -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 2 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">40</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab active"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor"><path fill-rule="evenodd" d="M211.832 39.06c-15.022 15.31-15.894 22.83-23.473 43.903 2.69 9.14 5.154 16.927 9.148 25.117 5.158.283 10.765.47 15.342.43-6.11-10.208-8.276-19.32-4.733-35.274 4.3 19.05 12.847 29.993 21.203 34.332 3.032-.334 5.957-.714 8.776-1.146-6.255-10.337-8.494-19.47-4.914-35.588 3.897 17.27 11.287 27.876 18.86 32.94 4.658-1.043 9.283-2.243 13.927-3.534-5.517-9.69-7.36-18.692-3.97-33.957 3.357 14.876 9.307 24.81 15.732 30.516 5.095-1.57 9.296-2.898 13.852-4.347-.685-5.782-.416-12.187 1.064-19.115l1.883-8.8 17.603 3.76-1.88 8.804c-3.636 17.008 1.324 24.42 7.306 28.666 5.98 4.244 14.69 3.46 16.03 2.6l7.576-4.86 9.72 15.15c-3.857 2.34-7.9 5.44-11.822 7.06 18.65 27.678 32.183 61.465 24.756 93.55-2.365 9.474-6.03 18.243-11.715 24.986 12.725 12.13 21.215 22.026 31.032 34.5-3.713-2.387-7.586-4.844-11.692-7.37-11.397-7.01-23.832-14.214-34.98-19.802-16.012-7.8-31.367-18.205-47.73-20.523-22.552-2.967-46.27 4.797-73.32 21.06 7.872 8.72 13.282 15.474 20.312 24.288-6.98-4.338-14.652-9.07-23.16-14.23-32.554-17.48-65.39-48.227-100.438-49.99-30.56-1.092-59.952 14.955-89.677 38.568L18 254.293V494h31.963c45.184-17.437 80.287-57.654 97.03-94.52l.25-.564.325-.52c9.463-15.252 11.148-29.688 16.79-44.732 5.645-15.044 16.907-29.718 41.884-38.756 4.353-2.16 5.07-1.415 8.633 1.395 30.468 24.01 57.29 32.02 83.24 32.35 32.61-1.557 58.442-9.882 85.682-19.38-3.966 3.528-8.77 7.21-13.986 10.762-15.323 10.436-34.217 19.928-46.304 24.8-14.716 2.006-28.36 2.416-41.967.616-9.96 12.09-25.574 20.358-37.35 26.673 63.92 14.023 115.88.91 167.386-22.896-9.522-1.817-19.008-3.692-27.994-5.42 31.634-4.422 64.984-3.766 94.705-3.53 4.084-.02 7.213-.453 8.7-.886 14.167-51.072-4.095-97.893-34.294-145.216-30.263-47.425-72.18-94.107-101.896-143.04-21.1-17.257-48.6-31.455-77.522-46.175-20.386 4.25-41.026 9.336-61.443 14.1zm85.385 70.49c-11.678 3.6-23.71 7.425-33.852 10.012 2.527 4.93 3.735 10.664 3.395 16.202 11.028.877 21.082-2.018 28.965-6.356 4.845-2.666 8.74-6.048 11.414-8.96-3.854-2.735-7.26-6.41-9.923-10.9zm-54.213 14.698c-11.76 1.143-24.59 2.362-35.06 2.236 2.39 4.772 3.78 12.067 8.51 14.84 11.18 1.164 20.6 1.997 29.91-1.746 5.435-3.214 1.818-15.058-3.36-15.33zm-34.98 209.332c-17.593 7.233-22.586 15.14-26.813 26.406-3.998 10.66-6.227 25.076-14.48 41.014 32.29-6.38 69.625-21.23 93.852-40.088-17.017-5.098-34.553-13.852-52.557-27.332zm9.318 71.385c-18.723 7.237-40.836 16.144-59.696 14.062C143.774 446.68 124.012 474.03 91.762 494h84.68c21.564-29.798 38.067-56.575 40.9-89.035z"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.6" r="2.2"/><path d="M12 7v6M7.5 9h9M12 13l-3 7M12 13l3 7"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm7.43 4.97c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.24l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.29 2 14.09 2h-4c-.2 0-.37.18-.41.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.22-.07-.49.02-.61.24l-2 3.46c-.13.22-.06.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.24l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.21.42.41.42h4c.2 0 .37-.18.41-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.22.07.49-.02.61-.24l2-3.46c.12-.22.06-.49-.12-.64l-2.11-1.66z"/></svg></div>
+        </div>
+      </div>
+      <div class="label">A3p. Плановые блоки тренировки, запущенной по шаблону — начатые и завершённые блоки стоят над плановыми, плановые идут по порядку шаблона и показаны полупрозрачными (миниатюра, название, без подходов) в пунктирной серой рамке — так плановый блок отличается от записанного; под всеми блоками серая строка с пунктирной рамкой «+ Плановое упражнение»: тап открывает A4, выбранное упражнение становится полупрозрачным плановым блоком в конце списка; плановых не осталось — строка исчезает. Плановый блок не раскрывается, подходов у него нет; подзаголовок считает только начатые и завершённые упражнения, плановые не считает; сессия без шаблона работает как раньше</div>
+    </div>
+
+    <!-- A3f. Плановая строка в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock active plannedBlock plannedFocus">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+            <div style="padding:0 12px 12px">
+              <div class="btnSmall btnSmallAccent">Начать упражнение</div>
+              <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab active"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor"><path fill-rule="evenodd" d="M211.832 39.06c-15.022 15.31-15.894 22.83-23.473 43.903 2.69 9.14 5.154 16.927 9.148 25.117 5.158.283 10.765.47 15.342.43-6.11-10.208-8.276-19.32-4.733-35.274 4.3 19.05 12.847 29.993 21.203 34.332 3.032-.334 5.957-.714 8.776-1.146-6.255-10.337-8.494-19.47-4.914-35.588 3.897 17.27 11.287 27.876 18.86 32.94 4.658-1.043 9.283-2.243 13.927-3.534-5.517-9.69-7.36-18.692-3.97-33.957 3.357 14.876 9.307 24.81 15.732 30.516 5.095-1.57 9.296-2.898 13.852-4.347-.685-5.782-.416-12.187 1.064-19.115l1.883-8.8 17.603 3.76-1.88 8.804c-3.636 17.008 1.324 24.42 7.306 28.666 5.98 4.244 14.69 3.46 16.03 2.6l7.576-4.86 9.72 15.15c-3.857 2.34-7.9 5.44-11.822 7.06 18.65 27.678 32.183 61.465 24.756 93.55-2.365 9.474-6.03 18.243-11.715 24.986 12.725 12.13 21.215 22.026 31.032 34.5-3.713-2.387-7.586-4.844-11.692-7.37-11.397-7.01-23.832-14.214-34.98-19.802-16.012-7.8-31.367-18.205-47.73-20.523-22.552-2.967-46.27 4.797-73.32 21.06 7.872 8.72 13.282 15.474 20.312 24.288-6.98-4.338-14.652-9.07-23.16-14.23-32.554-17.48-65.39-48.227-100.438-49.99-30.56-1.092-59.952 14.955-89.677 38.568L18 254.293V494h31.963c45.184-17.437 80.287-57.654 97.03-94.52l.25-.564.325-.52c9.463-15.252 11.148-29.688 16.79-44.732 5.645-15.044 16.907-29.718 41.884-38.756 4.353-2.16 5.07-1.415 8.633 1.395 30.468 24.01 57.29 32.02 83.24 32.35 32.61-1.557 58.442-9.882 85.682-19.38-3.966 3.528-8.77 7.21-13.986 10.762-15.323 10.436-34.217 19.928-46.304 24.8-14.716 2.006-28.36 2.416-41.967.616-9.96 12.09-25.574 20.358-37.35 26.673 63.92 14.023 115.88.91 167.386-22.896-9.522-1.817-19.008-3.692-27.994-5.42 31.634-4.422 64.984-3.766 94.705-3.53 4.084-.02 7.213-.453 8.7-.886 14.167-51.072-4.095-97.893-34.294-145.216-30.263-47.425-72.18-94.107-101.896-143.04-21.1-17.257-48.6-31.455-77.522-46.175-20.386 4.25-41.026 9.336-61.443 14.1zm85.385 70.49c-11.678 3.6-23.71 7.425-33.852 10.012 2.527 4.93 3.735 10.664 3.395 16.202 11.028.877 21.082-2.018 28.965-6.356 4.845-2.666 8.74-6.048 11.414-8.96-3.854-2.735-7.26-6.41-9.923-10.9zm-54.213 14.698c-11.76 1.143-24.59 2.362-35.06 2.236 2.39 4.772 3.78 12.067 8.51 14.84 11.18 1.164 20.6 1.997 29.91-1.746 5.435-3.214 1.818-15.058-3.36-15.33zm-34.98 209.332c-17.593 7.233-22.586 15.14-26.813 26.406-3.998 10.66-6.227 25.076-14.48 41.014 32.29-6.38 69.625-21.23 93.852-40.088-17.017-5.098-34.553-13.852-52.557-27.332zm9.318 71.385c-18.723 7.237-40.836 16.144-59.696 14.062C143.774 446.68 124.012 474.03 91.762 494h84.68c21.564-29.798 38.067-56.575 40.9-89.035z"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.6" r="2.2"/><path d="M12 7v6M7.5 9h9M12 13l-3 7M12 13l3 7"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm7.43 4.97c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.24l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.29 2 14.09 2h-4c-.2 0-.37.18-.41.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.22-.07-.49.02-.61.24l-2 3.46c-.13.22-.06.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.24l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.21.42.41.42h4c.2 0 .37-.18.41-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.22.07.49-.02.61-.24l2-3.46c.12-.22.06-.49-.12-.64l-2.11-1.66z"/></svg></div>
+        </div>
+      </div>
+      <div class="label">A3f. Плановая строка в фокусе — тап по плановой строке даёт ей пунктирную акцентную рамку и в строке появляются кнопки «Начать упражнение» и «Удалить»; фокус только у одной строки, повторный тап по строке снимает фокус и рамка возвращается к серой пунктирной; «Начать упражнение» делает блок активным (A3), «Удалить» убирает упражнение из текущей сессии, шаблон не меняется; фокус — состояние экрана, в базу не пишется, между запусками приложения фокуса нет</div>
+    </div>
+
+    <!-- A4p. Выбор упражнения с пометкой «План» -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div class="topbar" style="padding-top:4px">Добавить упражнение</div>
+        <div class="content" style="padding-top:0">
+          <div class="search">Поиск по названию</div>
+          <div class="chipsRow">
+            <span class="gChip active">Спина</span>
+            <span class="gChip">Грудь</span>
+            <span class="gChip">Плечи</span>
+            <span class="gChip">Руки</span>
+            <span class="gChip">Ноги</span>
+            <span class="gChip">Корпус</span>
+          </div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Тяга горизонтального блока сидя</span>
+            <span class="planTag">План</span><span class="pickMuscle">спина</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Подтягивания</span>
+            <span class="planTag">План</span><span class="pickMuscle">спина · бицепс</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Тяга в тренажёре с вертикальной спинкой</span>
+            <span class="pickMuscle">спина</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Гиперэкстензия</span>
+            <span class="pickMuscle">спина · поясница</span></div>
+        </div>
+      </div>
+      <div class="label">A4p. Выбор упражнения для шаблона (из A8) и для планового блока (из A3p) — упражнения, которые уже есть в текущем шаблоне, помечены серым чипом «План» правее названия; поиск, чипы областей, скрытые упражнения и порядок списка как в A4; тап по строке добавляет упражнение</div>
+    </div>
+
+    <!-- A5p. Подтверждение завершения с плановыми -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Завершить тренировку?</div>
+          <div class="dialogText">2 плановых упражнения не выполнены — они будут удалены, в журнал попадёт только записанное.</div>
+          <div class="btn btnPrimary">Завершить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab active"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 512 512" fill="currentColor"><path fill-rule="evenodd" d="M211.832 39.06c-15.022 15.31-15.894 22.83-23.473 43.903 2.69 9.14 5.154 16.927 9.148 25.117 5.158.283 10.765.47 15.342.43-6.11-10.208-8.276-19.32-4.733-35.274 4.3 19.05 12.847 29.993 21.203 34.332 3.032-.334 5.957-.714 8.776-1.146-6.255-10.337-8.494-19.47-4.914-35.588 3.897 17.27 11.287 27.876 18.86 32.94 4.658-1.043 9.283-2.243 13.927-3.534-5.517-9.69-7.36-18.692-3.97-33.957 3.357 14.876 9.307 24.81 15.732 30.516 5.095-1.57 9.296-2.898 13.852-4.347-.685-5.782-.416-12.187 1.064-19.115l1.883-8.8 17.603 3.76-1.88 8.804c-3.636 17.008 1.324 24.42 7.306 28.666 5.98 4.244 14.69 3.46 16.03 2.6l7.576-4.86 9.72 15.15c-3.857 2.34-7.9 5.44-11.822 7.06 18.65 27.678 32.183 61.465 24.756 93.55-2.365 9.474-6.03 18.243-11.715 24.986 12.725 12.13 21.215 22.026 31.032 34.5-3.713-2.387-7.586-4.844-11.692-7.37-11.397-7.01-23.832-14.214-34.98-19.802-16.012-7.8-31.367-18.205-47.73-20.523-22.552-2.967-46.27 4.797-73.32 21.06 7.872 8.72 13.282 15.474 20.312 24.288-6.98-4.338-14.652-9.07-23.16-14.23-32.554-17.48-65.39-48.227-100.438-49.99-30.56-1.092-59.952 14.955-89.677 38.568L18 254.293V494h31.963c45.184-17.437 80.287-57.654 97.03-94.52l.25-.564.325-.52c9.463-15.252 11.148-29.688 16.79-44.732 5.645-15.044 16.907-29.718 41.884-38.756 4.353-2.16 5.07-1.415 8.633 1.395 30.468 24.01 57.29 32.02 83.24 32.35 32.61-1.557 58.442-9.882 85.682-19.38-3.966 3.528-8.77 7.21-13.986 10.762-15.323 10.436-34.217 19.928-46.304 24.8-14.716 2.006-28.36 2.416-41.967.616-9.96 12.09-25.574 20.358-37.35 26.673 63.92 14.023 115.88.91 167.386-22.896-9.522-1.817-19.008-3.692-27.994-5.42 31.634-4.422 64.984-3.766 94.705-3.53 4.084-.02 7.213-.453 8.7-.886 14.167-51.072-4.095-97.893-34.294-145.216-30.263-47.425-72.18-94.107-101.896-143.04-21.1-17.257-48.6-31.455-77.522-46.175-20.386 4.25-41.026 9.336-61.443 14.1zm85.385 70.49c-11.678 3.6-23.71 7.425-33.852 10.012 2.527 4.93 3.735 10.664 3.395 16.202 11.028.877 21.082-2.018 28.965-6.356 4.845-2.666 8.74-6.048 11.414-8.96-3.854-2.735-7.26-6.41-9.923-10.9zm-54.213 14.698c-11.76 1.143-24.59 2.362-35.06 2.236 2.39 4.772 3.78 12.067 8.51 14.84 11.18 1.164 20.6 1.997 29.91-1.746 5.435-3.214 1.818-15.058-3.36-15.33zm-34.98 209.332c-17.593 7.233-22.586 15.14-26.813 26.406-3.998 10.66-6.227 25.076-14.48 41.014 32.29-6.38 69.625-21.23 93.852-40.088-17.017-5.098-34.553-13.852-52.557-27.332zm9.318 71.385c-18.723 7.237-40.836 16.144-59.696 14.062C143.774 446.68 124.012 474.03 91.762 494h84.68c21.564-29.798 38.067-56.575 40.9-89.035z"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="4.6" r="2.2"/><path d="M12 7v6M7.5 9h9M12 13l-3 7M12 13l3 7"/></svg></div>
+          <div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm7.43 4.97c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.24l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.29 2 14.09 2h-4c-.2 0-.37.18-.41.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.22-.07-.49.02-.61.24l-2 3.46c-.13.22-.06.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.31.61.24l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.21.42.41.42h4c.2 0 .37-.18.41-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.22.07.49-.02.61-.24l2-3.46c.12-.22.06-.49-.12-.64l-2.11-1.66z"/></svg></div>
+        </div>
+      </div>
+      <div class="label">A5p. Диалог завершения тренировки, запущенной по шаблону — если есть невыполненные плановые блоки, текст диалога содержит их число со склонением («1 плановое упражнение», «2 плановых упражнения», «5 плановых упражнений»); при подтверждении плановые блоки удаляются и в запись журнала не попадают, запись содержит только начатые упражнения; плановых нет — диалог как A5</div>
     </div>
   </div>
 
@@ -588,10 +954,11 @@
               <span class="chip">10 × 10 кг</span>
             </div>
           </div>
-          <div class="btnSmall btnSmallDanger">Удалить тренировку</div>
+          <div class="btnSmall btnSmallAccent">Создать шаблон из тренировки</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить тренировку</div>
         </div>
       </div>
-      <div class="label">B2. Детали тренировки (вложенный из B1) — блоки с bubble-подходами, правка значения, удаление. Комментарий тренировки над блоками, комментарий упражнения под чипами; тап по строке открывает диалог правки. Состав подходов остаётся read-only: подходы не добавляются, значения записанных подходов не правятся, комментарий — исключение</div>
+      <div class="label">B2. Детали тренировки (вложенный из B1) — блоки с bubble-подходами, правка значения, удаление. Комментарий тренировки над блоками, комментарий упражнения под чипами; тап по строке открывает диалог правки. Состав подходов остаётся read-only: подходы не добавляются, значения записанных подходов не правятся, комментарий — исключение. Кнопка «Создать шаблон из тренировки» под блоками: состав и порядок берутся из блоков тренировки, название по умолчанию — дата тренировки («19 ноября 2026»), правится в редакторе шаблона; после тапа приложение открывает редактор созданного шаблона (A8) и показывает сообщение «Шаблон создан» — дата в сообщении не пишется, отдельного действия сохранения нет; имя шаблона в журнале и в этих деталях не показывается</div>
     </div>
 
     <!-- B2a. Диалог комментария -->

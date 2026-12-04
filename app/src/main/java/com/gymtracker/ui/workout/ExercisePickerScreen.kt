@@ -181,5 +181,20 @@ private fun PickRowCard(row: PickRowUi, onClick: () -> Unit) {
             )
             Text(row.caption, fontSize = 12.sp, color = palette.muted)
         }
+        // A4p: упражнение уже есть в текущем шаблоне — серый чип «План» правее названия.
+        if (row.isPlanned) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(palette.panel2)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    "План",
+                    fontSize = 12.sp,
+                    color = palette.muted,
+                )
+            }
+        }
     }
 }

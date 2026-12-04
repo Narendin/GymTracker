@@ -28,6 +28,30 @@ class PluralizeTest {
     }
 
     @Test
+    fun `planned finish text`() {
+        assertEquals(
+            "1 плановое упражнение не выполнено — оно будет удалено, в журнал попадёт только записанное.",
+            plannedFinishText(1),
+        )
+        assertEquals(
+            "2 плановых упражнения не выполнены — они будут удалены, в журнал попадёт только записанное.",
+            plannedFinishText(2),
+        )
+        assertEquals(
+            "5 плановых упражнений не выполнены — они будут удалены, в журнал попадёт только записанное.",
+            plannedFinishText(5),
+        )
+        assertEquals(
+            "11 плановых упражнений не выполнены — они будут удалены, в журнал попадёт только записанное.",
+            plannedFinishText(11),
+        )
+        assertEquals(
+            "21 плановое упражнение не выполнено — оно будет удалено, в журнал попадёт только записанное.",
+            plannedFinishText(21),
+        )
+    }
+
+    @Test
     fun `grouped numbers`() {
         assertEquals("1 495", groupNumber(1495))
         assertEquals("23", groupNumber(23))

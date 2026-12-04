@@ -29,7 +29,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -53,6 +58,7 @@ import com.gymtracker.ui.components.ScreenSub
 import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.components.SetChip
 import com.gymtracker.ui.components.StatRow
+import com.gymtracker.ui.components.TextConfirmDialog
 import com.gymtracker.ui.history.PeriodFilter
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.exercisesLabel
@@ -89,6 +95,16 @@ const val TAG_REST_TIMER = "rest_timer"
 const val TAG_WORKOUT_SUB = "workout_sub"
 /** Кнопки экрана: старт сессии, добавление упражнения, завершение тренировки. */
 const val TAG_START = "start_workout"
+/** Строка «Шаблоны» на A1 и лист выбора шаблона при старте (A9). */
+const val TAG_TEMPLATES = "templates_row"
+const val TAG_START_SHEET = "start_sheet"
+const val TAG_START_PLAIN = "start_plain"
+const val TAG_START_TEMPLATE = "start_template"
+/** Плановые блоки: пунктирная строка добавления и кнопки плановой строки в фокусе. */
+const val TAG_PLANNED_ADD = "planned_add"
+const val TAG_PLANNED_BLOCK = "planned_block"
+const val TAG_PLANNED_START = "planned_start"
+const val TAG_PLANNED_DELETE = "planned_delete"
 const val TAG_ADD_EXERCISE = "workout_add_exercise"
 const val TAG_FINISH_WORKOUT = "finish_workout"
 /** Кнопки активного блока: добавление подхода, завершение упражнения, возобновление блока. */
@@ -104,6 +120,7 @@ const val TAG_EDIT_CANCEL = "edit_cancel"
 /** Кнопки диалога подтверждения завершения тренировки. */
 const val TAG_FINISH_CONFIRM = "workout_finish_confirm"
 const val TAG_FINISH_CANCEL = "workout_finish_cancel"
+const val TAG_FINISH_MESSAGE = "finish_message"
 /** Кнопки диалога «Подходов нет». */
 const val TAG_NOSETS_FINISH = "nosets_finish"
 const val TAG_NOSETS_CONTINUE = "nosets_continue"
@@ -116,6 +133,8 @@ fun WorkoutScreen(
     /** Счётчики A1 — переходы в Журнал: детали последней тренировки и фильтр периода. */
     onOpenLastWorkout: (Long) -> Unit = { },
     onOpenHistory: (PeriodFilter) -> Unit = { },
+    /** Строка «Шаблоны» на A1 — переход в список шаблонов. */
+    onOpenTemplates: () -> Unit = { },
 ) {
     val state by vm.uiState.collectAsState()
     val palette = LocalGymPalette.current
@@ -174,10 +193,18 @@ fun WorkoutScreen(
                     modifier = Modifier.testTag(TAG_TOTAL),
                     onClick = { onOpenHistory(PeriodFilter.ALL) },
                 )
+                // Строка «Шаблоны» кликабельна всегда: при числе 0 открывает пустой
+                // список, где «Новый шаблон» создаёт первый шаблон.
+                StatRow(
+                    "Шаблоны",
+                    state.templateCount.toString(),
+                    modifier = Modifier.testTag(TAG_TEMPLATES),
+                    onClick = { onOpenTemplates() },
+                )
                 Spacer(Modifier.height(6.dp))
                 PrimaryButton(
                     "Начать тренировку",
-                    onClick = { vm.startSession() },
+                    onClick = { vm.openStartWorkout() },
                     modifier = Modifier.testTag(TAG_START),
                 )
             } else if (session.blocks.isEmpty()) {
@@ -190,7 +217,10 @@ fun WorkoutScreen(
                 )
                 PrimaryButton(
                     "Добавить упражнение",
-                    onClick = onOpenPicker,
+                    onClick = {
+                        vm.openPickerTarget()
+                        onOpenPicker()
+                    },
                     modifier = Modifier.testTag(TAG_ADD_EXERCISE),
                 )
                 OutlinedButton(
@@ -218,7 +248,10 @@ fun WorkoutScreen(
                     // A3a: нет активного упражнения — нижние кнопки возвращаются.
                     PrimaryButton(
                         "Добавить упражнение",
-                        onClick = onOpenPicker,
+                        onClick = {
+                            vm.openPickerTarget()
+                            onOpenPicker()
+                        },
                         modifier = Modifier.testTag(TAG_ADD_EXERCISE),
                     )
                     OutlinedButton(
@@ -226,6 +259,11 @@ fun WorkoutScreen(
                         onClick = { vm.completeWorkout() },
                         modifier = Modifier.testTag(TAG_FINISH_WORKOUT),
                     )
+                }
+                // A3p: под блоками пунктирная строка добавления планового упражнения;
+                // плановых не осталось — строка исчезает.
+                if (session.plannedCount > 0) {
+                    PlannedAddRow(vm, onOpenPicker)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -241,17 +279,38 @@ fun WorkoutScreen(
         )
     }
 
-    // A5: подтверждение завершения — только при наличии упражнений.
+    // A9 — лист выбора шаблона при старте: открыт только когда шаблоны есть.
+    if (state.showStartSheet) {
+        StartSheet(state, vm)
+    }
+
+    // A5/A5p: подтверждение завершения — только при наличии упражнений;
+    // при плановых блоках текст диалога говорит, сколько из них будет снято.
     if (state.showFinishConfirm) {
-        ConfirmDialog(
-            title = "Завершить тренировку?",
-            primaryText = "Завершить",
-            secondaryText = "Отмена",
-            onPrimary = { vm.confirmComplete() },
-            onSecondary = { vm.cancelComplete() },
-            primaryTag = TAG_FINISH_CONFIRM,
-            secondaryTag = TAG_FINISH_CANCEL,
-        )
+        val planned = state.finishPlannedText
+        if (planned != null) {
+            TextConfirmDialog(
+                title = "Завершить тренировку?",
+                message = planned,
+                primaryText = "Завершить",
+                secondaryText = "Отмена",
+                onPrimary = { vm.confirmComplete() },
+                onSecondary = { vm.cancelComplete() },
+                primaryTag = TAG_FINISH_CONFIRM,
+                secondaryTag = TAG_FINISH_CANCEL,
+                messageTag = TAG_FINISH_MESSAGE,
+            )
+        } else {
+            ConfirmDialog(
+                title = "Завершить тренировку?",
+                primaryText = "Завершить",
+                secondaryText = "Отмена",
+                onPrimary = { vm.confirmComplete() },
+                onSecondary = { vm.cancelComplete() },
+                primaryTag = TAG_FINISH_CONFIRM,
+                secondaryTag = TAG_FINISH_CANCEL,
+            )
+        }
     }
     // A6: «Подходов нет».
     if (state.noSetsBlockId != null) {
@@ -312,6 +371,152 @@ private fun RestTimer(vm: WorkoutsViewModel, anchorMillis: Long) {
 }
 
 /**
+ * A3p — плановый блок из шаблона: полупрозрачная однострочная запись без подходов.
+ * Тап по строке даёт фокус (A3f) с кнопками «Начать упражнение» и «Удалить»;
+ * повторный тап по той же строке снимает фокус.
+ */
+@Composable
+private fun PlannedBlockCard(block: BlockUi, vm: WorkoutsViewModel) {
+    val palette = LocalGymPalette.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .testTag(TAG_PLANNED_BLOCK)
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.panel.copy(alpha = 0.45f))
+            // Плановый блок отличается от записанного пунктирной рамкой: серой, в фокусе — акцентной.
+            .drawBehind {
+                drawRoundRect(
+                    color = if (block.isFocused) palette.accent else palette.muted,
+                    cornerRadius = CornerRadius(14.dp.toPx()),
+                    style = Stroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
+                    ),
+                )
+            }
+            .clickable { vm.focusPlanned(block.blockId) }
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ExerciseThumb(block.imagePath)
+            Text(
+                block.name,
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = palette.text,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (block.isFocused) {
+            OutlinedSmallButton(
+                "Начать упражнение",
+                onClick = { vm.startPlanned(block.blockId) },
+                modifier = Modifier.testTag(TAG_PLANNED_START),
+            )
+            DangerSmallButton(
+                "Удалить",
+                onClick = { vm.removePlanned(block.blockId) },
+                modifier = Modifier.testTag(TAG_PLANNED_DELETE),
+            )
+        }
+    }
+}
+
+/**
+ * A3p — пунктирная строка «+ Плановое упражнение» под блоками: тап открывает A4,
+ * выбранное упражнение становится плановым блоком в конце списка.
+ */
+@Composable
+private fun PlannedAddRow(vm: WorkoutsViewModel, onOpenPicker: () -> Unit) {
+    val palette = LocalGymPalette.current
+    val density = LocalDensity.current
+    val stroke = Stroke(width = with(density) { 1.dp.toPx() }, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .drawBehind { drawRoundRect(color = palette.muted, style = stroke) }
+            .testTag(TAG_PLANNED_ADD)
+            .clickable {
+                vm.openPlannedPicker()
+                onOpenPicker()
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("+", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = palette.muted)
+        Text("Плановое упражнение", fontSize = 14.sp, color = palette.muted)
+    }
+}
+
+/**
+ * A9 — лист выбора шаблона при старте: первый пункт «Без шаблона» (пустая сессия),
+ * далее шаблоны по алфавиту с числом упражнений.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun StartSheet(state: WorkoutUiState, vm: WorkoutsViewModel) {
+    val palette = LocalGymPalette.current
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { vm.closeStartSheet() },
+        containerColor = palette.panel,
+    ) {
+        Column(
+            Modifier
+                .testTag(TAG_START_SHEET)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(
+                "Начать тренировку",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.text,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            SheetLine(
+                text = "Без шаблона",
+                onClick = { vm.startPlainSession() },
+                testTag = TAG_START_PLAIN,
+            )
+            state.startSheet.forEach { row ->
+                SheetLine(
+                    text = row.label,
+                    onClick = { vm.startFromTemplate(row.id) },
+                    testTag = TAG_START_TEMPLATE,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** Пункт листа старта (A9). */
+@Composable
+private fun SheetLine(text: String, onClick: () -> Unit, testTag: String) {
+    val palette = LocalGymPalette.current
+    Box(
+        Modifier
+            .testTag(testTag)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+    ) {
+        Text(text, fontSize = 15.sp, color = palette.text)
+    }
+}
+
+/**
  * Карточка блока тренировки: свёрнутый — одна строка (миниатюра, название),
  * у активного блока строка с акцентной рамкой; в раскрытом активном блоке
  * на правом краю строки иконка «i». Раскрытый блок показывает подходы,
@@ -326,6 +531,12 @@ private fun ExerciseBlockCard(
 ) {
     val palette = LocalGymPalette.current
     val expanded = block.isExpanded
+
+    if (block.isPlanned) {
+        // Плановый блок: полупрозрачная однострочная запись; тап даёт фокус с кнопками (A3f).
+        PlannedBlockCard(block, vm)
+        return
+    }
 
     Column(
         Modifier

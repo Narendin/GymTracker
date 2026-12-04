@@ -51,6 +51,8 @@ import com.gymtracker.ui.muscles.MusclesScreen
 import com.gymtracker.ui.settings.SettingsScreen
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.ui.workout.ExercisePickerScreen
+import com.gymtracker.ui.workout.TemplateEditorScreen
+import com.gymtracker.ui.workout.TemplateListScreen
 import com.gymtracker.ui.workout.WorkoutScreen
 
 /** testTag для автотестов: табы — по порядку (0..4), порядок = AppTab. */
@@ -69,6 +71,8 @@ enum class AppTab(val label: String) {
 private sealed class Nav {
     data class Tab(val tab: AppTab) : Nav()
     object Picker : Nav()
+    object TemplateList : Nav()
+    data class TemplateEditor(val id: Long) : Nav()
     data class Card(val id: Long, val backLabel: String) : Nav()
     object Form : Nav()
     object Camera : Nav()
@@ -101,6 +105,13 @@ fun GymApp(container: AppContainer) {
         container.historyVm.openDetail(sessionId)
     }
 
+    /** Созданный шаблон открывается в редакторе сразу: сообщение подтверждает, что он уже создан. */
+    fun openTemplateEditor(templateId: Long) {
+        container.templatesVm.openEditor(templateId)
+        nav.add(Nav.TemplateEditor(templateId))
+        scope.launch { snackbar.showSnackbar("Шаблон создан") }
+    }
+
     fun pop() {
         val top = nav.last()
         // Выход с кадрирования: сохранение идёт — выход блокируется, снимок
@@ -109,6 +120,7 @@ fun GymApp(container: AppContainer) {
             return
         }
         if (top is Nav.HistoryDetail) container.historyVm.closeDetail()
+        if (top is Nav.TemplateEditor) container.templatesVm.closeEditor()
         if (top is Nav.Crop) {
             // Вырез сохранён и ещё не передан форме (экран снят сразу после
             // сохранения): путь передаётся здесь, иначе файл осиротеет в каталоге.
@@ -214,6 +226,25 @@ fun GymApp(container: AppContainer) {
                     onOpenExercise = { id -> pushCard(id, "← Детали тренировки") },
                     onCloseDetail = ::pop,
                     onDeleted = ::pop,
+                    // «Создать шаблон из тренировки»: сразу редактор созданного шаблона.
+                    onTemplateCreated = ::openTemplateEditor,
+                )
+                is Nav.TemplateList -> TemplateListScreen(
+                    vm = container.templatesVm,
+                    onBack = ::pop,
+                    // Строка списка открывает редактор шаблона.
+                    onOpenEditor = { id ->
+                        container.templatesVm.openEditor(id)
+                        nav.add(Nav.TemplateEditor(id))
+                    },
+                )
+                is Nav.TemplateEditor -> TemplateEditorScreen(
+                    vm = container.templatesVm,
+                    onBack = {
+                        container.templatesVm.closeEditor()
+                        pop()
+                    },
+                    onOpenPicker = { nav.add(Nav.Picker) },
                 )
                 is Nav.Tab -> when (entry.tab) {
                     AppTab.WORKOUT -> WorkoutScreen(
@@ -229,12 +260,15 @@ fun GymApp(container: AppContainer) {
                             container.historyVm.setFilter(filter)
                             if (nav.last() != Nav.Tab(AppTab.HISTORY)) nav.add(Nav.Tab(AppTab.HISTORY))
                         },
+                        // Строка «Шаблоны» — список шаблонов.
+                        onOpenTemplates = { nav.add(Nav.TemplateList) },
                     )
                     AppTab.HISTORY -> HistoryScreen(
                         vm = container.historyVm,
                         onOpenExercise = { id -> pushCard(id, "← Детали тренировки") },
                         onOpenDetail = { sessionId -> nav.add(Nav.HistoryDetail(sessionId)) },
                         onCloseDetail = ::pop,
+                        onTemplateCreated = ::openTemplateEditor,
                     )
                     AppTab.MUSCLES -> MusclesScreen(
                         vm = container.musclesVm,

@@ -299,6 +299,7 @@ fun TextConfirmDialog(
     onSecondary: () -> Unit,
     primaryTag: String = "",
     secondaryTag: String = "",
+    messageTag: String = "",
 ) {
     val palette = LocalGymPalette.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onSecondary) {
@@ -318,7 +319,11 @@ fun TextConfirmDialog(
             )
             Text(
                 message,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                // Текст диалога под тегом: автотест проверяет его целиком, а не подстрокой.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .then(if (messageTag.isNotEmpty()) Modifier.testTag(messageTag) else Modifier),
                 fontSize = 14.sp,
                 color = palette.muted,
             )

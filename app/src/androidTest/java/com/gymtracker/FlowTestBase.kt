@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,6 +41,8 @@ import com.gymtracker.ui.workout.TAG_PICK_ROW
 import com.gymtracker.ui.workout.TAG_REST_TIMER
 import com.gymtracker.ui.workout.TAG_SEARCH
 import com.gymtracker.ui.workout.TAG_START
+import com.gymtracker.ui.workout.TAG_START_PLAIN
+import com.gymtracker.ui.workout.TAG_START_SHEET
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
 import org.junit.Assert.fail
@@ -132,6 +135,19 @@ abstract class FlowTestBase(
         compose.onAllNodesWithTag(tag).assertCountEquals(n)
     }
 
+    /** Число текстовых узлов: ждём, пока состояние придёт из ViewModel. */
+    protected fun countText(text: String, n: Int) {
+        compose.waitUntil(30_000) {
+            try {
+                compose.onAllNodesWithText(text).assertCountEquals(n)
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+        compose.onAllNodesWithText(text).assertCountEquals(n)
+    }
+
     /** Тап по элементу с тегом по порядку (ряд одинаковых элементов). */
     protected fun tapTagIndex(tag: String, index: Int) {
         compose.waitUntil(30_000) {
@@ -144,6 +160,46 @@ abstract class FlowTestBase(
             // Прокрутка не нужна: элемент вне прокручиваемого контейнера.
         }
         node.performClick()
+    }
+
+    /** Старт сессии, когда шаблоны есть: лист A9 → пункт «Без шаблона», ждём секундомер. */
+    protected fun startSessionPlain() {
+        tapTag(TAG_START)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_START_SHEET).fetchSemanticsNodes().isNotEmpty()
+        }
+        tapTag(TAG_START_PLAIN)
+        compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REST_TIMER).isDisplayed() }
+    }
+
+    /**
+     * Тап по узлу с тегом в неразбитом дереве: кнопки внутри кликабельной
+     * карточки в слитом дереве сливаются с самой карточкой.
+     */
+    protected fun tapTagUnmerged(tag: String, index: Int = 0) {
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size > index
+        }
+        compose.onAllNodesWithTag(tag, useUnmergedTree = true).get(index).performClick()
+    }
+
+    /** Кнопка внутри кликабельной карточки видна (неразбитое дерево, ждёт). */
+    protected fun unmergedVisible(tag: String) {
+        compose.waitUntil(30_000) {
+            try {
+                compose.onNodeWithTag(tag, useUnmergedTree = true).isDisplayed()
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
+    }
+
+    /** Кнопка внутри карточки скрыта (фокус снят, строка не в фокусе). */
+    protected fun unmergedGone(tag: String) {
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     /** Строка длиной n знаков для проверки лимита комментария. */
@@ -360,7 +416,13 @@ abstract class FlowTestBase(
     }
 
     /** Теги всех узлов дерева: диагностика упавшего тапа. */
-    private fun tagsInTree(): String {
+    /** Все тексты дерева: диагностика, когда нужной подписи не находится. */
+    protected fun textsInTree(): String =
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes()
+            .joinToString(" | ") { node -> node.config[SemanticsProperties.Text].joinToString("/") }
+
+    protected fun tagsInTree(): String {
         val nodes = compose.onAllNodes(SemanticsMatcher("hasTestTag") {
             it.config.contains(SemanticsProperties.TestTag)
         })

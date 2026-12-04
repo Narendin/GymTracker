@@ -59,6 +59,10 @@ interface SessionDao {
     @Query("DELETE FROM workout_exercise WHERE id = :id")
     suspend fun deleteBlock(id: Long)
 
+    /** Подтверждение завершения тренировки: плановые блоки не попадают в запись журнала. */
+    @Query("DELETE FROM workout_exercise WHERE sessionId = :sessionId AND status = 'PLANNED'")
+    suspend fun deletePlannedBlocks(sessionId: Long)
+
     @Query("SELECT MAX(orderInSession) FROM workout_exercise WHERE sessionId = :sessionId")
     suspend fun maxBlockOrder(sessionId: Long): Int?
 
@@ -93,6 +97,11 @@ interface SessionDao {
     @Transaction
     @Query("SELECT * FROM workout_exercise WHERE sessionId = :sessionId ORDER BY orderInSession, id")
     fun blocksForSession(sessionId: Long): Flow<List<BlockWithExercise>>
+
+    /** Состав тренировки для создания шаблона: блоки в порядке сессии. */
+    @Transaction
+    @Query("SELECT * FROM workout_exercise WHERE sessionId = :sessionId ORDER BY orderInSession, id")
+    suspend fun blocksForSessionOnce(sessionId: Long): List<BlockWithExercise>
 
     @Transaction
     @Query(

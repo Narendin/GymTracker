@@ -6,14 +6,18 @@ import com.gymtracker.data.BlockStatus
 import com.gymtracker.data.BlockWithExercise
 import com.gymtracker.data.ExerciseHistorySessionRow
 import com.gymtracker.data.GymRepository
+import com.gymtracker.data.PickerTarget
 import com.gymtracker.data.SetEntry
 import com.gymtracker.data.WorkoutSession
 import com.gymtracker.ui.components.CommentUi
 import com.gymtracker.ui.components.COMMENT_LIMIT
 import com.gymtracker.ui.components.commentLength
+import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
 import com.gymtracker.util.formatWeight
+import com.gymtracker.util.plannedFinishText
+import com.gymtracker.util.russianAlphaKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -43,13 +48,22 @@ data class BlockUi(
     val isExpanded: Boolean,
     /** Комментарий упражнения; null — комментария нет, строка показывает подсказ. */
     val comment: String?,
+    /** Плановый блок из шаблона: полупрозрачная однострочная запись без подходов. */
+    val isPlanned: Boolean,
+    /** Плановый блок в фокусе (A3f): в строке кнопки «Начать упражнение» и «Удалить». */
+    val isFocused: Boolean,
 )
 
 data class SessionUi(
     val sessionId: Long,
     /** Время старта сессии: подзаголовок экрана строится из него, а не из текущей даты. */
     val startMillis: Long,
+    /** Число начатых и завершённых упражнений; плановые подзаголовок не считает. */
     val exerciseCount: Int,
+    /** Невыполненные плановые блоки, снятые при подтверждении завершения. */
+    val plannedCount: Int,
+    /** Шаблон, по которому запущена сессия; null — тренировка без шаблона. */
+    val templateId: Long? = null,
     val activeBlockId: Long?,
     val blocks: List<BlockUi>,
     val repsInput: String,
@@ -61,6 +75,12 @@ data class SessionUi(
     /** Точка отсчёта секундомера отдыха: время последнего добавленного подхода,
      * подходов нет — время старта сессии. Живое состояние, в базе не хранится. */
     val restAnchorMillis: Long,
+)
+
+/** Пункт листа старта (A9): шаблон и его число упражнений. */
+data class TemplateStartUi(
+    val id: Long,
+    val label: String,
 )
 
 /** Строка листа «i»: дата завершённой тренировки, подходы упражнения, его комментарий. */
@@ -86,8 +106,16 @@ data class WorkoutUiState(
     val lastSessionId: Long? = null,
     val count30: Int = 0,
     val totalCount: Int = 0,
+    /** Число шаблонов: строка «Шаблоны» на A1 и лист старта (A9). */
+    val templateCount: Int = 0,
+    /** Лист выбора шаблона при старте (A9); открыт только когда шаблоны есть. */
+    val showStartSheet: Boolean = false,
+    /** Пункты листа старта по алфавиту названий. */
+    val startSheet: List<TemplateStartUi> = emptyList(),
     val session: SessionUi? = null,
     val showFinishConfirm: Boolean = false,
+    /** Пояснение диалога завершения о плановых блоках; null — плановых нет (A5). */
+    val finishPlannedText: String? = null,
     val noSetsBlockId: Long? = null,
     /** Диалог правки подхода. */
     val editSetBlockId: Long? = null,
@@ -121,6 +149,8 @@ private data class Sext(
     val prefilled: Boolean,
     val confirm: Boolean,
     val toggled: Set<Long>,
+    /** Плановый блок в фокусе (A3f); 0 — фокуса нет. */
+    val focus: Long,
 )
 
 private data class EditState(
@@ -159,6 +189,10 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     // Подходов нет — точка отсчёта берётся из старта сессии. Значение живёт только
     // здесь, в базе время создания подхода не хранится; сбрасывается между сессиями.
     private val lastSetMillis = MutableStateFlow<Long?>(null)
+    // Открытый лист выбора шаблона при старте (A9).
+    private val showStartSheet = MutableStateFlow(false)
+    // Плановый блок в фокусе (A3f); 0 — фокуса нет. Живое состояние экрана, в базу не пишется.
+    private val plannedFocusBlockId = MutableStateFlow(0L)
 
     /** Тик секундомера отдыха: реальное время, обновление каждые 100 мс, пока экран активен.
      * Тикает только пока секундомер собран: на других экранах и в фоне поток останавливается. */
@@ -173,18 +207,32 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            repo.pickerResult.collect { picked ->
-                if (picked != null) {
-                    val session = repo.activeSessionOnce()
-                    if (session != null) {
-                        val newBlockId = repo.addExerciseToSession(session.id, picked)
-                        // Новый активный блок раскрыт по умолчанию.
-                        toggledBlocks.value = toggledBlocks.value - newBlockId
-                        val exercise = repo.exerciseByIdOnce(picked)
-                        prefillFor(picked, exercise?.isBodyweight ?: false)
+            // A4: выбранное упражнение уходит туда, откуда открыт лист — в сессию,
+            // в плановый блок сессии или в строку редактора шаблона.
+            combine(repo.pickerResult, repo.pickerTarget) { picked, target -> picked to target }
+                .collect { (picked, target) ->
+                if (picked == null) return@collect
+                when (target) {
+                    PickerTarget.SESSION -> {
+                        val session = repo.activeSessionOnce()
+                        if (session != null) {
+                            val newBlockId = repo.addExerciseToSession(session.id, picked)
+                            // Новый активный блок раскрыт по умолчанию.
+                            toggledBlocks.value = toggledBlocks.value - newBlockId
+                            val exercise = repo.exerciseByIdOnce(picked)
+                            prefillFor(picked, exercise?.isBodyweight ?: false)
+                        }
                     }
-                    repo.clearPickerResult()
+                    PickerTarget.PLANNED -> {
+                        val session = repo.activeSessionOnce()
+                        if (session != null) {
+                            repo.addPlannedExerciseToSession(session.id, picked)
+                        }
+                    }
+                    PickerTarget.TEMPLATE ->
+                        repo.addExerciseToTemplate(repo.pickerPlanTemplateId.value, picked)
                 }
+                repo.clearPickerResult()
             }
         }
     }
@@ -204,6 +252,12 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         }
     }
 
+    /** Пункты листа старта (A9) по русскому алфавиту: порядок считает Kotlin. */
+    private val startRows: Flow<List<TemplateStartUi>> = repo.templateRows().map { rows ->
+        rows.map { TemplateStartUi(it.id, "${it.name} · ${exercisesLabel(it.exerciseCount)}") }
+            .sortedBy { russianAlphaKey(it.label) }
+    }
+
     val uiState: StateFlow<WorkoutUiState> = combine(
         repo.lastSession(),
         repo.countSince(bound30),
@@ -216,16 +270,23 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             val today = formatDateFull(System.currentTimeMillis())
             val lastLabel = base.last?.let { formatDateShort(it.startMillis) }
             if (session == null) {
-                flow {
-                    emit(
-                        WorkoutUiState(
-                            todayLabel = today,
-                            lastWorkoutLabel = lastLabel,
-                            lastSessionId = base.last?.id,
-                            count30 = base.c30,
-                            totalCount = base.total,
-                            session = null,
-                        )
+                // A1: число шаблонов и лист старта (A9).
+                combine(
+                    flow { emit(base) },
+                    combine(showStartSheet, startRows, repo.countTemplates()) { show, rows, count ->
+                        Triple(show, rows, count)
+                    },
+                ) { _, sheet ->
+                    WorkoutUiState(
+                        todayLabel = today,
+                        lastWorkoutLabel = lastLabel,
+                        lastSessionId = base.last?.id,
+                        count30 = base.c30,
+                        totalCount = base.total,
+                        templateCount = sheet.third,
+                        showStartSheet = sheet.first,
+                        startSheet = sheet.second,
+                        session = null,
                     )
                 }
             } else {
@@ -249,10 +310,11 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                             prefilled = prefilled,
                             confirm = confirm,
                             toggled = emptySet(),
+                            focus = 0L,
                         )
                     },
-                    toggledBlocks,
-                ) { s, toggled -> s.copy(toggled = toggled) }
+                    combine(toggledBlocks, plannedFocusBlockId) { toggled, focus -> toggled to focus },
+                ) { s, (toggled, focus) -> s.copy(toggled = toggled, focus = focus) }
                 combine(
                     queries,
                     noSetsBlockId,
@@ -263,13 +325,26 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                     infoRows(queries),
                 ) { q, noSets, edit, commentAndInfo, rows ->
                     val (comment, infoId) = commentAndInfo
+                    val sessionUi = buildSessionUi(
+                        session,
+                        q.blocks,
+                        q.reps,
+                        q.weight,
+                        q.prefilled,
+                        q.toggled,
+                        base.lastSetMillis,
+                        q.focus,
+                    )
                     WorkoutUiState(
                         todayLabel = today,
                         lastWorkoutLabel = lastLabel,
                         count30 = base.c30,
                         totalCount = base.total,
-                        session = buildSessionUi(session, q.blocks, q.reps, q.weight, q.prefilled, q.toggled, base.lastSetMillis),
+                        session = sessionUi,
                         showFinishConfirm = q.confirm,
+                        finishPlannedText = sessionUi.plannedCount
+                            .takeIf { it > 0 }
+                            ?.let { plannedFinishText(it) },
                         noSetsBlockId = noSets,
                         editSetBlockId = edit.blockId,
                         editSetId = edit.setId,
@@ -339,11 +414,16 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         prefilled: Boolean,
         toggled: Set<Long>,
         lastSetMillis: Long?,
+        focus: Long,
     ): SessionUi {
-        val activeId = blocks.firstOrNull { it.block.status == BlockStatus.ACTIVE }?.block?.id
-        val lastDoneId = blocks.filter { it.block.status == BlockStatus.DONE }.maxOfOrNull { it.block.id }
-        val blocksUi = blocks.map { b ->
+        // Начатые и завершённые блоки идут по порядку добавления, плановые — после них, по порядку шаблона.
+        val started = blocks.filter { it.block.status != BlockStatus.PLANNED }
+        val planned = blocks.filter { it.block.status == BlockStatus.PLANNED }
+        val activeId = started.firstOrNull { it.block.status == BlockStatus.ACTIVE }?.block?.id
+        val lastDoneId = started.filter { it.block.status == BlockStatus.DONE }.maxOfOrNull { it.block.id }
+        val blocksUi = (started + planned).map { b ->
             val isActive = b.block.status == BlockStatus.ACTIVE
+            val isPlanned = b.block.status == BlockStatus.PLANNED
             BlockUi(
                 blockId = b.block.id,
                 exerciseId = b.block.exerciseId,
@@ -358,14 +438,19 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 isBodyweight = b.exercise.isBodyweight,
                 // Активный раскрыт по умолчанию (и после восстановления сессии),
                 // завершённый — свёрнут; переключение пользователя инвертирует дефолт.
-                isExpanded = if (isActive) b.block.id !in toggled else b.block.id in toggled,
+                // Плановый блок не раскрывается: подходов у него нет.
+                isExpanded = !isPlanned && (if (isActive) b.block.id !in toggled else b.block.id in toggled),
                 comment = b.block.comment,
+                isPlanned = isPlanned,
+                isFocused = isPlanned && focus == b.block.id,
             )
         }
         return SessionUi(
             sessionId = session.id,
             startMillis = session.startMillis,
-            exerciseCount = blocksUi.size,
+            exerciseCount = started.size,
+            plannedCount = planned.size,
+            templateId = session.templateId,
             activeBlockId = blocksUi.firstOrNull { it.isActive }?.blockId,
             blocks = blocksUi,
             repsInput = reps,
@@ -383,11 +468,87 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             lastSetMillis.value = null
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
+            plannedFocusBlockId.value = 0L
         }
+    }
+
+    /**
+     * Тап «Начать тренировку» на A1: шаблонов нет — сессия начинается сразу,
+     * шаблоны есть — открывается лист выбора (A9).
+     */
+    fun openStartWorkout() {
+        if (uiState.value.templateCount == 0) {
+            startSession()
+        } else {
+            showStartSheet.value = true
+        }
+    }
+
+    /** Лист закрыт свайпом, тапом вне листа или «Назад»: тренировка не начинается. */
+    fun closeStartSheet() {
+        showStartSheet.value = false
+    }
+
+    /** Пункт «Без шаблона»: сессия без плановых блоков; лист закрывается сразу,
+     *  иначе флаг переживает завершение тренировки и лист появляется на A1. */
+    fun startPlainSession() {
+        showStartSheet.value = false
+        startSession()
+    }
+
+    /** Пункт листа старта: сессия с плановыми блоками по строкам шаблона. */
+    fun startFromTemplate(templateId: Long) {
+        showStartSheet.value = false
+        viewModelScope.launch {
+            repo.startSessionFromTemplate(templateId)
+            lastSetMillis.value = null
+            toggledBlocks.value = emptySet()
+            infoBlockId.value = 0L
+            plannedFocusBlockId.value = 0L
+        }
+    }
+
+    /** A2/A3: лист A4, выбранный exercise становится активным блоком.
+     *  Чип «План» в A4 не показывается: плановый шаблон сбрасывается. */
+    fun openPickerTarget() {
+        repo.pickerTarget.value = PickerTarget.SESSION
+        repo.pickerPlanTemplateId.value = 0L
+    }
+
+    /** Пунктирная строка A3p: лист A4, выбранный exercise становится плановым блоком в конце списка. */
+    fun openPlannedPicker() {
+        repo.pickerTarget.value = PickerTarget.PLANNED
+        repo.pickerPlanTemplateId.value = uiState.value.session?.templateId ?: 0L
+    }
+
+    /** Тап по плановой строке даёт фокус, повторный тап по той же строке снимает его. */
+    fun focusPlanned(blockId: Long) {
+        plannedFocusBlockId.value = if (plannedFocusBlockId.value == blockId) 0L else blockId
+    }
+
+    /** «Начать упражнение» в фокусе: плановый блок становится активным. */
+    fun startPlanned(blockId: Long) {
+        plannedFocusBlockId.value = 0L
+        viewModelScope.launch {
+            val session = uiState.value.session ?: return@launch
+            val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return@launch
+            repo.resumeBlock(blockId)
+            prefillFor(block.exerciseId, block.isBodyweight)
+            // Начатый блок активен и раскрыт: поля и кнопки нужны сразу.
+            toggledBlocks.value = toggledBlocks.value - blockId
+        }
+    }
+
+    /** «Удалить» в фокусе: упражнение убирается из текущей сессии, шаблон не меняется. */
+    fun removePlanned(blockId: Long) {
+        plannedFocusBlockId.value = 0L
+        viewModelScope.launch { repo.deleteBlock(blockId) }
     }
 
     /** Тап по строке блока: раскрыть/свернуть. Работает и на активном блоке, поля при сворачивании сохраняются. */
     fun toggleExpand(blockId: Long) {
+        val block = uiState.value.session?.blocks?.firstOrNull { it.blockId == blockId }
+        if (block?.isPlanned == true) return
         toggledBlocks.value =
             if (blockId in toggledBlocks.value) toggledBlocks.value - blockId
             else toggledBlocks.value + blockId
@@ -478,12 +639,20 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     fun confirmComplete() {
         val sessionId = uiState.value.session?.sessionId ?: return
         viewModelScope.launch {
-            repo.completeSession(sessionId)
+            // Плановые блоки снимаются перед записью: в журнал попадают только записанные упражнения.
+            repo.removePlannedBlocks(sessionId)
+            // Ни одно упражнение не записано — пустая сессия не попадает в журнал.
+            if (repo.blocksOnce(sessionId).isEmpty()) {
+                repo.deleteSession(sessionId)
+            } else {
+                repo.completeSession(sessionId)
+            }
             finishConfirm.value = false
             toggledBlocks.value = emptySet()
             commentDialog.value = null
             infoBlockId.value = 0L
             lastSetMillis.value = null
+            plannedFocusBlockId.value = 0L
         }
     }
 
