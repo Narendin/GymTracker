@@ -61,11 +61,11 @@ abstract class GymDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS workout_template (" +
-                        "id INTEGER PRIMARY KEY NOT NULL AUTOINCREMENT, name TEXT NOT NULL)"
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)"
                 )
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS workout_template_exercise (" +
-                        "id INTEGER PRIMARY KEY NOT NULL AUTOINCREMENT, " +
+                        "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "templateId INTEGER NOT NULL, exerciseId INTEGER NOT NULL, " +
                         "orderInTemplate INTEGER NOT NULL, " +
                         "FOREIGN KEY(templateId) REFERENCES workout_template(id) ON DELETE CASCADE, " +
