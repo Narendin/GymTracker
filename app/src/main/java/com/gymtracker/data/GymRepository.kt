@@ -376,13 +376,14 @@ class GymRepository(
         if (rotated !== full) {
             full.recycle()
         }
-        // Координаты выреза пересчитываются в размер расшифрованного снимка.
+        // Координаты выреза пересчитываются в размер расшифрованного снимка:
+        // scale — доля расшифрованного снимка от полного, умножаем на неё.
         // Целая единица 4:3 берётся по меньшей из трёх сторон допуска: вырез в
         // полном разрешении, расшифрованный снимок и предел длинной стороны.
         val scale = rotated.width.toFloat() / rotatedWidth
         val unit = minOf(
-            (rect.width / scale).toInt() / PHOTO_ASPECT_W,
-            (rect.height / scale).toInt() / PHOTO_ASPECT_H,
+            (rect.width * scale).toInt() / PHOTO_ASPECT_W,
+            (rect.height * scale).toInt() / PHOTO_ASPECT_H,
             rotated.width / PHOTO_ASPECT_W,
             rotated.height / PHOTO_ASPECT_H,
             PHOTO_MAX_LONG_SIDE / PHOTO_ASPECT_W,
@@ -393,8 +394,8 @@ class GymRepository(
         }
         val width = unit * PHOTO_ASPECT_W
         val height = unit * PHOTO_ASPECT_H
-        val x = (rect.x / scale).toInt().coerceIn(0, rotated.width - width)
-        val y = (rect.y / scale).toInt().coerceIn(0, rotated.height - height)
+        val x = (rect.x * scale).toInt().coerceIn(0, rotated.width - width)
+        val y = (rect.y * scale).toInt().coerceIn(0, rotated.height - height)
         val crop = Bitmap.createBitmap(rotated, x, y, width, height)
         photosDir.mkdirs()
         val target = File(photosDir, "photo_${System.currentTimeMillis()}.webp")

@@ -13,7 +13,7 @@ data class CropRect(val x: Int, val y: Int, val width: Int, val height: Int)
 const val PHOTO_ASPECT_W = 4
 const val PHOTO_ASPECT_H = 3
 
-/** Ограничение выреза по длинной стороне: показ идёт в миниатюре и фиксированном блоке. */
+/** Ограничение сохранённого выреза по длинной стороне: показ идёт в миниатюре и фиксированном блоке. */
 const val PHOTO_MAX_LONG_SIDE = 1280
 
 /**
@@ -24,8 +24,9 @@ const val PHOTO_MAX_LONG_SIDE = 1280
  * Рамка 4:3, её границы не выходят за изображение: координаты рамки
  * ограничиваются краями снимка, и после ограничения пропорция сохраняется —
  * пропорция 4:3 получается целыми «единицами» (ширина = 4u, высота = 3u),
- * где u берётся по меньшей из сторон ограниченной рамки. Размер выреза
- * ограничивается длинной стороной [maxLongSide], целые координаты.
+ * где u берётся по меньшей из сторон ограниченной рамки. Целые координаты;
+ * ограничение целевого размера выреза делает сохранение ([PHOTO_MAX_LONG_SIDE]),
+ * здесь рамка переводится целиком.
  *
  * Пустая рамка (вырожденная, вне изображения) даёт пустой вырез.
  */
@@ -34,7 +35,6 @@ fun cropRectFromFrame(
     displayWidth: Float,
     sourceWidth: Int,
     sourceHeight: Int,
-    maxLongSide: Int = PHOTO_MAX_LONG_SIDE,
 ): CropRect {
     if (displayWidth <= 0f || sourceWidth <= 0 || sourceHeight <= 0) {
         return CropRect(0, 0, 0, 0)
@@ -56,9 +56,8 @@ fun cropRectFromFrame(
     if (unit <= 0) {
         return CropRect(0, 0, 0, 0)
     }
-    val cappedUnit = minOf(unit, maxLongSide / PHOTO_ASPECT_W)
-    val width = cappedUnit * PHOTO_ASPECT_W
-    val height = cappedUnit * PHOTO_ASPECT_H
+    val width = unit * PHOTO_ASPECT_W
+    val height = unit * PHOTO_ASPECT_H
 
     // Вырез остаётся внутри снимка: начало сдвигается к краю, если рамка
     // упиралась в правый или нижний край.

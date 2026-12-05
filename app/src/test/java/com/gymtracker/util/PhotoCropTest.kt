@@ -38,10 +38,11 @@ class PhotoCropTest {
     }
 
     @Test
-    fun `crop is capped by the long side`() {
-        // Снимок 3200 × 1800, рамка на весь показ: вырез не больше 1280 по длинной стороне.
+    fun `frame on the full display crops the whole shot`() {
+        // Снимок 3200 × 1800, рамка на весь показ: вырез = весь снимок,
+        // ограничение целевого размера делает сохранение.
         val rect = cropRectFromFrame(CropFrame(0f, 0f, 800f, 600f), 800f, 3200, 1800)
-        assertEquals(CropRect(0, 0, 1280, 960), rect)
+        assertEquals(CropRect(0, 0, 2400, 1800), rect)
     }
 
     @Test
@@ -68,7 +69,7 @@ class PhotoCropTest {
     }
 
     @Test
-    fun `every crop keeps the proportion and the cap`() {
+    fun `every crop keeps the proportion and stays inside the shot`() {
         val cases = listOf(
             Triple(CropFrame(100f, 100f, 300f, 250f), 400f, Pair(1600, 900)),
             Triple(CropFrame(0f, 0f, 200f, 150f), 400f, Pair(1600, 900)),
@@ -82,7 +83,6 @@ class PhotoCropTest {
             assertEquals("ширина кратна 4", 0, rect.width % PHOTO_ASPECT_W)
             assertEquals("высота кратна 3", 0, rect.height % PHOTO_ASPECT_H)
             assertEquals("пропорция 4:3", rect.width * PHOTO_ASPECT_H, rect.height * PHOTO_ASPECT_W)
-            assertTrue("длинная сторона в пределе", rect.width <= PHOTO_MAX_LONG_SIDE)
             assertTrue("вырез внутри снимка по ширине", rect.x + rect.width <= source.first)
             assertTrue("вырез внутри снимка по высоте", rect.y + rect.height <= source.second)
         }
