@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import com.gymtracker.camera.CaptureEngine
 import com.gymtracker.camera.DeletedAfterCaptureEngine
@@ -650,7 +651,172 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         photoAbsent()
     }
 
-    /** Читатель, который держит поток открытым: копия идёт заметно дольше, и форму можно снять со стека в её середине. */
+    /** s19. Содержимое выреза — зона рамки: рамка растянута за угол, средний цвет выреза совпадает с фрагментом снимка под рамкой. */
+    @Test
+    fun s19_savedCropContentMatchesFrame() {
+        val pattern = File(File(context.cacheDir, "camera"), "pattern_shot.png")
+        // Снимок вертикальный (300×400, пропорция 0.75): область показа
+        // заметнее уже по ширине, чем высота по фото — показ обязан
+        // оставаться в пропорции фото, иначе доли рамки и вырез расходятся.
+        writePatternShot(pattern, width = 300, height = 400)
+        startApp(engine = FixedFileEngine(pattern))
+        openForm()
+        shoot()
+        cropShown()
+
+        // Рамку растягиваем за левый верхний угол к правому нижнему: размер
+        // рамки меняется, проверка ловит сдвиг выреза при изменении размера.
+        dragCenter(TAG_CROP_HANDLE_TOP_LEFT, 100, 100)
+        val image = bounds(TAG_CROP_IMAGE)
+        val frame = bounds(TAG_CROP_FRAME)
+        val before = photoNames()
+
+        // Бокс показа — строго в пропорции снимка 3:4: доли рамки равны
+        // долям снимка. Округление даёт остаток ≤ 2 px по модулю, dp-округление
+        // добавляет ~3 px — допуск 8 dp², сломанный бокс (весь экран) не проходит.
+        check(abs(image.width * 4f - image.height * 3f) <= 8f, "бокс показа в пропорции снимка")
+
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
+        photoPresent()
+
+        val added = photoNames() - before
+        check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
+        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        if (saved == null) fail("вырез не расшифровывается")
+
+        // Доли рамки в показе снимка = доли выреза в исходном снимке 300×400;
+        // средний цвет градиента задаётся центром выреза, сдвиг по вертикали
+        // меняет значение зелёного канала заметно сильнее допуска измерений.
+        val fx = (frame.left - image.left) / image.width
+        val fy = (frame.top - image.top) / image.height
+        val fw = frame.width / image.width
+        val fh = frame.height / image.height
+        val pixels = saved.width.toLong() * saved.height
+        var red = 0L
+        var green = 0L
+        for (x in 0 until saved.width) {
+            for (y in 0 until saved.height) {
+                val c = saved.getPixel(x, y)
+                red += Color.red(c)
+                green += Color.green(c)
+            }
+        }
+        val avgRed = red.toDouble() / pixels
+        val avgGreen = green.toDouble() / pixels
+        val expectedRed = (fx + fw / 2f) * 300 * 255 / 299
+        val expectedGreen = (fy + fh / 2f) * 400 * 255 / 399
+        check(abs(avgRed - expectedRed) <= 6, "вырез по горизонтали в зоне рамки: ожидалось $expectedRed, получено $avgRed")
+        check(abs(avgGreen - expectedGreen) <= 6, "вырез по вертикали в зоне рамки: ожидалось $expectedGreen, получено $avgGreen")
+    }
+
+    /** s20. Крупный снимок (1920×2560): вырез проверяется на снимке, расшифрованном в половинном размере — путь downsampling. */
+    @Test
+    fun s20_savedCropContentMatchesFrameLargeShot() {
+        val pattern = File(File(context.cacheDir, "camera"), "pattern_shot.png")
+        // Длинная сторона 2560: снимок расшифровывается в 960×1280, масштаб 0.5
+        // связывает доли рамки полного снимка с вырезом в половинном.
+        writePatternShot(pattern, width = 1920, height = 2560)
+        startApp(engine = FixedFileEngine(pattern))
+        openForm()
+        shoot()
+        cropShown()
+
+        dragCenter(TAG_CROP_HANDLE_TOP_LEFT, 100, 100)
+        val image = bounds(TAG_CROP_IMAGE)
+        val frame = bounds(TAG_CROP_FRAME)
+        val before = photoNames()
+
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
+        photoPresent()
+
+        val added = photoNames() - before
+        check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
+        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        if (saved == null) fail("вырез не расшифровывается")
+
+        val fx = (frame.left - image.left) / image.width
+        val fy = (frame.top - image.top) / image.height
+        val fw = frame.width / image.width
+        val fh = frame.height / image.height
+        val pixels = saved.width.toLong() * saved.height
+        var red = 0L
+        var green = 0L
+        for (x in 0 until saved.width) {
+            for (y in 0 until saved.height) {
+                val c = saved.getPixel(x, y)
+                red += Color.red(c)
+                green += Color.green(c)
+            }
+        }
+        val avgRed = red.toDouble() / pixels
+        val avgGreen = green.toDouble() / pixels
+        val expectedRed = (fx + fw / 2f) * 1920 * 255 / 1919
+        val expectedGreen = (fy + fh / 2f) * 2560 * 255 / 2559
+        check(abs(avgRed - expectedRed) <= 6, "вырез по горизонтали в зоне рамки: ожидалось $expectedRed, получено $avgRed")
+        check(abs(avgGreen - expectedGreen) <= 6, "вырез по вертикали в зоне рамки: ожидалось $expectedGreen, получено $avgGreen")
+    }
+
+    /** s21. Крупный ландшафтный снимок (2560×1920) и рамка по умолчанию: сторона рамки 1920 px,
+     * вырез обязан остаться в зоне рамки, а не срезаться ограничением целевого размера. */
+    @Test
+    fun s21_defaultFrameOnLargeLandscapeShotCropsWholeFrame() {
+        val pattern = File(File(context.cacheDir, "camera"), "pattern_shot.png")
+        // Длинная сторона 2560: снимок расшифровывается в 1280×960, масштаб 0.5.
+        writePatternShot(pattern, width = 2560, height = 1920)
+        startApp(engine = FixedFileEngine(pattern))
+        openForm()
+        shoot()
+        cropShown()
+
+        val image = bounds(TAG_CROP_IMAGE)
+        val frame = bounds(TAG_CROP_FRAME)
+        val before = photoNames()
+
+        tapTag(TAG_CROP_CONFIRM)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_CROP_FRAME).fetchSemanticsNodes().isEmpty()
+        }
+        photoPresent()
+
+        val added = photoNames() - before
+        check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
+        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        if (saved == null) fail("вырез не расшифровывается")
+
+        // Рамка 1920×1440 px полного снимка при масштабе 0.5: вырез обязан
+        // остаться зоной рамки целиком, а не срезаться целевым размером.
+        // Округление dp рамки даёт единицу 239–240, вырез 956–960 на 717–720.
+        check(abs(saved.width - 960) <= 4 && abs(saved.height - 720) <= 3,
+            "вырез = зона рамки целиком (960×720), получено ${saved.width}×${saved.height}")
+        check(saved.width * 3 == saved.height * 4, "пропорция выреза 4:3")
+
+        val fx = (frame.left - image.left) / image.width
+        val fy = (frame.top - image.top) / image.height
+        val fw = frame.width / image.width
+        val fh = frame.height / image.height
+        val pixels = saved.width.toLong() * saved.height
+        var red = 0L
+        var green = 0L
+        for (x in 0 until saved.width) {
+            for (y in 0 until saved.height) {
+                val c = saved.getPixel(x, y)
+                red += Color.red(c)
+                green += Color.green(c)
+            }
+        }
+        val avgRed = red.toDouble() / pixels
+        val avgGreen = green.toDouble() / pixels
+        val expectedRed = (fx + fw / 2f) * 2560 * 255 / 2559
+        val expectedGreen = (fy + fh / 2f) * 1920 * 255 / 1919
+        check(abs(avgRed - expectedRed) <= 6, "вырез по горизонтали в зоне рамки: ожидалось $expectedRed, получено $avgRed")
+        check(abs(avgGreen - expectedGreen) <= 6, "вырез по вертикали в зоне рамки: ожидалось $expectedGreen, получено $avgGreen")
+    }
     private class SlowReader(private val millis: Long) : GalleryReader {
         override fun read(resolver: ContentResolver, uri: Uri): ByteArray {
             val bytes = requireNotNull(resolver.openInputStream(uri)) { "Поток снимка не открылся" }
@@ -687,4 +853,18 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         compose.onAllNodesWithTag(tag).fetchSemanticsNodes().map {
             it.config[SemanticsProperties.Text].joinToString()
         }
+
+    /** Снимок для проверки содержимого выреза: градиент, каналы = координаты пикселя;
+     * средний цвет фрагмента под рамкой меняется при любом сдвиге выреза. */
+    private fun writePatternShot(file: File, width: Int = 400, height: Int = 300) {
+        File(file.parent).mkdirs()
+        val shot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                shot.setPixel(x, y, Color.rgb(x * 255 / (width - 1), y * 255 / (height - 1), 200))
+            }
+        }
+        file.outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shot.recycle()
+    }
 }

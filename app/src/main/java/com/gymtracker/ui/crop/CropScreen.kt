@@ -6,11 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -101,6 +99,8 @@ fun CropScreen(
     val density = LocalDensity.current
     var boxWidth by remember { mutableIntStateOf(0) }
     var boxHeight by remember { mutableIntStateOf(0) }
+    var areaWidth by remember { mutableIntStateOf(0) }
+    var areaHeight by remember { mutableIntStateOf(0) }
     // Рамка читается на каждый жест: она меняется во время перетаскивания.
     val frame by rememberUpdatedState(state.frame)
     val cornerTouchPx = with(density) { CORNER_TOUCH.toPx() }
@@ -128,7 +128,11 @@ fun CropScreen(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .onSizeChanged {
+                    areaWidth = it.width
+                    areaHeight = it.height
+                },
             contentAlignment = Alignment.Center,
         ) {
             if (state.phase == CropPhase.FAILED) {
@@ -138,12 +142,15 @@ fun CropScreen(
             val shotPath = state.sourcePath
             if (shotPath != null && state.rotatedWidth > 0 && state.rotatedHeight > 0) {
                 val ratio = state.rotatedWidth.toFloat() / state.rotatedHeight.toFloat()
-                // Широкий снимок — бок по ширине, вертикальный — по высоте:
-                // показ целиком вписывается в экран, доли рамки считаются по нему.
+                // Бокс задаем явно в пропорции снимка: максимальный размер
+                // пропорции снимка внутри области; снимок заполняет бокс целиком.
+                // Доли рамки = доли снимка, вырез считается по пикселям снимка
+                // на любом экране — область вокруг бокса остаётся фоном.
+                val boxW = minOf(areaWidth, (areaHeight * ratio).toInt())
+                val boxH = if (boxW > 0) (boxW / ratio).toInt() else 0
                 Box(
                     Modifier
-                        .aspectRatio(ratio)
-                        .then(if (ratio >= 1f) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
+                        .size(with(density) { boxW.toDp() }, with(density) { boxH.toDp() })
                         .align(Alignment.Center)
                         .testTag(TAG_CROP_IMAGE)
                         .onSizeChanged {
