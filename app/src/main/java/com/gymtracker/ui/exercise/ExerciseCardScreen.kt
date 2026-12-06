@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +60,7 @@ import com.gymtracker.data.WeightPoint
 import com.gymtracker.ui.components.DangerSmallButton
 import com.gymtracker.ui.components.SetChip
 import com.gymtracker.ui.components.TextConfirmDialog
+import com.gymtracker.ui.icons.pencilIcon
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatWeight
@@ -118,10 +120,16 @@ fun ExerciseCardScreen(
                     .size(40.dp)
                     .testTag(TAG_EDIT)
                     .clip(CircleShape)
+                    .border(1.dp, palette.accent, CircleShape)
                     .clickable(onClick = onEdit),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("✎", fontSize = 20.sp, color = palette.accent)
+                Icon(
+                    pencilIcon(),
+                    contentDescription = "Редактировать упражнение",
+                    tint = palette.accent,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
         Text(

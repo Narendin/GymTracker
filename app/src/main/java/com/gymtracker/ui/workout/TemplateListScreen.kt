@@ -18,8 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +41,7 @@ import com.gymtracker.ui.components.OutlinedSmallButton
 import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
 import com.gymtracker.ui.components.TextConfirmDialog
+import com.gymtracker.ui.icons.pencilIcon
 import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
 
@@ -242,7 +241,7 @@ private fun TemplateRowCard(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Outlined.Edit,
+                pencilIcon(),
                 contentDescription = "Действия шаблона",
                 tint = palette.accent,
                 modifier = Modifier.size(18.dp),
