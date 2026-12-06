@@ -109,6 +109,11 @@ description: "Running GymTracker instrumented UI autotests on a device/emulator:
     `app-debug.apk`, запуск `MainActivity`, `pidof` дважды, `logcat` без
     `FATAL EXCEPTION`, скриншот пользователю. Иначе пользователь получает
     нагруженный эмулятор с тестовым состоянием.
+11. **После последнего прогона сессии память освободить.** Остановить
+     эмулятор (`adb -s <device> emu kill`, завершить фоновую задачу),
+     остановить демоны сборки (`gradlew --stop` — Gradle и Kotlin), проверить
+     `Get-Process`, что qemu/java-процессов нет. Память не должна быть
+     занята, если не используется; следующий прогон поднимет демоны сам.
 
 ## Шаг 1. Эмулятор
 
