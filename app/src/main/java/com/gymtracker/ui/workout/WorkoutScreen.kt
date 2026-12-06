@@ -229,6 +229,11 @@ fun WorkoutScreen(
                     onClick = { vm.completeWorkout() },
                     modifier = Modifier.testTag(TAG_FINISH_WORKOUT),
                 )
+                // A3p: в сессии без шаблона пунктирная строка видна и до первого
+                // упражнения — это единственный способ добавить плановое.
+                if (session.templateId == null) {
+                    PlannedAddRow(vm, onOpenPicker)
+                }
             } else {
                 // A3/A3a. Блоки в порядке добавления; раскрытие переключает тап по
                 // строке блока, активный блок по умолчанию раскрыт. Комментарий
@@ -261,9 +266,10 @@ fun WorkoutScreen(
                         modifier = Modifier.testTag(TAG_FINISH_WORKOUT),
                     )
                 }
-                // A3p: под блоками пунктирная строка добавления планового упражнения;
-                // плановых не осталось — строка исчезает.
-                if (session.plannedCount > 0) {
+                // A3p: под блоками пунктирная строка добавления планового упражнения.
+                // В сессии без шаблона строка видна всегда — это единственный способ
+                // добавить плановое упражнение; в сессии по шаблону — пока есть плановые.
+                if (session.plannedCount > 0 || session.templateId == null) {
                     PlannedAddRow(vm, onOpenPicker)
                 }
             }

@@ -63,11 +63,13 @@
           <div class="emptyNote">Пока пусто. Добавьте первое упражнение.</div>
           <div class="btn btnPrimary" style="margin-top:14px">Добавить упражнение</div>
           <div class="btn btnSecondary" style="margin-top:10px">Завершить тренировку</div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
         </div>
         <div class="tabbar" data-active="workout"></div>
       </div>
       <div class="label">A2. Сессия начата, упражнений нет — текст «Пока пусто. Добавьте первое упражнение.»
-      и обе кнопки. Секундомер отдыха: подходов нет, отсчёт от старта сессии</div>
+      и обе кнопки. Секундомер отдыха: подходов нет, отсчёт от старта сессии. В тренировке, запущенной
+      без шаблона, под кнопками дополнительно пунктирная строка «+ Плановое упражнение» (A3p)</div>
     </div>
 
     <!-- A3. Активная сессия -->
@@ -336,10 +338,11 @@
         </div>
         <div class="tabbar" data-active="workout"></div>
       </div>
-      <div class="label">A3p. Плановые блоки тренировки, запущенной по шаблону — начатые и завершённые блоки
-      стоят над плановыми; плановые идут по порядку шаблона, полупрозрачные, в пунктирной серой рамке,
+      <div class="label">A3p. Плановые блоки тренировки по шаблону — начатые и завершённые блоки
+      стоят над плановыми; плановые идут по порядку добавления, полупрозрачные, в пунктирной серой рамке,
       подходов не имеют и не раскрываются. Под подзаголовком считаются только начатые и завершённые.
-      Строка «+ Плановое упражнение» открывает A4; когда плановых не осталось, строка исчезает</div>
+      Строка «+ Плановое упражнение» открывает A4; в сессии по шаблону она видна, пока есть плановые,
+      когда плановых не осталось, строка исчезает</div>
     </div>
 
     <!-- A3f. Плановая строка в фокусе -->
@@ -376,6 +379,41 @@
       «Начать упражнение» и «Удалить»; фокус только у одной строки, повторный тап снимает фокус.
       «Начать упражнение» делает блок активным (A3), «Удалить» убирает упражнение из сессии, шаблон не
       меняется. Фокус — состояние экрана, в базу не пишется</div>
+    </div>
+
+    <!-- A3p. Тренировка без шаблона -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">6 × 70 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">6</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">70</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3p. Тренировка, запущенная без шаблона — строка «+ Плановое упражнение»
+      видна под всеми блоками всегда, это единственный способ добавить плановое упражнение; плановые
+      блоки и фокус работают как в сессии по шаблону (A3f)</div>
     </div>
 
     <!-- A4. Выбор упражнения -->

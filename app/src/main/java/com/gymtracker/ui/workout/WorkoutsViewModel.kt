@@ -52,7 +52,8 @@ data class BlockUi(
     val isExpanded: Boolean,
     /** Комментарий упражнения; null — комментария нет, строка показывает подсказ. */
     val comment: String?,
-    /** Плановый блок из шаблона: полупрозрачная однострочная запись без подходов. */
+    /** Плановый блок: полупрозрачная однострочная запись без подходов; добавляется
+     *  шаблоном при старте или строкой «+ Плановое упражнение» в любой сессии. */
     val isPlanned: Boolean,
     /** Плановый блок в фокусе (A3f): в строке кнопки «Начать упражнение» и «Удалить». */
     val isFocused: Boolean,
@@ -441,7 +442,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         lastSetMillis: Long?,
         focus: Long,
     ): SessionUi {
-        // Начатые и завершённые блоки идут по порядку добавления, плановые — после них, по порядку шаблона.
+        // Начатые и завершённые блоки идут по порядку добавления, плановые — после них,
+        // по порядку добавления (шаблонные при старте и добавленные вручную).
         val started = blocks.filter { it.block.status != BlockStatus.PLANNED }
         val planned = blocks.filter { it.block.status == BlockStatus.PLANNED }
         val activeId = started.firstOrNull { it.block.status == BlockStatus.ACTIVE }?.block?.id
@@ -515,7 +517,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         showStartSheet.value = false
     }
 
-    /** Пункт «Без шаблона»: сессия без плановых блоков; лист закрывается сразу,
+    /** Пункт «Без шаблона»: сессия стартует без плановых блоков, плановые можно
+     *  добавить строкой «+ Плановое упражнение»; лист закрывается сразу,
      *  иначе флаг переживает завершение тренировки и лист появляется на A1. */
     fun startPlainSession() {
         showStartSheet.value = false

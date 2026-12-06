@@ -59,7 +59,8 @@ import org.junit.runners.MethodSorters
 
 /**
  * Шаблоны тренировок: список, создание, переименование, копирование, удаление,
- * запуск тренировки по шаблону с плановыми блоками и шаблон из записи журнала.
+ * запуск тренировки по шаблону с плановыми блоками, шаблон из записи журнала
+ * и плановые упражнения в тренировке, запущенной без шаблона.
  *
  * Файл самодостаточен: база очищается перед классом, шаблоны и тренировки
  * создаются внутри файла, методы идут по нарастанию имён.
@@ -324,6 +325,54 @@ class TemplatesFlowTest : FlowTestBase() {
         // Лист закрыт тапом «Без шаблона»: на A1 он не появляется снова.
         countTag(TAG_START_SHEET, 0)
         displayed("Начать тренировку")
+    }
+
+    /** m13. Тренировка без шаблона: строка планового добавления видна сразу,
+     *  плановое можно начать; завершение показывает диалог о невыполненном. */
+    @Test
+    fun m13_plannedInPlainSession() {
+        tapTab("Тренировка")
+        tapTag(TAG_START)
+        // Шаблоны есть — открывается лист старта; выбираем «Без шаблона».
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(TAG_START_SHEET).fetchSemanticsNodes().isNotEmpty()
+        }
+        tapTag(TAG_START_PLAIN)
+        compose.waitUntil(30_000) { compose.onNodeWithTag(TAG_REST_TIMER).isDisplayed() }
+
+        // Пустая сессия без шаблона: строка «+ Плановое упражнение» видна сразу.
+        tapTag(TAG_PLANNED_ADD)
+        pickExercise("Жим штанги лёжа")
+        tapTag(TAG_PLANNED_ADD)
+        pickExercise("Подтягивания")
+        countTag(TAG_PLANNED_BLOCK, 2)
+
+        // Фокус плановой строки: «Начать упражнение» делает блок активным.
+        tapTagIndex(TAG_PLANNED_BLOCK, 0)
+        unmergedVisible(TAG_PLANNED_START)
+        tapTagUnmerged(TAG_PLANNED_START)
+        unmergedVisible(TAG_ADD_SET)
+        typeInto(TAG_WEIGHT, "70")
+        typeInto(TAG_REPS, "6")
+        tapTag(TAG_ADD_SET)
+        displayed("6 × 70 кг")
+        tapTag(TAG_FINISH_EXERCISE)
+
+        // Завершение с невыполненным плановым: диалог со склонением числа.
+        tapTag(TAG_FINISH_WORKOUT)
+        tagHas(TAG_FINISH_MESSAGE, plannedFinishText(1))
+        tapTag(TAG_FINISH_CONFIRM)
+
+        // Журнал: записи предыдущих тестов плюс эта тренировка; плановое не попало.
+        tapTab("Журнал")
+        countTag(TAG_ROW, 3)
+        compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
+        displayedInLabel("1 упражнение")
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithText("Подтягивания").fetchSemanticsNodes().isEmpty()
+        }
+        tapTag(TAG_JOURNAL_BACK)
+        tapTab("Тренировка")
     }
 
     /** Жест за ручку «≡»: от центра i-й ручки вниз за центр соседней строки. */
