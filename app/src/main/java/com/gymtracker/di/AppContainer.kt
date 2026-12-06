@@ -1,6 +1,7 @@
 package com.gymtracker.di
 
 import android.content.Context
+import android.os.Environment
 import com.gymtracker.BuildConfig
 import com.gymtracker.camera.CameraPermissionGate
 import com.gymtracker.camera.CameraViewModel
@@ -12,8 +13,10 @@ import com.gymtracker.data.FilePhotoWriter
 import com.gymtracker.data.GymDatabase
 import com.gymtracker.data.GymRepository
 import com.gymtracker.data.GalleryReader
+import com.gymtracker.data.PhotoMigrator
 import com.gymtracker.data.PhotoWriter
 import com.gymtracker.data.ResolverGalleryReader
+import com.gymtracker.data.resolvePhotosDir
 import com.gymtracker.settings.SettingsStore
 import com.gymtracker.ui.changes.ChangesViewModel
 import com.gymtracker.ui.exercise.ExerciseViewModel
@@ -28,6 +31,10 @@ import com.gymtracker.update.GithubUpdateChecker
 import com.gymtracker.update.UpdateChecker
 import com.gymtracker.update.UpdateViewModel
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Простой ручной DI: один контейнер на всё приложение, без Hilt.
@@ -58,6 +65,12 @@ class AppContainer(
 
     val settings = SettingsStore(context)
 
+    /** Каталог фото: папка приложения внутри внешнего DCIM; при недоступном томе — приватный. */
+    private val photosDir: File = resolvePhotosDir(
+        context.getExternalFilesDir(Environment.DIRECTORY_DCIM),
+        File(context.filesDir, "photos"),
+    )
+
     private val db = GymDatabase.get(context)
 
     val repository = GymRepository(
@@ -65,8 +78,8 @@ class AppContainer(
         catalogDao = db.catalogDao(),
         changeDao = db.changeDao(),
         templateDao = db.templateDao(),
-        // Основной каталог фото — приватный каталог приложения, он переживает обновления.
-        photosDir = File(context.filesDir, "photos"),
+        // Каталог фото — папка приложения в DCIM; запасной путь — приватный каталог.
+        photosDir = photosDir,
         // Снимок из галереи перед кадрированием — временный каталог, файл удаляется после выреза.
         galleryCacheDir = File(context.cacheDir, "gallery"),
         photoWriter = photoWriter,
@@ -92,4 +105,26 @@ class AppContainer(
         currentVersion = BuildConfig.VERSION_NAME,
         isDebug = isDebug,
     )
+
+    init {
+        // Стартовые фоновые задачи: чистка временных снимков и перенос старых
+        // фото в каталог DCIM. Оба переживают повторный запуск: неудавшийся
+        // перенос повторяется, пока флаг не выполнен.
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val cameraCache = File(context.cacheDir, "camera")
+            cameraCache.listFiles()
+                ?.filter { it.name.startsWith("shot_") && it.name.endsWith(".jpg") }
+                ?.forEach { it.delete() }
+            PhotoMigrator(
+                oldDir = File(context.filesDir, "photos"),
+                newDir = photosDir,
+                isDone = { settings.photosMovedToDcim },
+                markDone = { settings.photosMovedToDcim = true },
+                exerciseRows = { db.catalogDao().photoRows() },
+                changeRows = { db.changeDao().photoRows() },
+                updateExercisePath = { id, path -> db.catalogDao().setImagePath(id, path) },
+                updateChangePath = { id, path -> db.changeDao().setPhotoPath(id, path) },
+            ).migrateIfNeeded()
+        }
+    }
 }

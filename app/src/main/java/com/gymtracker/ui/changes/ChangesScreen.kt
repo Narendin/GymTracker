@@ -214,7 +214,8 @@ private fun GroupPhotos(vm: ChangesViewModel, state: ChangesUiState, groupName: 
     ) { success ->
         val file = pendingCameraFile.value
         if (success && file != null && file.exists()) {
-            vm.addFromCamera(context.contentResolver, android.net.Uri.fromFile(file))
+            // Файл снимка уходит в каталог фото, временный снимок удаляется после копирования.
+            vm.addFromCamera(context.contentResolver, android.net.Uri.fromFile(file), file)
         }
     }
     val galleryLauncher = rememberLauncherForActivityResult(

@@ -85,6 +85,14 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val density = context.resources.displayMetrics.density
 
+    /** Каталог фото упражнений: подпапка каталога фото приложения (Exercises). */
+    private fun photosDir(): File = com.gymtracker.data.exercisesDir(
+        com.gymtracker.data.resolvePhotosDir(
+            context.getExternalFilesDir(android.os.Environment.DIRECTORY_DCIM),
+            File(context.filesDir, "photos"),
+        )
+    )
+
     /** Подготовленный снимок движка: файл готовится перед каждым тестом, кадрирование его удаляет. */
     private val shotFile = File(context.cacheDir, "camera").let { dir ->
         dir.mkdirs()
@@ -171,7 +179,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
     /** Вырез, сохранённый в каталог фото приложения: размеры последнего файла. */
     private fun savedPhotoSize(): Pair<Int, Int> {
-        val dir = File(context.filesDir, "photos")
+        val dir = photosDir()
         val file = dir.listFiles()?.maxByOrNull { it.lastModified() }
         if (file == null) fail("Вырез не сохранён в каталог фото приложения")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -181,7 +189,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
     /** Имена файлов каталога фото приложения. */
     private fun photoNames(): Set<String> =
-        File(context.filesDir, "photos").listFiles()?.map { it.name }?.toSet() ?: emptySet()
+        photosDir().listFiles()?.map { it.name }?.toSet() ?: emptySet()
 
     /** Размеры файла, добавленного в каталог фото после кадрирования (файлы прошлых
      * тестов имеют те же 80×60, поэтому берётся только новый файл). */
@@ -189,7 +197,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         val added = photoNames() - before
         if (added.size != 1) fail("Кадрирование добавило в каталог фото не один файл: $added")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath, opts)
+        BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath, opts)
         return opts.outWidth to opts.outHeight
     }
 
@@ -258,7 +266,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
     fun c3_backFromCropKeepsFormWithoutPhoto() {
         // Число вырез до кадрирования: в этом тесте вырез не создаётся, поэтому
         // после выхода число файлов каталога фото то же.
-        val photosBefore = File(context.filesDir, "photos").listFiles()?.size ?: 0
+        val photosBefore = photosDir().listFiles()?.size ?: 0
         startApp()
         openForm()
         shoot()
@@ -269,7 +277,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         displayed("Новое упражнение")
         photoAbsent()
         check(!shotFile.exists(), "снимок удалён из каталога съёмки")
-        assertEquals(photosBefore, File(context.filesDir, "photos").listFiles()?.size ?: 0)
+        assertEquals(photosBefore, photosDir().listFiles()?.size ?: 0)
     }
 
     /** d4. Перетаскивание тела рамки: рамка двигается внутрь снимка, размер и пропорция не меняются. */
@@ -514,7 +522,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
         val added = photoNames() - before
         check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath, opts)
+        BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath, opts)
         assertEquals(60, opts.outWidth)
         assertEquals(45, opts.outHeight)
 
@@ -684,7 +692,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
         val added = photoNames() - before
         check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
-        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        val saved = BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath)
         if (saved == null) fail("вырез не расшифровывается")
 
         // Доли рамки в показе снимка = доли выреза в исходном снимке 300×400;
@@ -737,7 +745,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
         val added = photoNames() - before
         check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
-        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        val saved = BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath)
         if (saved == null) fail("вырез не расшифровывается")
 
         val fx = (frame.left - image.left) / image.width
@@ -786,7 +794,7 @@ class CropFlowTest : FlowTestBase(createComposeRule()) {
 
         val added = photoNames() - before
         check(added.size == 1, "кадрирование добавило ровно один файл в каталог фото")
-        val saved = BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath)
+        val saved = BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath)
         if (saved == null) fail("вырез не расшифровывается")
 
         // Рамка 1920×1440 px полного снимка при масштабе 0.5: вырез обязан

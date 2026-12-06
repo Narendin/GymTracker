@@ -173,6 +173,12 @@ fun SetChip(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? 
 /** testTag миниатюры: автотест проверяет пропорцию фото в списках. */
 const val TAG_EXERCISE_THUMB = "exercise_thumb"
 
+/**
+ * Файл фото по пути: null, если файл отсутствует (удалён вне приложения) —
+ * вместо снимка показывается заглушка, путь в базе сохраняется.
+ */
+fun photoFile(path: String?): File? = path?.let { File(it) }?.takeIf { it.exists() }
+
 /** Миниатюра фото упражнения; placeholder — панель цвета фото мокапа. */
 @Composable
 fun ExerciseThumb(imagePath: String?, modifier: Modifier = Modifier) {
@@ -187,9 +193,9 @@ fun ExerciseThumb(imagePath: String?, modifier: Modifier = Modifier) {
             .background(palette.photo),
         contentAlignment = Alignment.Center,
     ) {
-        if (imagePath != null) {
+        photoFile(imagePath)?.let { file ->
             AsyncImage(
-                model = File(imagePath),
+                model = file,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

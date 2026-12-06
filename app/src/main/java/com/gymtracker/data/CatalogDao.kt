@@ -23,6 +23,12 @@ interface CatalogDao {
     @Query("UPDATE exercise SET isDeleted = 1 WHERE id = :id")
     suspend fun softDeleteExercise(id: Long)
 
+    @Query("SELECT id, imagePath FROM exercise WHERE imagePath IS NOT NULL")
+    suspend fun photoRows(): List<PhotoPathRow>
+
+    @Query("UPDATE exercise SET imagePath = :path WHERE id = :id")
+    suspend fun setImagePath(id: Long, path: String)
+
     @Query("SELECT * FROM muscle_area ORDER BY id")
     fun areas(): Flow<List<MuscleArea>>
 

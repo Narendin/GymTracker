@@ -286,14 +286,30 @@ class GymRepository(
         secondaryMuscleIds.forEach {
             catalogDao.insertLink(ExerciseMuscleLink(id, it, MuscleRole.SECONDARY))
         }
+        // Замена фото: файл старого снимка убирается после успешного изменения строки.
+        deleteIfReplaced(current.imagePath, imagePath)
     }
 
     suspend fun setExercisePhoto(id: Long, imagePath: String?) {
         val current = catalogDao.exerciseByIdOnce(id) ?: return
         catalogDao.updateExercise(current.copy(imagePath = imagePath))
+        // «Удалить фото»: файл убирается после успешного изменения строки.
+        deleteIfReplaced(current.imagePath, imagePath)
     }
 
-    suspend fun softDeleteExercise(id: Long) = catalogDao.softDeleteExercise(id)
+    /** Удаление упражнения: файл фото убирается после успешного изменения строки. */
+    suspend fun softDeleteExercise(id: Long) {
+        val current = catalogDao.exerciseByIdOnce(id)
+        catalogDao.softDeleteExercise(id)
+        current?.imagePath?.let { File(it).delete() }
+    }
+
+    /** Старый файл фото удаляется, если путь сменился (замена фото или удаление). */
+    private fun deleteIfReplaced(oldPath: String?, newPath: String?) {
+        if (oldPath != null && oldPath != newPath) {
+            File(oldPath).delete()
+        }
+    }
 
     fun allMuscles(): Flow<List<Muscle>> = catalogDao.allMuscles()
     fun musclesForExercise(exerciseId: Long): Flow<List<MuscleWithRole>> =
@@ -331,15 +347,32 @@ class GymRepository(
         )
     }
 
-    suspend fun deleteChangePhoto(id: Long) = changeDao.deletePhoto(id)
+    /** Удаление фото изменений: файл убирается после успешного удаления строки. */
+    suspend fun deleteChangePhoto(id: Long) {
+        val photo = changeDao.photoById(id) ?: return
+        changeDao.deletePhoto(id)
+        File(photo.imagePath).delete()
+    }
+
+    /**
+     * Открытие группы (E2): строки фото, у которых файл отсутствует (файл
+     * удалён вне приложения), удаляются — потоки `photosForGroup` и
+     * `changeGroups` дают обновлённые числа.
+     */
+    suspend fun reconcileGroupPhotos(groupId: Long) {
+        changeDao.photosForGroupOnce(groupId)
+            .filter { !File(it.imagePath).exists() }
+            .forEach { changeDao.deletePhoto(it.id) }
+    }
 
     /**
      * Копирование снимка из галереи в каталог приложения (раздел «Изменения»):
      * побайтовая копия, формат и размер оригинала. Возвращает путь файла.
      */
     suspend fun importPhoto(resolver: android.content.ContentResolver, uri: android.net.Uri): String {
-        photosDir.mkdirs()
-        val target = File(photosDir, "photo_${System.currentTimeMillis()}.jpg")
+        val dir = changesDir(photosDir)
+        dir.mkdirs()
+        val target = File(dir, "photo_${System.currentTimeMillis()}.jpg")
         resolver.openInputStream(uri).use { input ->
             requireNotNull(input) { "Не открыт поток для $uri" }
             target.outputStream().use { output -> input.copyTo(output) }
@@ -412,8 +445,9 @@ class GymRepository(
         val x = (rect.x * scale).toInt().coerceIn(0, rotated.width - width)
         val y = (rect.y * scale).toInt().coerceIn(0, rotated.height - height)
         val crop = Bitmap.createBitmap(rotated, x, y, width, height)
-        photosDir.mkdirs()
-        val target = File(photosDir, "photo_${System.currentTimeMillis()}.webp")
+        val dir = exercisesDir(photosDir)
+        dir.mkdirs()
+        val target = File(dir, "photo_${System.currentTimeMillis()}.webp")
         val saved = photoWriter.write(target, crop)
         if (rotated !== crop) {
             rotated.recycle()

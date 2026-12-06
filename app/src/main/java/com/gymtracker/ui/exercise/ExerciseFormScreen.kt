@@ -44,6 +44,7 @@ import coil.compose.AsyncImage
 import com.gymtracker.ui.components.OutlinedButton
 import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
+import com.gymtracker.ui.components.photoFile
 import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.PHOTO_ASPECT_H
@@ -106,7 +107,7 @@ fun ExerciseFormScreen(
                     .clickable { showSheet = true },
                 contentAlignment = Alignment.Center,
             ) {
-                if (state.photoPath != null) {
+                if (photoFile(state.photoPath) != null) {
                     AsyncImage(
                         model = File(state.photoPath),
                         contentDescription = "Фото упражнения",

@@ -24,7 +24,18 @@ class SettingsStore(context: Context) {
         _themeMode.value = mode
     }
 
+    /**
+     * Файлы фото перенесены в папку DCIM; повторный перенос не выполняется.
+     * Флаг не ставится, пока был файл, перенести который не удалось.
+     */
+    var photosMovedToDcim: Boolean
+        get() = prefs.getBoolean(KEY_PHOTOS_MOVED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_PHOTOS_MOVED, value).apply()
+        }
+
     companion object {
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_PHOTOS_MOVED = "photos_moved_to_dcim"
     }
 }
