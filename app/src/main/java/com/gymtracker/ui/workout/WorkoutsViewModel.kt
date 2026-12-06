@@ -12,12 +12,14 @@ import com.gymtracker.data.WorkoutSession
 import com.gymtracker.ui.components.CommentUi
 import com.gymtracker.ui.components.COMMENT_LIMIT
 import com.gymtracker.ui.components.commentLength
+import com.gymtracker.util.additionalWeight
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
 import com.gymtracker.util.formatWeight
 import com.gymtracker.util.plannedFinishText
 import com.gymtracker.util.russianAlphaKey
+import com.gymtracker.util.sumWeight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +46,8 @@ data class BlockUi(
     /** «↻» видна только на последнем завершённом блоке при отсутствии активного упражнения (A3a). */
     val showResume: Boolean,
     val isBodyweight: Boolean,
+    /** Вес тренажёра упражнения в кг; 0 — веса тренажёра нет. */
+    val machineWeightKg: Double,
     /** Блок раскрыт: подходы, поля и кнопки видны; свёрнутый — одна строка. Активный раскрыт по умолчанию, завершённый свёрнут. */
     val isExpanded: Boolean,
     /** Комментарий упражнения; null — комментария нет, строка показывает подсказ. */
@@ -95,6 +99,8 @@ data class InfoUi(
     val blockId: Long,
     val exerciseName: String,
     val isBodyweight: Boolean,
+    /** Вес тренажёра упражнения в кг для подписей чипов истории. */
+    val machineWeightKg: Double,
     val sessions: List<InfoSessionUi>,
 )
 
@@ -123,6 +129,8 @@ data class WorkoutUiState(
     val editWeight: String = "",
     val editReps: String = "",
     val editIsBodyweight: Boolean = false,
+    /** Вес тренажёра правимого подхода: подпись поля «Вес 45 кг +» и сумма при сохранении. */
+    val editMachineWeight: Double = 0.0,
     /** Диалог комментария (тренировка или блок упражнения). */
     val commentDialog: CommentUi? = null,
     /** Лист истории упражнения, открытый иконкой «i» в раскрытом активном блоке. */
@@ -144,6 +152,8 @@ private data class Sext(
     val exerciseId: Long,
     val exerciseName: String,
     val isBodyweight: Boolean,
+    /** Вес тренажёра активного упражнения в кг. */
+    val machineWeight: Double,
     val reps: String,
     val weight: String,
     val prefilled: Boolean,
@@ -159,6 +169,8 @@ private data class EditState(
     val weight: String,
     val reps: String,
     val isBodyweight: Boolean,
+    /** Вес тренажёра подхода: подпись поля и сумма при сохранении. */
+    val machineKg: Double,
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -179,6 +191,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     private val editWeight = MutableStateFlow("")
     private val editReps = MutableStateFlow("")
     private val editIsBodyweight = MutableStateFlow(false)
+    // Вес тренажёра правимого подхода: поле показывает добавочный вес, сохраняется сумма.
+    private val editMachineKg = MutableStateFlow(0.0)
     // Состояние диалога комментария: поле живёт в состоянии экрана, как поля диалога
     // правки подхода, — набранный текст должен появляться в поле.
     private val commentDialog = MutableStateFlow<CommentUi?>(null)
@@ -220,7 +234,11 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                             // Новый активный блок раскрыт по умолчанию.
                             toggledBlocks.value = toggledBlocks.value - newBlockId
                             val exercise = repo.exerciseByIdOnce(picked)
-                            prefillFor(picked, exercise?.isBodyweight ?: false)
+                            prefillFor(
+                                picked,
+                                exercise?.isBodyweight ?: false,
+                                exercise?.machineWeightKg ?: 0.0,
+                            )
                         }
                     }
                     PickerTarget.PLANNED -> {
@@ -237,7 +255,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         }
     }
 
-    private suspend fun prefillFor(exerciseId: Long, isBodyweight: Boolean) {
+    private suspend fun prefillFor(exerciseId: Long, isBodyweight: Boolean, machineKg: Double = 0.0) {
         if (isBodyweight) {
             val lastR = repo.lastRepsForExercise(exerciseId)
             weightInput.value = ""
@@ -246,7 +264,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         } else {
             val lastW = repo.lastWeightForExercise(exerciseId)
             val lastR = repo.lastRepsForExercise(exerciseId)
-            weightInput.value = lastW?.let { formatWeight(it) } ?: ""
+            // Поле — добавочный вес: из хранимой суммы вычитается вес тренажёра.
+            weightInput.value = lastW?.let { formatWeight(additionalWeight(it, machineKg)) } ?: ""
             repsInput.value = lastR?.toString() ?: "10"
             weightPrefilled.value = true
         }
@@ -305,6 +324,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                             exerciseId = active?.block?.exerciseId ?: 0L,
                             exerciseName = active?.exercise?.name ?: "",
                             isBodyweight = active?.exercise?.isBodyweight ?: false,
+                            machineWeight = active?.exercise?.machineWeightKg ?: 0.0,
                             reps = reps,
                             weight = weight,
                             prefilled = prefilled,
@@ -318,9 +338,12 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 combine(
                     queries,
                     noSetsBlockId,
-                    combine(editBlockId, editSetId, editWeight, editReps, editIsBodyweight) { b, s, w, r, bw ->
-                        EditState(b, s, w, r, bw)
-                    },
+                    combine(
+                        combine(editBlockId, editSetId, editWeight, editReps, editIsBodyweight) { b, s, w, r, bw ->
+                            EditState(b, s, w, r, bw, 0.0)
+                        },
+                        editMachineKg,
+                    ) { state, m -> state.copy(machineKg = m) },
                     combine(commentDialog, infoBlockId) { comment, infoId -> comment to infoId },
                     infoRows(queries),
                 ) { q, noSets, edit, commentAndInfo, rows ->
@@ -351,6 +374,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         editWeight = edit.weight,
                         editReps = edit.reps,
                         editIsBodyweight = edit.isBodyweight,
+                        editMachineWeight = edit.machineKg,
                         commentDialog = comment,
                         infoSheet = buildInfoUi(q, infoId, rows),
                     )
@@ -388,6 +412,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             blockId = q.blockId,
             exerciseName = q.exerciseName,
             isBodyweight = q.isBodyweight,
+            machineWeightKg = q.machineWeight,
             sessions = sessions,
         )
     }
@@ -436,6 +461,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 showResume = activeId == null &&
                     b.block.status == BlockStatus.DONE && b.block.id == lastDoneId,
                 isBodyweight = b.exercise.isBodyweight,
+                machineWeightKg = b.exercise.machineWeightKg,
                 // Активный раскрыт по умолчанию (и после восстановления сессии),
                 // завершённый — свёрнут; переключение пользователя инвертирует дефолт.
                 // Плановый блок не раскрывается: подходов у него нет.
@@ -533,7 +559,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             val session = uiState.value.session ?: return@launch
             val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return@launch
             repo.resumeBlock(blockId)
-            prefillFor(block.exerciseId, block.isBodyweight)
+            prefillFor(block.exerciseId, block.isBodyweight, block.machineWeightKg)
             // Начатый блок активен и раскрыт: поля и кнопки нужны сразу.
             toggledBlocks.value = toggledBlocks.value - blockId
         }
@@ -564,16 +590,28 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     }
 
     fun addSet() {
-        val active = uiState.value.session?.activeBlockId ?: return
+        val session = uiState.value.session ?: return
+        val active = session.activeBlockId ?: return
+        val block = session.blocks.firstOrNull { it.blockId == active } ?: return
         val reps = repsInput.value.toIntOrNull() ?: 10
-        val weight = weightInput.value.replace(',', '.').toDoubleOrNull() ?: 0.0
         if (reps <= 0) return
+        val additional = weightInput.value.replace(',', '.').toDoubleOrNull() ?: 0.0
+        // В подход пишется сумма: вес тренажёра плюс добавочный вес; у упражнения
+        // без дополнительного веса вес подхода равен весу тренажёра.
+        val stored = if (block.isBodyweight) {
+            block.machineWeightKg
+        } else {
+            sumWeight(additional, block.machineWeightKg)
+        }
         // Момент добавления подхода — новая точка отсчёта секундомера отдыха.
         lastSetMillis.value = System.currentTimeMillis()
         viewModelScope.launch {
-            repo.addSet(active, reps, weight)
-            // Следующий подход подставляет значение этого подхода; раскрытие блока не меняем.
-            weightInput.value = formatWeight(weight)
+            repo.addSet(active, reps, stored)
+            // Следующий подход подставляет добавочный вес этого подхода;
+            // раскрытие блока не меняем.
+            if (!block.isBodyweight) {
+                weightInput.value = formatWeight(additional)
+            }
             weightPrefilled.value = true
             repsInput.value = reps.toString()
         }
@@ -618,7 +656,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             val session = uiState.value.session ?: return@launch
             val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return@launch
             repo.resumeBlock(blockId)
-            prefillFor(block.exerciseId, block.isBodyweight)
+            prefillFor(block.exerciseId, block.isBodyweight, block.machineWeightKg)
             // Возобновлённый блок активен и раскрыт: поля и кнопки нужны сразу.
             toggledBlocks.value = toggledBlocks.value - blockId
         }
@@ -662,13 +700,22 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
 
     // ——— Правка и удаление подхода ———
 
-    /** Открыть диалог правки: подставить текущие значения подхода. */
-    fun openEditSet(blockId: Long, setId: Long, weightKg: Double, reps: Int, isBodyweight: Boolean) {
+    /** Открыть диалог правки: подставить текущие значения подхода.
+     *  Показывает добавочный вес — хранимая сумма минус вес тренажёра. */
+    fun openEditSet(
+        blockId: Long,
+        setId: Long,
+        weightKg: Double,
+        reps: Int,
+        isBodyweight: Boolean,
+        machineKg: Double,
+    ) {
         editBlockId.value = blockId
         editSetId.value = setId
-        editWeight.value = if (isBodyweight) "" else formatWeight(weightKg)
+        editWeight.value = if (isBodyweight) "" else formatWeight(additionalWeight(weightKg, machineKg))
         editReps.value = reps.toString()
         editIsBodyweight.value = isBodyweight
+        editMachineKg.value = machineKg
     }
 
     fun setEditWeight(text: String) {
@@ -679,12 +726,13 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         editReps.value = text
     }
 
-    /** «Сохранить»: обновить подход; пустые значения не сохраняются. */
+    /** «Сохранить»: обновить подход; пустые значения не сохраняются.
+     *  В базу пишется сумма: добавочный вес плюс вес тренажёра. */
     fun saveEditSet() {
         val setId = editSetId.value ?: return
         val reps = editReps.value.toIntOrNull() ?: return
-        val weight = if (editIsBodyweight.value) 0.0
-            else editWeight.value.replace(',', '.').toDoubleOrNull() ?: return
+        val weight = if (editIsBodyweight.value) editMachineKg.value
+        else sumWeight(editWeight.value.replace(',', '.').toDoubleOrNull() ?: return, editMachineKg.value)
         if (reps <= 0) return
         viewModelScope.launch {
             repo.editSet(setId, weight, reps)
@@ -718,6 +766,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         editWeight.value = ""
         editReps.value = ""
         editIsBodyweight.value = false
+        editMachineKg.value = 0.0
     }
 
     // ——— Комментарии тренировки и упражнения ———

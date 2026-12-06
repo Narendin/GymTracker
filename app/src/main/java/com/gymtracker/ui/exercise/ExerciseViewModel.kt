@@ -9,6 +9,7 @@ import com.gymtracker.data.Muscle
 import com.gymtracker.data.WeightPoint
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatSet
+import com.gymtracker.util.formatWeight
 import com.gymtracker.util.russianAlphaKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +35,8 @@ data class ExerciseCardUiState(
     val points: List<WeightPoint> = emptyList(),
     val history: List<HistoryRowUi> = emptyList(),
     val isBodyweight: Boolean = false,
+    /** Вес тренажёра упражнения в кг; 0 — веса тренажёра нет. */
+    val machineWeightKg: Double = 0.0,
     val showDeleteConfirm: Boolean = false,
     val showPhotoViewer: Boolean = false,
 )
@@ -47,6 +50,8 @@ data class ExerciseFormUiState(
     val secondaryIds: List<Long> = emptyList(),
     val allMuscles: List<Muscle> = emptyList(),
     val isBodyweight: Boolean = false,
+    /** Вес тренажёра (кг) текстом; пустая строка — 0. */
+    val machineWeightText: String = "",
 )
 
 /** C3 — карточка упражнения; C2/C3c — форма создания/редактирования; лист фото (C3a) — в форме. */
@@ -68,10 +73,12 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                     repo.exerciseHistorySets(state.exerciseId),
                 ) { exercise, muscles, points, sets ->
                     val bw = exercise?.isBodyweight ?: false
+                    val machine = exercise?.machineWeightKg ?: 0.0
                     state.copy(
                         name = exercise?.name ?: state.name,
                         imagePath = exercise?.imagePath,
                         isBodyweight = bw,
+                        machineWeightKg = machine,
                         muscles = muscles.map { ExerciseMuscleUi(it.muscleId, it.name, it.role.name) },
                         points = points,
                         history = sets
@@ -84,7 +91,7 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                                     dateLabel = formatDateFull(rows.first().startMillis),
                                     chips = rows
                                         .sortedBy { it.orderInExercise }
-                                        .map { formatSet(it.weightKg, it.reps, bw) },
+                                        .map { formatSet(it.weightKg, it.reps, bw, machine) },
                                 )
                             },
                     )
@@ -188,6 +195,11 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                 secondaryIds = links.filter { it.role.name == "SECONDARY" }.map { it.muscleId },
                 allMuscles = muscles,
                 isBodyweight = exercise?.isBodyweight ?: false,
+                // Вес тренажёра 0 остаётся пустым полем: поле задаёт добавку к весу подхода.
+                machineWeightText = exercise?.machineWeightKg
+                    ?.takeIf { it > 0.0 }
+                    ?.let { formatWeight(it) }
+                    ?: "",
             )
         }
     }
@@ -220,16 +232,22 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
         form.value = form.value.copy(isBodyweight = value)
     }
 
+    fun setFormMachineWeight(value: String) {
+        form.value = form.value.copy(machineWeightText = value)
+    }
+
     fun saveForm() {
         val state = form.value
         val name = state.name.trim()
         if (name.isEmpty()) return
+        // Пустое или нечисловое значение — вес тренажёра 0.
+        val machine = state.machineWeightText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
         viewModelScope.launch {
             val id = state.editingId
             if (id == null) {
-                repo.createExercise(name, state.primaryIds, state.secondaryIds, state.photoPath, state.isBodyweight)
+                repo.createExercise(name, state.primaryIds, state.secondaryIds, state.photoPath, state.isBodyweight, machine)
             } else {
-                repo.updateExercise(id, name, state.primaryIds, state.secondaryIds, state.photoPath, state.isBodyweight)
+                repo.updateExercise(id, name, state.primaryIds, state.secondaryIds, state.photoPath, state.isBodyweight, machine)
             }
             form.value = form.value.copy(open = false)
         }
