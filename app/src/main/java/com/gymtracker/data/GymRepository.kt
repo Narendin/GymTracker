@@ -240,9 +240,16 @@ class GymRepository(
         secondaryMuscleIds: List<Long>,
         imagePath: String?,
         isBodyweight: Boolean = false,
+        machineWeightKg: Double = 0.0,
     ): Long {
         val id = catalogDao.insertExercise(
-            Exercise(name = name, type = ExerciseType.CUSTOM, imagePath = imagePath, isBodyweight = isBodyweight)
+            Exercise(
+                name = name,
+                type = ExerciseType.CUSTOM,
+                imagePath = imagePath,
+                isBodyweight = isBodyweight,
+                machineWeightKg = machineWeightKg,
+            )
         )
         primaryMuscleIds.forEach {
             catalogDao.insertLink(ExerciseMuscleLink(id, it, MuscleRole.PRIMARY))
@@ -261,9 +268,17 @@ class GymRepository(
         secondaryMuscleIds: List<Long>,
         imagePath: String?,
         isBodyweight: Boolean,
+        machineWeightKg: Double,
     ) {
         val current = catalogDao.exerciseByIdOnce(id) ?: return
-        catalogDao.updateExercise(current.copy(name = name, imagePath = imagePath, isBodyweight = isBodyweight))
+        catalogDao.updateExercise(
+            current.copy(
+                name = name,
+                imagePath = imagePath,
+                isBodyweight = isBodyweight,
+                machineWeightKg = machineWeightKg,
+            )
+        )
         catalogDao.deleteLinks(id)
         primaryMuscleIds.forEach {
             catalogDao.insertLink(ExerciseMuscleLink(id, it, MuscleRole.PRIMARY))

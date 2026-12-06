@@ -140,7 +140,7 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
                                             chips = it.sets
                                                 .sortedBy { s -> s.orderInExercise }
                                                 .map { s ->
-                                                    formatSet(s.weightKg, s.reps, it.exercise.isBodyweight)
+                                                    formatSet(s.weightKg, s.reps, it.exercise.isBodyweight, it.exercise.machineWeightKg)
                                                 },
                                             comment = it.block.comment,
                                         )

@@ -58,6 +58,8 @@ const val TAG_ADD_PRIMARY = "add_primary"
 const val TAG_ADD_SECONDARY = "add_secondary"
 const val TAG_SAVE = "form_save"
 const val TAG_BODYWEIGHT_TOGGLE = "form_bodyweight"
+/** Поле веса тренажёра: пустое — 0 кг. */
+const val TAG_FORM_MACHINE_WEIGHT = "form_machine_weight"
 const val TAG_FORM_BACK = "form_back"
 /** Фото в форме — тап открывает лист источника (C3a). */
 const val TAG_FORM_PHOTO = "form_photo"
@@ -190,6 +192,43 @@ fun ExerciseFormScreen(
                         color = if (state.isBodyweight) palette.onAccent else palette.muted,
                     )
                 }
+            }
+
+            // Вес тренажёра: прибавляется к весу каждого подхода; поле после тоггла
+            // «Без дополнительного веса», пустое значение — 0 кг.
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    "Вес тренажёра",
+                    fontSize = 12.sp,
+                    color = palette.muted,
+                    modifier = Modifier.padding(bottom = 3.dp),
+                )
+                androidx.compose.foundation.text.BasicTextField(
+                    value = state.machineWeightText,
+                    onValueChange = { vm.setFormMachineWeight(it) },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                    textStyle = TextStyle(fontSize = 16.sp, color = palette.text),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(palette.accent),
+                    modifier = Modifier
+                        .testTag(TAG_FORM_MACHINE_WEIGHT)
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.field)
+                        .border(1.dp, palette.line, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 12.dp),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (state.machineWeightText.isEmpty()) {
+                                Text("0", fontSize = 16.sp, color = palette.muted)
+                            }
+                            inner()
+                        }
+                    },
+                )
             }
 
             MuscleSection(

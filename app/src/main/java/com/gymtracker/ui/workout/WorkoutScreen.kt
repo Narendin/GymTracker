@@ -66,6 +66,7 @@ import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateWithTime
 import com.gymtracker.util.formatDuration
 import com.gymtracker.util.formatSet
+import com.gymtracker.util.weightLabel
 import com.gymtracker.util.workoutsLabel
 
 /**
@@ -605,10 +606,15 @@ private fun ExerciseBlockCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     block.sets.forEach { set ->
-                        val chipLabel = formatSet(set.weightKg, set.reps, block.isBodyweight)
+                        val chipLabel = formatSet(set.weightKg, set.reps, block.isBodyweight, block.machineWeightKg)
                         SetChip(
                             chipLabel,
-                            onClick = { vm.openEditSet(block.blockId, set.id, set.weightKg, set.reps, block.isBodyweight) },
+                            onClick = {
+                                vm.openEditSet(
+                                    block.blockId, set.id, set.weightKg, set.reps,
+                                    block.isBodyweight, block.machineWeightKg,
+                                )
+                            },
                             modifier = Modifier.testTag(TAG_SET_CHIP),
                         )
                     }
@@ -668,7 +674,8 @@ private fun ExerciseBlockCard(
                             modifier = Modifier.weight(1f),
                         )
                         NumericField(
-                            label = "Вес",
+                            // С весом тренажёра поле — добавочный вес: «Вес 45 кг +».
+                            label = weightLabel(block.machineWeightKg),
                             value = session.weightInput,
                             onValueChange = { vm.setWeightInput(it) },
                             accentBorder = session.weightPrefilled,
@@ -737,7 +744,7 @@ private fun EditSetDialog(vm: WorkoutsViewModel, state: WorkoutUiState) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     NumericField(
-                        label = "Вес",
+                        label = weightLabel(state.editMachineWeight),
                         value = state.editWeight,
                         onValueChange = { vm.setEditWeight(it) },
                         accentBorder = false,
@@ -835,7 +842,7 @@ private fun ExerciseInfoSheet(
                     ) {
                         row.sets.forEach { set ->
                             SetChip(
-                                formatSet(set.weightKg, set.reps, info.isBodyweight),
+                                formatSet(set.weightKg, set.reps, info.isBodyweight, info.machineWeightKg),
                                 modifier = Modifier.testTag(TAG_INFO_CHIP),
                             )
                         }

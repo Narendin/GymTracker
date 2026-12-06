@@ -44,6 +44,8 @@ data class Exercise(
     val isHidden: Boolean = false,
     /** Упражнение выполняется без внешнего веса: чипы по повторам, тоннаж 0. */
     val isBodyweight: Boolean = false,
+    /** Вес тренажёра в кг: прибавляется к весу каждого подхода; 0 — веса тренажёра нет. */
+    val machineWeightKg: Double = 0.0,
 )
 
 @Entity(

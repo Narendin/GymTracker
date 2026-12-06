@@ -81,6 +81,9 @@ const val TAG_CARD_BACK = "card_back"
 const val TAG_CARD_PHOTO = "card_photo"
 /** Полноэкранный просмотр фото (без правки). */
 const val TAG_PHOTO_VIEWER = "card_photo_viewer"
+/** Подписи настроек упражнения на карточке: вес тренажёра и «без дополнительного веса». */
+const val TAG_CARD_MACHINE_WEIGHT = "card_machine_weight"
+const val TAG_CARD_BODYWEIGHT = "card_bodyweight"
 /** Строки листа источника фото (C3a) — лист открыт только в форме. */
 const val TAG_SHEET_CAMERA = "sheet_camera"
 const val TAG_SHEET_GALLERY = "sheet_gallery"
@@ -166,14 +169,29 @@ fun ExerciseCardScreen(
             // Под фото только подпись «Фото».
             Text("Фото", fontSize = 13.sp, color = palette.muted)
 
-            // Read-only indicator: bodyweight toggle state.
-            if (state.isBodyweight) {
-                Text(
-                    "Без дополнительного веса",
-                    fontSize = 13.sp,
-                    color = palette.accent,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+            // Настройки упражнения: вес тренажёра и признак «без дополнительного
+            // веса» видны на карточке, чтобы схема подхода не требовала формы.
+            if (state.isBodyweight || state.machineWeightKg > 0.0) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (state.machineWeightKg > 0.0) {
+                        Text(
+                            "Вес тренажёра: ${formatWeight(state.machineWeightKg)} кг",
+                            fontSize = 13.sp,
+                            color = palette.muted,
+                            modifier = Modifier.testTag(TAG_CARD_MACHINE_WEIGHT),
+                        )
+                    }
+                    if (state.isBodyweight) {
+                        Text(
+                            "Без дополнительного веса",
+                            fontSize = 13.sp,
+                            color = palette.accent,
+                            modifier = Modifier
+                                .testTag(TAG_CARD_BODYWEIGHT)
+                                .padding(top = if (state.machineWeightKg > 0.0) 2.dp else 0.dp),
+                        )
+                    }
+                }
             }
 
             // Цветовая разметка мышц: основные акцентом, вторичные контуром, подписей нет.

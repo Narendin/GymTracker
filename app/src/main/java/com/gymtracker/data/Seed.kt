@@ -109,11 +109,12 @@ object Seed {
             add("INSERT INTO muscle (id, name, areaId) VALUES ($id, '${esc(name)}', $areaId)")
         }
         exercises.forEach { e ->
-            // Поля isHidden (версия 2) и isBodyweight (версия 3) обязательно имеют значение:
-            // схема Room создаёт колонку без DEFAULT, поэтому посев задаёт их явно.
+            // Поля isHidden (версия 2), isBodyweight (версия 3) и machineWeightKg (версия 6)
+            // обязательно имеют значение: схема Room создаёт колонку без DEFAULT,
+            // поэтому посев задаёт их явно.
             add(
-                "INSERT INTO exercise (id, name, type, imagePath, isDeleted, isHidden, isBodyweight) " +
-                    "VALUES (${e.id}, '${esc(e.name)}', 'CATALOG', NULL, 0, 0, ${if (e.bodyweight) 1 else 0})"
+                "INSERT INTO exercise (id, name, type, imagePath, isDeleted, isHidden, isBodyweight, machineWeightKg) " +
+                    "VALUES (${e.id}, '${esc(e.name)}', 'CATALOG', NULL, 0, 0, ${if (e.bodyweight) 1 else 0}, 0)"
             )
             add(
                 "INSERT INTO exercise_muscle (exerciseId, muscleId, role) " +

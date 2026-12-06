@@ -68,6 +68,41 @@ class PluralizeTest {
     }
 
     @Test
+    fun `weight field label`() {
+        assertEquals("Вес", weightLabel(0.0))
+        assertEquals("Вес 45 кг +", weightLabel(45.0))
+        assertEquals("Вес 22,5 кг +", weightLabel(22.5))
+    }
+
+    @Test
+    fun `set weight sum`() {
+        assertEquals(55.0, sumWeight(10.0, 45.0), 0.0)
+        assertEquals(22.5, sumWeight(0.0, 22.5), 0.0)
+        // Округление до 0,1 кг: 40 + 12,34 = 52,34 → 52,3.
+        assertEquals(52.3, sumWeight(40.0, 12.34), 0.0)
+        assertEquals(10.0, sumWeight(10.0, 0.0), 0.0)
+    }
+
+    @Test
+    fun `additional weight from stored sum`() {
+        assertEquals(10.0, additionalWeight(55.0, 45.0), 0.0)
+        // Без веса тренажёра хранимая сумма и есть добавочный вес.
+        assertEquals(10.0, additionalWeight(10.0, 0.0), 0.0)
+        assertEquals(22.5, additionalWeight(67.5, 45.0), 0.0)
+    }
+
+    @Test
+    fun `set format with machine weight`() {
+        // Обычное упражнение: прежний формат.
+        assertEquals("10 × 55 кг", formatSet(55.0, 10, false, 45.0))
+        // Без дополнительного веса, но с тренажёром: вес подхода — вес тренажёра.
+        assertEquals("10 × 45 кг", formatSet(45.0, 10, true, 45.0))
+        // Без тренажёра: прежний формат собственного веса.
+        assertEquals("10 повт.", formatSet(0.0, 10, true))
+        assertEquals("10 повт.", formatSet(0.0, 10, true, 0.0))
+    }
+
+    @Test
     fun `russian dates`() {
         val utc = ZoneId.of("UTC")
         val millis = Instant.parse("2026-11-19T12:00:00Z").toEpochMilli()
