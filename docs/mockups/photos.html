@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мокапы — Изменения (E1–E5)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Раздел «Изменения» — E1–E5</h1>
+  <div class="note">
+    Четыре группы заданы приложением («Вид спереди», «Вид сзади», «Вид слева», «Вид справа»), пользователь
+    добавляет свои. Сетка фото по дате добавления (последнее сверху), дата в левом верхнем углу плитки;
+    долгий тап выделяет фото. При выделении кнопки одного размера и равной ширины: при одном выбранном —
+    «Удалить» и «Отменить»; при двух и более — «Сравнить», «Удалить», «Отменить»; «Добавить» скрыта,
+    пока есть выделение. Файл копируется в каталог приложения как есть (кадрирования в разделе нет).
+  </div>
+  <div class="row">
+
+    <!-- E1. Список групп -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Изменения</div>
+        <div class="content">
+          <div class="groupRow">
+            <div class="groupName">Вид спереди</div>
+            <div class="groupMeta"><span>12 фото</span><span class="groupMetaRight">20 ноября 2026</span></div>
+          </div>
+          <div class="groupRow">
+            <div class="groupName">Вид сзади</div>
+            <div class="groupMeta"><span>9 фото</span><span class="groupMetaRight">18 ноября 2026</span></div>
+          </div>
+          <div class="groupRow">
+            <div class="groupName">Вид слева</div>
+            <div class="groupMeta"><span>5 фото</span><span class="groupMetaRight">2 ноября 2026</span></div>
+          </div>
+          <div class="groupRow">
+            <div class="groupName">Вид справа</div>
+            <div class="groupMeta"><span>4 фото</span><span class="groupMetaRight">28 октября 2026</span></div>
+          </div>
+          <div class="groupRow">
+            <div class="groupName">До сушки</div>
+            <div class="groupMeta"><span>3 фото</span><span class="groupMetaRight">15 сентября 2026</span></div>
+          </div>
+          <div class="btn btnPrimary" style="margin-top:12px">Новая группа</div>
+        </div>
+        <div class="tabbar" data-active="photos"></div>
+      </div>
+      <div class="label">E1. Список групп — строки: название, число фото, дата последнего (справа).
+      «Новая группа» открывает форму (E5); поле названия — клавиатура в режиме предложения</div>
+    </div>
+
+    <!-- E2. Группа -->
+    <div>
+      <div class="screen">
+        <div class="back">← Изменения</div>
+        <div class="topbar" style="padding-top:4px">Вид спереди</div>
+        <div class="content">
+          <div class="tileGrid">
+            <div class="tile"><span class="tileDate">20.11.2026</span></div>
+            <div class="tile"><span class="tileDate">15.10.2026</span></div>
+            <div class="tile"><span class="tileDate">18.09.2026</span></div>
+            <div class="tile"><span class="tileDate">12.08.2026</span></div>
+            <div class="tile"><span class="tileDate">05.07.2026</span></div>
+            <div class="tile"><span class="tileDate">28.05.2026</span></div>
+            <div class="tile"><span class="tileDate">22.04.2026</span></div>
+            <div class="tile"><span class="tileDate">12.03.2026</span></div>
+            <div class="tile"><span class="tileDate">15.02.2026</span></div>
+            <div class="tile"><span class="tileDate">20.01.2026</span></div>
+            <div class="tile"><span class="tileDate">10.01.2026</span></div>
+            <div class="tile"><span class="tileDate">12.12.2025</span></div>
+          </div>
+          <div class="btn btnSecondary" style="margin-top:12px">Добавить</div>
+        </div>
+      </div>
+      <div class="label">E2. Группа — сетка фото по дате добавления (последнее сверху), дата в левом верхнем
+      углу плитки; долгий тап выделяет фото. «Добавить» — нижний лист источника: камера или галерея;
+      файл копируется как есть</div>
+    </div>
+
+    <!-- E2. Группа пуста -->
+    <div>
+      <div class="screen">
+        <div class="back">← Изменения</div>
+        <div class="topbar" style="padding-top:4px">До сушки</div>
+        <div class="content">
+          <div class="emptyNote">Пока нет ни одной фотографии.</div>
+          <div class="btn btnSecondary" style="margin-top:12px">Добавить</div>
+        </div>
+      </div>
+      <div class="label">E2. Пустая группа — текст «Пока нет ни одной фотографии.» и кнопка «Добавить»</div>
+    </div>
+
+    <!-- E2a. Выделено несколько фото -->
+    <div>
+      <div class="screen">
+        <div class="back">← Вид спереди</div>
+        <div class="topbar" style="padding-top:4px">Вид спереди</div>
+        <div class="content">
+          <div class="tileGrid">
+            <div class="tile selected"><span class="tileDate">20.11.2026</span></div>
+            <div class="tile selected"><span class="tileDate">12.08.2026</span></div>
+            <div class="tile"><span class="tileDate">15.10.2026</span></div>
+            <div class="tile"><span class="tileDate">18.09.2026</span></div>
+            <div class="tile"><span class="tileDate">05.07.2026</span></div>
+            <div class="tile"><span class="tileDate">28.05.2026</span></div>
+            <div class="tile"><span class="tileDate">22.04.2026</span></div>
+            <div class="tile"><span class="tileDate">12.03.2026</span></div>
+            <div class="tile"><span class="tileDate">15.02.2026</span></div>
+          </div>
+        </div>
+        <div class="bottomBar">
+          <div style="display:flex; gap:10px">
+            <div class="btnSmall btnSmallAccent" style="flex:1">Сравнить</div>
+            <div class="btnSmall btnSmallDanger" style="flex:1">Удалить</div>
+            <div class="btnSmall btnSmallAccent" style="flex:1">Отменить</div>
+          </div>
+        </div>
+      </div>
+      <div class="label">E2a. Выделено два и более фото — кнопки одного размера и равной ширины:
+      «Сравнить», «Удалить», «Отменить»; «Добавить» скрыта, пока есть выделение; «Отменить» сбрасывает
+      выделение</div>
+    </div>
+
+    <!-- E2b. Выделено одно фото -->
+    <div>
+      <div class="screen">
+        <div class="back">← Вид спереди</div>
+        <div class="topbar" style="padding-top:4px">Вид спереди</div>
+        <div class="content">
+          <div class="tileGrid">
+            <div class="tile selected"><span class="tileDate">20.11.2026</span></div>
+            <div class="tile"><span class="tileDate">15.10.2026</span></div>
+            <div class="tile"><span class="tileDate">18.09.2026</span></div>
+            <div class="tile"><span class="tileDate">12.08.2026</span></div>
+            <div class="tile"><span class="tileDate">05.07.2026</span></div>
+            <div class="tile"><span class="tileDate">28.05.2026</span></div>
+            <div class="tile"><span class="tileDate">22.04.2026</span></div>
+            <div class="tile"><span class="tileDate">12.03.2026</span></div>
+            <div class="tile"><span class="tileDate">15.02.2026</span></div>
+          </div>
+        </div>
+        <div class="bottomBar">
+          <div style="display:flex; gap:10px">
+            <div class="btnSmall btnSmallDanger" style="flex:1">Удалить</div>
+            <div class="btnSmall btnSmallAccent" style="flex:1">Отменить</div>
+          </div>
+        </div>
+      </div>
+      <div class="label">E2b. Одно выделенное фото — «Удалить» и «Отменить» (одинаковый размер и ширина)</div>
+    </div>
+
+    <!-- E2. Диалог удаления фото -->
+    <div>
+      <div class="screen">
+        <div class="back">← Вид спереди</div>
+        <div class="topbar" style="padding-top:4px">Вид спереди</div>
+        <div class="content">
+          <div class="tileGrid">
+            <div class="tile selected"><span class="tileDate">20.11.2026</span></div>
+            <div class="tile selected"><span class="tileDate">12.08.2026</span></div>
+            <div class="tile"><span class="tileDate">15.10.2026</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Удаление изображений</div>
+          <div class="dialogText">Вы точно хотите удалить 2 изображения?</div>
+          <div class="btn btnPrimary">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">E2. Подтверждение удаления фото — «Вы точно хотите удалить N изображений?»
+      (число склоняется: изображение/изображения/...), кнопки «Удалить» и «Отмена»</div>
+    </div>
+
+    <!-- E3. Просмотр фото -->
+    <div>
+      <div class="screen">
+        <div class="fullPhoto">
+          <span class="tileDate" style="font-size:12px; top:12px; left:12px">20.11.2026</span>
+          фото
+        </div>
+        <div class="pager" style="position:absolute; left:0; right:0; bottom:16px">
+          <div class="dot"></div>
+          <div class="dot active"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+      <div class="label">E3. Просмотр — тап по фото: снимок на весь экран, дата в левом верхнем углу,
+      свайп листает фото группы по дате добавления</div>
+    </div>
+
+    <!-- E4. Сравнение -->
+    <div>
+      <div class="screen">
+        <div class="fullPhoto">
+          <span class="tileDate" style="font-size:12px; top:12px; left:12px">12.08.2026</span>
+          фото
+        </div>
+        <div class="filmstrip" style="position:absolute; left:16px; right:16px; bottom:30px">
+          <div class="mini active"><span class="miniDate">20.11.2026</span></div>
+          <div class="mini"><span class="miniDate">12.08.2026</span></div>
+          <div class="mini"><span class="miniDate">18.09.2026</span></div>
+        </div>
+        <div class="pager" style="position:absolute; left:0; right:0; bottom:12px">
+          <div class="dot active"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+      <div class="label">E4. Сравнение выделенных фото — лента миниатюр (по дате добавления, порядок выбора
+      не влияет), снимок на весь экран, дата в левом верхнем углу; свайп и тап по миниатюре листают</div>
+    </div>
+
+    <!-- E5. Новая группа -->
+    <div>
+      <div class="screen">
+        <div class="back">← Изменения</div>
+        <div class="topbar" style="padding-top:4px">Новая группа</div>
+        <div class="content" style="padding-top:0">
+          <div style="padding:0 16px">
+            <div class="fieldLabel">Название группы</div>
+            <div class="formField">До сушки</div>
+            <div class="btn btnPrimary" style="margin-top:12px">Сохранить</div>
+            <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+          </div>
+        </div>
+      </div>
+      <div class="label">E5. Новая группа — поле «Название группы» (клавиатура в режиме предложения:
+      при начале ввода первая буква сразу заглавная), кнопки «Сохранить» и «Отмена»</div>
+    </div>
+  </div>
+  <script src="mockups.js"></script>
+</body>
+</html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мокапы — Тренировка (A1–A9)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Раздел «Тренировка» — A1–A9</h1>
+  <div class="note">
+    Подзаголовок: на A1 — дата сегодня; при активной сессии — дата и время начала («19 ноября 2026 · 14:30»),
+    если упражнений нет — без хвоста «· N упражнений»; с упражнениями — «· N упражнений».
+    Секундомер отдыха — правый край заголовка (A2, A3, A3a), формат «mm:ss.f», на A1 его нет.
+    Слово «завершено» и числа подходов не показываются. Комментарий тренировки — строка над блоками,
+    комментарий упражнения — под чипами раскрытого блока; пустой показан подсказом «Добавить комментарий».
+    Чипы подхода: «8 × 40 кг» либо «12 повт.» у упражнения без веса и без веса тренажёра.
+  </div>
+  <div class="row">
+
+    <!-- A1. Нет активной сессии -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026</div>
+        <div class="content">
+          <div class="statRow">Последняя тренировка <span class="statValue">16 ноября</span></div>
+          <div class="statRow">За 30 дней <span class="statValue">12 тренировок</span></div>
+          <div class="statRow">Всего тренировок <span class="statValue">23</span></div>
+          <div class="statRow">Шаблоны <span class="statValue">3</span></div>
+          <div class="btn btnPrimary" style="margin-top:14px">Начать тренировку</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A1. Нет активной сессии — счётчики-кнопки: «Последняя тренировка» открывает детали
+      этой тренировки, «За 30 дней» — журнал с фильтром «Месяц», «Всего тренировок» — журнал с фильтром «Всё»;
+      строка «Шаблоны» кликабельна всегда (при числе 0 открывает пустой список, где «Новый шаблон» создаёт первый)</div>
+    </div>
+
+    <!-- A1. Нет тренировок -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026</div>
+        <div class="content">
+          <div class="statRow">Последняя тренировка <span class="statValue">—</span></div>
+          <div class="statRow">За 30 дней <span class="statValue">0 тренировок</span></div>
+          <div class="statRow">Всего тренировок <span class="statValue">0</span></div>
+          <div class="statRow">Шаблоны <span class="statValue">0</span></div>
+          <div class="btn btnPrimary" style="margin-top:14px">Начать тренировку</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A1. Тренировок нет — счётчик «Последняя тренировка» равен «—», строка некликабельна;
+      остальные счётчики кликабельны и открывают пустой журнал</div>
+    </div>
+
+    <!-- A2. Сессия начата, упражнений нет -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">00:42.1</div></div>
+        <div class="sub">19 ноября 2026 · 14:30</div>
+        <div class="content">
+          <div class="emptyNote">Пока пусто. Добавьте первое упражнение.</div>
+          <div class="btn btnPrimary" style="margin-top:14px">Добавить упражнение</div>
+          <div class="btn btnSecondary" style="margin-top:10px">Завершить тренировку</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A2. Сессия начата, упражнений нет — текст «Пока пусто. Добавьте первое упражнение.»
+      и обе кнопки. Секундомер отдыха: подходов нет, отсчёт от старта сессии</div>
+    </div>
+
+    <!-- A3. Активная сессия -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 2 упражнения</div>
+        <div class="content">
+          <div class="commentRow">Тяжеловато, последний подход почти на отказ.</div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="commentRow commentHint">Добавить комментарий</div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">40</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3. Активная сессия — завершённые блоки свёрнуты в одну строку (миниатюра, название),
+      подходы и тоннаж не показаны; тап по строке переключает раскрытие у активного и завершённого блока;
+      активный по умолчанию раскрыт (вес подставляется из последнего подхода, акцентная рамка поля),
+      сворачивается тем же тапом, акцентная рамка сохраняется. «↻» не показывается, пока есть активное
+      упражнение; нижние кнопки скрыты. Пустой комментарий упражнения — подсказ «Добавить комментарий».
+      Иконка «i» — оранжевая, только в раскрытом активном блоке, тап открывает лист истории (A3l).
+      Секундомер — время с последнего добавленного подхода; виден на A2, A3, A3a</div>
+    </div>
+
+    <!-- A3. Свёрнутый активный блок -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">02:05.0</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 3 упражнения</div>
+        <div class="content">
+          <div class="commentRow">Тяжеловато, последний подход почти на отказ.</div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3. Свёрнутый активный блок — та же однострочная запись, что и завершённые,
+      но с акцентной рамкой: поля, кнопки и чипы скрыты, введенные значения полей сохранены. Тап по строке
+      переключает раскрытие, подход он не добавляет; карточка упражнения из тренировки не открывается.
+      Свёрнутый блок комментария упражнения не показывает; комментарий тренировки над блоками остаётся</div>
+    </div>
+
+    <!-- A3a. Нет активного упражнения, все завершены -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:10.7</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 2 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div style="padding:0 12px 10px"><span class="iconBtn">↻</span></div>
+          </div>
+          <div class="btn btnPrimary" style="margin-top:6px">Добавить упражнение</div>
+          <div class="btn btnSecondary" style="margin-top:10px">Завершить тренировку</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3a. Нет активного упражнения — нижние кнопки возвращаются. «↻» стоит внутри
+      последнего завершённого блока (он раскрыт тапом по строке, остальные свёрнуты); тап по «↻» делает блок
+      активным и раскрывает его. При наличии активного упражнения «↻» не показывается</div>
+    </div>
+
+    <!-- A3b. Диалог правки подхода -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:200px">
+          <div class="dialogTitle">Правка подхода</div>
+          <div class="fields">
+            <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num">40</div></div>
+            <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+          </div>
+          <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3b. Правка подхода — тап по чипу в раскрытом активном или раскрытом завершённом
+      блоке; в свёрнутом блоке чипов нет. Поля «Вес» и «Повторы»; у упражнения без веса и без веса тренажёра
+      только «Повторы»; при весе тренажёра подпись поля — «Вес 45 кг +», поле показывает добавочный вес.
+      «Удалить» убирает подход (если удалён последний — показывается A6); тоннаж пересчитывается реактивно</div>
+    </div>
+
+    <!-- A3k. Диалог комментария (в тренировке) -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:200px">
+          <div class="dialogTitle">Комментарий тренировки</div>
+          <div class="commentField">Тяжеловато, последний подход почти на отказ.</div>
+          <div class="commentCount">41 / 250</div>
+          <div class="btn btnPrimary">Сохранить</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3k. Диалог комментария — тот же диалог, что в журнале (B2a): заголовок
+      «Комментарий тренировки» или «Комментарий упражнения», поле, счётчик «N / 250», кнопки «Сохранить»,
+      «Удалить», «Отмена». Лимит 250 знаков; поле в режиме предложения; «Удалить» очищает комментарий;
+      правка разрешена в текущей тренировке и в истории</div>
+    </div>
+
+    <!-- A3l. Лист истории упражнения -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+            </div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div style="font-size:17px; font-weight:600; margin-bottom:8px">История упражнения</div>
+          <div style="background:var(--panel2); border-radius:12px; padding:10px 12px; margin-bottom:8px">
+            <div class="sheetDate">18 ноября 2026</div>
+            <div class="chips" style="padding:0">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="sheetComment">Левая рука отставала.</div>
+          </div>
+          <div style="background:var(--panel2); border-radius:12px; padding:10px 12px">
+            <div class="sheetDate">12 ноября 2026</div>
+            <div class="chips" style="padding:0">
+              <span class="chip">10 повт.</span>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3l. Лист истории упражнения — последние 3 завершённые тренировки с этим упражнением
+      (текущая сессия не показывается), порядок по дате, свежая сверху; строка: дата, bubble-подходы,
+      комментарий упражнения под чипами (без комментария строки нет). Лист закрывается свайпом, тапом вне
+      листа и «Назад»; приложение не сворачивается</div>
+    </div>
+
+    <!-- A3l. Лист истории: нет данных -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Отжимания от пола</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">10 повт.</span>
+            </div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div style="font-size:17px; font-weight:600; margin-bottom:8px">История упражнения</div>
+          <div style="color:var(--muted); font-size:13px">Данных о прошлых тренировках нет</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3l. Лист истории упражнения: упражнение раньше не выполнялось — текст
+      «Данных о прошлых тренировках нет»</div>
+    </div>
+
+    <!-- A3p. Плановые блоки -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 2 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">40</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3p. Плановые блоки тренировки, запущенной по шаблону — начатые и завершённые блоки
+      стоят над плановыми; плановые идут по порядку шаблона, полупрозрачные, в пунктирной серой рамке,
+      подходов не имеют и не раскрываются. Под подзаголовком считаются только начатые и завершённые.
+      Строка «+ Плановое упражнение» открывает A4; когда плановых не осталось, строка исчезает</div>
+    </div>
+
+    <!-- A3f. Плановая строка в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock active plannedBlock plannedFocus">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+            <div style="padding:0 12px 12px">
+              <div class="btnSmall btnSmallAccent">Начать упражнение</div>
+              <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+          <div class="dashedRow"><span style="font-weight:600; color:var(--muted)">+</span> Плановое упражнение</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3f. Плановая строка в фокусе — тап даёт пунктирную акцентную рамку и кнопки
+      «Начать упражнение» и «Удалить»; фокус только у одной строки, повторный тап снимает фокус.
+      «Начать упражнение» делает блок активным (A3), «Удалить» убирает упражнение из сессии, шаблон не
+      меняется. Фокус — состояние экрана, в базу не пишется</div>
+    </div>
+
+    <!-- A4. Выбор упражнения -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Добавить упражнение</div>
+        <div class="content" style="padding-top:0">
+          <div class="search">Поиск по названию</div>
+          <div class="chipsRow">
+            <span class="gChip active">Все</span>
+            <span class="gChip">Грудь</span>
+            <span class="gChip">Спина</span>
+            <span class="gChip">Плечи</span>
+            <span class="gChip">Руки</span>
+            <span class="gChip">Ноги</span>
+            <span class="gChip">Корпус</span>
+          </div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Жим штанги лёжа</span>
+            <span class="pickMuscle">грудь</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Жим гантелей на наклонной</span>
+            <span class="pickMuscle">грудь</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Разведение гантелей лёжа на наклонной</span>
+            <span class="pickMuscle">грудь</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Отжимания на брусьях</span>
+            <span class="pickMuscle">грудь · трицепс</span></div>
+        </div>
+      </div>
+      <div class="label">A4. Выбор упражнения (вложенный из A2/A3) — чип «Все» первым (по умолчанию) и шесть
+      областей; поиск по названию и по мышце; скрытые упражнения не попадают в список; тап возвращает
+      активным блоком</div>
+    </div>
+
+    <!-- A4p. Выбор с пометкой «План» -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div class="topbar" style="padding-top:4px">Добавить упражнение</div>
+        <div class="content" style="padding-top:0">
+          <div class="search">Поиск по названию</div>
+          <div class="chipsRow">
+            <span class="gChip active">Все</span>
+            <span class="gChip">Грудь</span>
+            <span class="gChip">Спина</span>
+            <span class="gChip">Плечи</span>
+            <span class="gChip">Руки</span>
+            <span class="gChip">Ноги</span>
+            <span class="gChip">Корпус</span>
+          </div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Тяга горизонтального блока сидя</span>
+            <span class="planTag">План</span><span class="pickMuscle">спина</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Подтягивания</span>
+            <span class="planTag">План</span><span class="pickMuscle">спина · бицепс</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Тяга в тренажёре с вертикальной спинкой</span>
+            <span class="pickMuscle">спина</span></div>
+          <div class="pickRow"><span class="thumb">фото</span><span class="pickName">Гиперэкстензия</span>
+            <span class="pickMuscle">спина · поясница</span></div>
+        </div>
+      </div>
+      <div class="label">A4p. Выбор упражнения для шаблона (из A8) и для планового блока (из A3p) — упражнения
+      текущего шаблона помечены серым чипом «План» правее названия; поиск, чипы областей, скрытые упражнения
+      и порядок списка как в A4</div>
+    </div>
+
+    <!-- A5. Диалог завершения -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 14:30 · 2 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Завершить тренировку?</div>
+          <div class="btn btnPrimary">Завершить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A5. Диалог подтверждения завершения — показывается только при наличии упражнений;
+      пустая сессия завершается без подтверждения и не создаёт запись</div>
+    </div>
+
+    <!-- A5p. Завершение с плановыми -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+          </div>
+          <div class="exBlock plannedBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Завершить тренировку?</div>
+          <div class="dialogText">2 плановых упражнения не выполнены — они будут удалены, в журнал попадёт только записанное.</div>
+          <div class="btn btnPrimary">Завершить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A5p. Завершение тренировки, запущенной по шаблону — текст содержит число невыполненных
+      плановых блоков со склонением («1 плановое упражнение не выполнено…», «2 плановых упражнения…»);
+      при подтверждении плановые блоки удаляются; ни одного записанного упражнения — сессия удаляется,
+      запись журнала не создаётся</div>
+    </div>
+
+    <!-- A6. Диалог «Подходов нет» -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026 · 14:30 · 2 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">5 × 85 кг</span>
+            </div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Подходов нет</div>
+          <div class="btn btnPrimary">Завершить без записи</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Продолжить упражнение</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A6. Диалог «Подходов нет» — «Завершить без записи» удаляет блок, «Продолжить»
+      оставляет блок активным и раскрывает его</div>
+    </div>
+
+    <!-- A7. Список шаблонов -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><div class="tplText"><span class="tplName">Грудь и трицепс</span></div>
+            <span class="tplCount">4 упражнения</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Ноги и пресс</span></div>
+            <span class="tplCount">5 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Спина и бицепс</span></div>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+        </div>
+      </div>
+      <div class="label">A7. Список шаблонов (вложенный из A1) — строки по русскому алфавиту названий:
+      название и число живых упражнений, справа карандаш в круге (тот же приём, что в карточке упражнения);
+      тап по строке открывает редактор (A8), «Новый шаблон» создаёт пустой «Новый шаблон» и открывает редактор</div>
+    </div>
+
+    <!-- A7. Список шаблонов: пустой -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="emptyNote">Пока нет ни одного шаблона.</div>
+        </div>
+      </div>
+      <div class="label">A7. Шаблонов нет — пустой список с текстом «Пока нет ни одного шаблона.»,
+      кнопка создания доступна (строка «Шаблоны» на A1 кликабельна и при числе 0)</div>
+    </div>
+
+    <!-- A7a. Лист действий шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><div class="tplText"><span class="tplName">Грудь и трицепс</span></div>
+            <span class="tplCount">4 упражнения</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+          <div class="tplRow"><div class="tplText"><span class="tplName">Спина и бицепс</span></div>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="sheetTitle" style="font-size:17px; color:var(--text); font-weight:600">Спина и бицепс · 6 упражнений</div>
+          <div class="sheetRow">Переименовать</div>
+          <div class="sheetRow">Копировать</div>
+          <div class="sheetRow">Удалить</div>
+        </div>
+      </div>
+      <div class="label">A7a. Лист действий по карандашу — заголовок «Название · N упражнений», пункты
+      «Переименовать», «Копировать» (создаёт «Название Копия» с тем же порядком упражнений), «Удалить»</div>
+    </div>
+
+    <!-- A7b. Диалог переименования -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><span class="tplName">Спина и бицепс</span>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Переименовать шаблон</div>
+          <div class="formField">Спина и бицепс</div>
+          <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">A7b. Диалог переименования — поле с текущим названием, «Сохранить», «Отмена»;
+      поле в режиме предложения, пустое поле не сохраняется</div>
+    </div>
+
+    <!-- A7c. Диалог удаления шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Тренировка</div>
+        <div class="topbar" style="padding-top:4px">Шаблоны</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Новый шаблон</div>
+          <div class="tplRow" style="margin-top:14px"><span class="tplName">Спина и бицепс</span>
+            <span class="tplCount">6 упражнений</span><div class="pencilBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2ec4a0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.28 16.45 2.75 21.25 7.55 20.72 21.25 7.01 21.25 5.39 18.61 2.75 16.99 2.75Z"/><path d="M15.55 4.33 19.51 8.29"/><path d="M14.72 9.24 8.11 15.85"/></svg></div></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Удалить шаблон?</div>
+          <div class="dialogText">Спина и бицепс · 6 упражнений</div>
+          <div class="btnSmall btnSmallDanger">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">A7c. Подтверждение удаления — заголовок, строка «Название · N упражнений»,
+      кнопки «Удалить» и «Отмена»; удаляются шаблон и его строки упражнений, записи журнала не меняются</div>
+    </div>
+
+    <!-- A8. Редактор шаблона -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">6 упражнений</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Тяга горизонтального блока сидя</span>
+              <div class="tplMuscle">спина</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Жим штанги лёжа</span>
+              <div class="tplMuscle">грудь</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Разведение гантелей лёжа на наклонной</span>
+              <div class="tplMuscle">грудь</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Молотковые сгибания</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8. Редактор шаблона — поле «Название»: правка сохраняется сразу, кнопки «Сохранить»
+      нет; под полем подзаголовок с числом упражнений; «Добавить упражнение» открывает A4p. Строки в порядке
+      шаблона: миниатюра, название, мышцы отдельной строкой, справа ручка «≡»; переставляние только жестом
+      перетаскивания; одно упражнение можно добавить дважды</div>
+    </div>
+
+    <!-- A8d. Удалённое упражнение в редакторе -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">2 упражнения</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow" style="opacity:0.6"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName deletedNote">Упражнение удалено</span></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8d. Строка, ссылающаяся на мягко удалённое упражнение — серая строка
+      «Упражнение удалено» без строки мышц; начать такое упражнение нельзя, удаление — тем же фокусом.
+      В листе старта шаблон открывается без этой строки; в списке и подзаголовке не считается</div>
+    </div>
+
+    <!-- A8f. Строка редактора в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="back">← Шаблоны</div>
+        <div style="padding:4px 16px 0">
+          <div class="fieldLabel">Название</div>
+          <div class="formField">Спина и бицепс</div>
+        </div>
+        <div class="sub">3 упражнения</div>
+        <div class="content" style="padding-top:0">
+          <div class="btn btnPrimary">Добавить упражнение</div>
+          <div class="tplRow focusRow" style="margin-top:14px"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Жим штанги лёжа</span>
+              <div class="tplMuscle">грудь</div></div>
+            <div class="btnSmall btnSmallDanger" style="flex:none; padding:0 12px">Удалить</div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подтягивания</span>
+              <div class="tplMuscle">спина · бицепс</div></div><span class="dragHandle">≡</span></div>
+          <div class="tplRow"><span class="thumb">фото</span>
+            <div class="tplText"><span class="tplName">Подъём гантелей на бицепс</span>
+              <div class="tplMuscle">бицепс</div></div><span class="dragHandle">≡</span></div>
+        </div>
+      </div>
+      <div class="label">A8f. Строка редактора в фокусе — тап по строке даёт акцентную рамку и кнопку
+      «Удалить»; фокус только у одной строки, повторный тап снимает фокус</div>
+    </div>
+
+    <!-- A9. Лист выбора шаблона при старте -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Тренировка</div>
+        <div class="sub">19 ноября 2026</div>
+        <div class="content">
+          <div class="statRow">Последняя тренировка <span class="statValue">16 ноября</span></div>
+          <div class="statRow">За 30 дней <span class="statValue">12 тренировок</span></div>
+          <div class="statRow">Всего тренировок <span class="statValue">23</span></div>
+          <div class="statRow">Шаблоны <span class="statValue">3</span></div>
+          <div class="btn btnPrimary" style="margin-top:14px">Начать тренировку</div>
+        </div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="sheetTitle">Начать тренировку</div>
+          <div class="sheetRow">Без шаблона</div>
+          <div class="sheetRow">Грудь и трицепс · 4 упражнения</div>
+          <div class="sheetRow">Ноги и пресс · 5 упражнений</div>
+          <div class="sheetRow" style="color:var(--text)">Спина и бицепс · 6 упражнений</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A9. Лист выбора при старте — тап «Начать тренировку» при наличии шаблонов открывает
+      лист: первый пункт «Без шаблона», далее шаблоны по алфавиту с числом упражнений. Шаблонов нет —
+      тренировка начинается сразу, лист не показывается. Лист закрывается «назад» и тапом вне листа</div>
+    </div>
+
+    <!-- Snackbar сворачивания (общее состояние) -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Журнал</div>
+        <div class="content">
+          <div class="histRow">
+            <div class="histDate">19 ноября 2026 · 14:30 - 15:12</div>
+            <div class="histSplit"><span>3 упражнения</span><span class="histTonnage">1 495 кг</span></div>
+          </div>
+        </div>
+        <div class="snackbar">Повторите действие для сворачивания приложения</div>
+        <div class="tabbar" data-active="journal"></div>
+      </div>
+      <div class="label">Общее состояние (любой корневой экран). На корневом тапе «назад» один раз показывает
+      snackbar «Повторите действие для сворачивания приложения», повторный «назад» сворачивает приложение;
+      на вложенном экране «назад» снимает экран со стека. Показан на примере журнала</div>
+    </div>
+  </div>
+  <script src="mockups.js"></script>
+</body>
+</html>

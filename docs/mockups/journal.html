@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мокапы — Журнал (B1, B2)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Раздел «Журнал» — B1, B2</h1>
+  <div class="note">
+    Дата строки — дата и время начала и завершения в одной строке («19 ноября 2026 · 14:30 - 15:12»);
+    правила даты через полночь — как в деталях: тренировка через полночь показана датой начала.
+    Тоннаж — Σ вес×повторы по хранимому полному весу подхода; упражнения без веса и без веса тренажёра
+    тоннаж не дают (тренировка только из них показывает 0 кг). Под датой — комментарий тренировки
+    (обрывается многоточием, пустого нет), затем основные мышцы по каталогу («грудь · широчайшие»), дубли убраны.
+    Детали read-only по составу; комментарий — исключение: правка из истории разрешена.
+  </div>
+  <div class="row">
+
+    <!-- B1. Журнал -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Журнал</div>
+        <div class="chipsRow" style="padding:16px 16px 10px">
+          <span class="gChip">Неделя</span>
+          <span class="gChip">Месяц</span>
+          <span class="gChip">Год</span>
+          <span class="gChip active">Всё</span>
+        </div>
+        <div class="content">
+          <div class="histRow">
+            <div class="histDate">19 ноября 2026 · 14:30 - 15:12</div>
+            <div class="histComment">Тяжеловато, последний подход почти на отказ. Левая рука на тяге отставала, следующий раз возьму меньший вес.</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px">грудь · трицепс · спина</div>
+            <div class="histSplit"><span>3 упражнения</span><span class="histTonnage">1 495 кг</span></div>
+          </div>
+          <div class="histRow">
+            <div class="histDate">16 ноября 2026 · 18:05 - 18:50</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px">ноги · ягодицы · корпус</div>
+            <div class="histSplit"><span>4 упражнения</span><span class="histTonnage">1 060 кг</span></div>
+          </div>
+          <div class="histRow">
+            <div class="histDate">14 ноября 2026 · 10:15 - 11:02</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px">спина · бицепс</div>
+            <div class="histSplit"><span>5 упражнений</span><span class="histTonnage">1 420 кг</span></div>
+          </div>
+          <div class="histRow">
+            <div class="histDate">12 ноября 2026 · 19:40 - 20:35</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px">грудь · плечи · трицепс</div>
+            <div class="histSplit"><span>6 упражнений</span><span class="histTonnage">2 540 кг</span></div>
+          </div>
+          <div class="histRow">
+            <div class="histDate">9 ноября 2026 · 09:10 - 09:48</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px">спина · широчайшие</div>
+            <div class="histSplit"><span>5 упражнений</span><span class="histTonnage">1 510 кг</span></div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="journal"></div>
+      </div>
+      <div class="label">B1. Журнал — chip-фильтр периода (Неделя/Месяц/Год/Всё), список по датам: дата с
+      временем начала и завершения, комментарий тренировки, основные мышцы, слева число упражнений, справа
+      общий вес. Тап по строке открывает детали (B2)</div>
+    </div>
+
+    <!-- B1. Журнал пустой -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Журнал</div>
+        <div class="chipsRow" style="padding:16px 16px 10px">
+          <span class="gChip">Неделя</span>
+          <span class="gChip">Месяц</span>
+          <span class="gChip">Год</span>
+          <span class="gChip active">Всё</span>
+        </div>
+        <div class="content">
+          <div class="emptyNote">Пока нет ни одной записанной тренировки.</div>
+        </div>
+        <div class="tabbar" data-active="journal"></div>
+      </div>
+      <div class="label">B1. Пустое состояние — текст «Пока нет ни одной записанной тренировки.»</div>
+    </div>
+
+    <!-- B2. Детали тренировки -->
+    <div>
+      <div class="screen">
+        <div class="back">← Журнал</div>
+        <div class="topbar" style="padding-top:4px">19 ноября 2026 · 14:30 - 15:12</div>
+        <div class="sub">3 упражнения · 1 495 кг</div>
+        <div class="content">
+          <div class="commentRow">Тяжеловато, последний подход почти на отказ.</div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">6 × 80 кг</span>
+            </div>
+            <div class="commentRow">Трицепс не успевал на последних повторах.</div>
+          </div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="commentRow commentHint">Добавить комментарий</div>
+          </div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подъём гантелей на бицепс</span></div>
+            <div class="chips">
+              <span class="chip">12 × 12 кг</span>
+              <span class="chip">10 × 12 кг</span>
+              <span class="chip">10 × 10 кг</span>
+            </div>
+          </div>
+          <div class="btnSmall btnSmallAccent">Создать шаблон из тренировки</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить тренировку</div>
+        </div>
+      </div>
+      <div class="label">B2. Детали тренировки (вложенный из B1) — заголовок: дата с временем начала и
+      завершения; блоки с bubble-подходами, тап по блоку открывает карточку упражнения; комментарий
+      тренировки над блоками, комментарий упражнения под чипами (пустой — подсказ «Добавить комментарий»);
+      тап по строке комментария открывает диалог (B2a), правка разрешена. «Создать шаблон из тренировки»
+      берёт состав и порядок блоков, название по умолчанию — дата, после тапа открывается редактор (A8)
+      с сообщением «Шаблон создан»; имя шаблона в журнале не показывается. Подходы не добавляются</div>
+    </div>
+
+    <!-- B2. Диалог удаления тренировки -->
+    <div>
+      <div class="screen">
+        <div class="back">← Журнал</div>
+        <div class="topbar" style="padding-top:4px">19 ноября 2026 · 14:30 - 15:12</div>
+        <div class="sub">3 упражнения · 1 495 кг</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Удалить тренировку?</div>
+          <div class="dialogText">Запись и её подходы будут удалены.</div>
+          <div class="btn btnPrimary">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">B2. Подтверждение удаления тренировки — «Удалить»/«Отмена»; после удаления запись
+      снимается со стека навигации, таб-панель возвращается, активен таб «Журнал». Удаление каскадно
+      убирает блоки и подходы</div>
+    </div>
+
+    <!-- B2a. Диалог комментария -->
+    <div>
+      <div class="screen">
+        <div class="back">← Журнал</div>
+        <div class="topbar" style="padding-top:4px">19 ноября 2026 · 14:30 - 15:12</div>
+        <div class="sub">3 упражнения · 1 495 кг</div>
+        <div class="content">
+          <div class="commentRow">Тяжеловато, последний подход почти на отказ.</div>
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+            <div class="chips">
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">5 × 85 кг</span>
+              <span class="chip">6 × 80 кг</span>
+            </div>
+            <div class="commentRow">Трицепс не успевал на последних повторах.</div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Комментарий упражнения</div>
+          <div class="commentField">Трицепс не успевал на последних повторах.</div>
+          <div class="commentCount">41 / 250</div>
+          <div class="btn btnPrimary">Сохранить</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">B2a. Диалог комментария (тренировка или упражнение) — заголовок «Комментарий
+      тренировки» или «Комментарий упражнения», поле, счётчик «N / 250», кнопки «Сохранить», «Удалить»,
+      «Отмена»; лимит 250 знаков, 251-й не принимается; поле в режиме предложения; «Удалить» очищает
+      комментарий, пустое поле при сохранении записывает его отсутствие. Тот же диалог — в тренировке (A3k)</div>
+    </div>
+  </div>
+  <script src="mockups.js"></script>
+</body>
+</html>

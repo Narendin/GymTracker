@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мокапы — Настройки (D1)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Раздел «Настройки» — D1</h1>
+  <div class="note">
+    Экран прокручивается, как остальные. Строка «Проверка обновлений» активна: по тапу приложение один раз
+    обращается к релизной стороне GitHub, сравнивает номер версии, скачивает APK во внутренний каталог
+    и передаёт системному установщику. Подпись строки показывает состояние: текущая версия, «проверка…»,
+    номер новой версии, «актуальна», «сеть недоступна», «нет ответа», «скачивание…», «не скачалось»,
+    «не установилось», «готов», «разрешение», «вручную». Диалог результата ограничен по высоте и
+    прокручивается; результат остаётся в подписи строки после закрытия диалога.
+  </div>
+  <div class="row">
+
+    <!-- D1. Настройки -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Настройки</div>
+        <div class="content">
+          <div class="sectionLabel">Тема</div>
+          <div class="themeRow">Тёмная <span class="radioDot on"></span></div>
+          <div class="themeRow">Светлая <span class="radioDot"></span></div>
+          <div class="themeRow">Как в системе <span class="radioDot"></span></div>
+          <div class="sectionLabel">Данные</div>
+          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Проверка обновлений <span class="statValue">версия 1.0</span></div>
+          <div class="sectionLabel">О приложении</div>
+          <div class="statRow">Версия <span class="statValue">1.0</span></div>
+        </div>
+        <div class="tabbar" data-active="settings"></div>
+      </div>
+      <div class="label">D1. Настройки — секции «Тема» (Тёмная/Светлая/Как в системе, выбор — тапом по
+      строке), «Данные» (экспорт и импорт архива — серые строки фазы 2; «Проверка обновлений» — активная
+      строка, подпись показывает состояние), «О приложении» (Версия)</div>
+    </div>
+
+    <!-- Диалог: версия актуальна -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Настройки</div>
+        <div class="content">
+          <div class="sectionLabel">Тема</div>
+          <div class="themeRow">Тёмная <span class="radioDot on"></span></div>
+          <div class="themeRow">Светлая <span class="radioDot"></span></div>
+          <div class="themeRow">Как в системе <span class="radioDot"></span></div>
+          <div class="sectionLabel">Данные</div>
+          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Проверка обновлений <span class="statValue">актуальна</span></div>
+          <div class="sectionLabel">О приложении</div>
+          <div class="statRow">Версия <span class="statValue">1.0</span></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Версия актуальна</div>
+          <div class="dialogText">Установлена последняя версия 1.0.</div>
+          <div class="btn btnPrimary">Закрыть</div>
+        </div>
+        <div class="tabbar" data-active="settings"></div>
+      </div>
+      <div class="label">Диалог результата «Версия актуальна» — подпись строки после закрытия: «актуальна»</div>
+    </div>
+
+    <!-- Диалог: есть новая версия -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Настройки</div>
+        <div class="content">
+          <div class="sectionLabel">Тема</div>
+          <div class="themeRow">Тёмная <span class="radioDot on"></span></div>
+          <div class="themeRow">Светлая <span class="radioDot"></span></div>
+          <div class="themeRow">Как в системе <span class="radioDot"></span></div>
+          <div class="sectionLabel">Данные</div>
+          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Проверка обновлений <span class="statValue">1.1</span></div>
+          <div class="sectionLabel">О приложении</div>
+          <div class="statRow">Версия <span class="statValue">1.0</span></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:180px">
+          <div class="dialogTitle">Есть версия 1.1</div>
+          <div class="dialogText" style="max-height:220px; overflow:hidden">Опубликовано 1 декабря 2026.<br><br>
+          Описание релиза: исправления и улучшения. Текст прокручивается, если описание длинное.</div>
+          <div class="btn btnPrimary">Скачать и установить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Позже</div>
+        </div>
+        <div class="tabbar" data-active="settings"></div>
+      </div>
+      <div class="label">Диалог «Есть версия N» — дата публикации и описание релиза (прокручивается),
+      кнопки «Скачать и установить» и «Позже» достижимы при любом описании. Подпись строки — номер новой
+      версии; далее состояние «скачивание…»</div>
+    </div>
+
+    <!-- Диалог: сеть недоступна -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Настройки</div>
+        <div class="content">
+          <div class="sectionLabel">Тема</div>
+          <div class="themeRow">Тёмная <span class="radioDot on"></span></div>
+          <div class="themeRow">Светлая <span class="radioDot"></span></div>
+          <div class="themeRow">Как в системе <span class="radioDot"></span></div>
+          <div class="sectionLabel">Данные</div>
+          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Проверка обновлений <span class="statValue">сеть недоступна</span></div>
+          <div class="sectionLabel">О приложении</div>
+          <div class="statRow">Версия <span class="statValue">1.0</span></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Сеть недоступна</div>
+          <div class="dialogText">Не удалось обратиться к релизам. Проверьте соединение.</div>
+          <div class="btn btnPrimary">Повторить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Закрыть</div>
+        </div>
+        <div class="tabbar" data-active="settings"></div>
+      </div>
+      <div class="label">Диалог ошибки сети — «Повторить» (повторная проверка тем же тапом) и «Закрыть»;
+      такие же по структуре диалоги: «Ответ не читается», «Скачивание не удалось», «Установка не удалась»
+      (с «Открыть настройки» и «Повторить установку» при необходимости разрешения), «APK скачан»</div>
+    </div>
+  </div>
+  <script src="mockups.js"></script>
+</body>
+</html>

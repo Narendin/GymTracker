@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мокапы GymTracker — обзор</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .files{display:flex; flex-direction:column; gap:10px; max-width:720px;}
+  .fileLink{display:block; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; text-decoration:none; color:var(--text);}
+  .fileLink b{color:var(--accent); font-size:16px;}
+  .fileLink span{display:block; color:var(--muted); font-size:13px; margin-top:4px; line-height:1.4;}
+</style>
+</head>
+<body>
+  <h1>Мокапы GymTracker</h1>
+  <div class="note">
+    Мокапы разбиты на файлы по функционалу (разделам меню и вложенным экранам).
+    Каждый код экрана из <code>docs/STATE.md</code> имеет здесь мокап; список кодов — в STATE.md.
+    Правило: мокап изменённого экрана, диалога или состояния обновляется в том же PR, что меняет экран.
+  </div>
+
+  <div class="files">
+    <a class="fileLink" href="workout.html">
+      <b>workout.html — раздел «Тренировка» (A1–A9)</b>
+      <span>Экраны тренировки, рабочие диалоги и листы: A1–A3f, A3l, A3b (правка подхода), A3k (комментарий),
+      A4/A4p (выбор упражнения), A5/A5p/A6 (завершение), A7–A7c и A8/A8d/A8f (шаблоны), A9 (лист старта);
+      snackbar сворачивания (общее состояние, показывается на любом экране).</span>
+    </a>
+    <a class="fileLink" href="journal.html">
+      <b>journal.html — раздел «Журнал» (B1, B2)</b>
+      <span>Список тренировок с фильтрами, пустое состояние, детали тренировки read-only,
+      подтверждение удаления и диалог комментария.</span>
+    </a>
+    <a class="fileLink" href="muscles.html">
+      <b>muscles.html — раздел «Мышцы» (C1–C3e)</b>
+      <span>Аккордеон областей с фильтром и блоком «Скрытое», карточка упражнения и её состояния,
+      форма создания и редактирования, лист выбора мышцы, лист источника фото, экран съёмки (C3d),
+      кадрирование (C3e).</span>
+    </a>
+    <a class="fileLink" href="photos.html">
+      <b>photos.html — раздел «Изменения» (E1–E5)</b>
+      <span>Список групп, сетка фото, выделение и кнопки, подтверждение удаления, просмотр, сравнение,
+      новая группа.</span>
+    </a>
+    <a class="fileLink" href="settings.html">
+      <b>settings.html — раздел «Настройки» (D1)</b>
+      <span>Тема, данные, проверка обновлений и её диалоги результатов.</span>
+    </a>
+  </div>
+
+  <div class="note" style="margin-top:22px">
+    Палитра и layout берутся из этих мокапов в <code>ui/theme/Color.kt</code>.
+    Пять вкладок: Тренировка (гантель), Журнал (календарь), Мышцы (рука с бицепсом),
+    Изменения (человечек), Настройки (шестерёнка); индикатор активной вкладки — акцентная линия над иконкой.
+    Таб-панель рисует общий скрипт <code>mockups.js</code>: <code>&lt;div class="tabbar" data-active="..."></code></code>.
+  </div>
+</body>
+</html>
