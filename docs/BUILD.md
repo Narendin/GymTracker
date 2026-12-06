@@ -7,10 +7,9 @@
 - Windows, PowerShell.
 - Android SDK с API 35 (Android Studio поставит). Путь к SDK пишется в
   `local.properties` — файл создаёт Android Studio, он в `.gitignore`.
-- JDK. Gradle 8.7, который использует проект, работает с Java 8–22.
-  Java 25 (её ставит Android Studio) Gradle 8.7 не понимает: сборка падает
-  сообщением `What went wrong: 25.0.4`. Рабочий JDK на этом компьютере —
-  `C:\Users\Владимир\.jdks\jbr-21.0.11`.
+- JDK. Gradle 9.7.1, который использует проект, работает с Java 17–26
+  (Java 25 поддерживается с Gradle 9.1.0). Стандарт проекта — JDK 21;
+  рабочий JDK на этом компьютере — `C:\Users\Владимир\.jdks\jbr-21.0.11`.
 - Обёртка Gradle лежит в репозитории (`gradlew.bat` и `gradle\wrapper\`),
   устанавливать Gradle не нужно: он скачается сам.
 
@@ -137,13 +136,15 @@ $env:JAVA_HOME='C:\Users\Владимир\.jdks\jbr-21.0.11'
 
 ## Известные ловушки
 
-- **Java 25**: сборка падает с Gradle 8.7. Ставь `JAVA_HOME` на JDK 21.
+- **Java 25**: Gradle 8.7 её не понимала; Gradle 9.7.1 понимает (поддержка
+  с Gradle 9.1.0). Рабочий JDK на этом компьютере — по-прежнему 21.
 - **Кириллица в `secrets.properties`**: свойства читаются ISO-8859-1, путь
   ломается; файл читается как UTF-8, путь проверен.
 - **Кракозябры в выводе консоли**: Gradle печатает UTF-8, консоль показывает
   палочками. Путь при этом правильный. Перед командой:
   `[console]::OutputEncoding=[System.Text.Encoding]::UTF8`.
-- **Юнит-тесты в ограниченной среде** (песочница, CI с изоляцией):
-  `:app:test` может падать на `ClassNotFoundException:
-  GradleWorkerMain` — это среда, не код.
+- **`ClassNotFoundException: GradleWorkerMain`**: баг кодировки файла
+  classpath рабочего процесса Gradle — кириллица в пути профиля ломала
+  запуск воркеров `:app:test`. Исправлен в Gradle 9.7.0; проект на 9.7.1,
+  тесты запускаются. На старом Gradle — это среда, не код.
 - **Gradle-демон завис**: `./gradlew.bat --stop`.

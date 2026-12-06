@@ -11,7 +11,7 @@
 
 1. Открыть папку проекта в Android Studio (File → Open). Gradle wrapper лежит
    в репозитории целиком (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`
-   и `gradle-wrapper.properties`, Gradle 8.7): он сам скачает дистрибутив,
+   и `gradle-wrapper.properties`, Gradle 9.7.1): он сам скачает дистрибутив,
    устанавливать Gradle не нужно.
 2. Создать `secrets.properties` в корне проекта (шаблон — `secrets.properties.example`)
    и указать `applicationId=…`. Идентификатор приложения на телефоне определяется

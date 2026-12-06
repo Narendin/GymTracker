@@ -43,14 +43,14 @@ description: "Git workflow for GymTracker: issue, branch, pre-commit checks, com
 ## Шаг 3. Подготовка перед коммитом (обязательный чек-лист)
 
 Из корня проекта `F:\Pets\GymTracker`. JDK:
-`$env:JAVA_HOME='C:\Users\Владимир\.jdks\jbr-21.0.11'` (Java 25 Gradle 8.7
-не понимает).
+`$env:JAVA_HOME='C:\Users\Владимир\.jdks\jbr-21.0.11'` (рабочий JDK — 21;
+Gradle 9.7.1 понимает и Java 25, поддержка с 9.1.0).
 
 1. **Сборка отладочной версии:**
    `./gradlew.bat :app:assembleDebug` — 0 ошибок.
-2. **Юнит-тесты:** `./gradlew.bat :app:test`. В изолированной среде они
-   могут падать на `ClassNotFoundException: GradleWorkerMain` — это среда,
-   не код; в обычной среде тесты должны проходить.
+2. **Юнит-тесты:** `./gradlew.bat :app:test`. `ClassNotFoundException:
+   GradleWorkerMain` — баг Gradle (кириллица в пути профиля), исправлен в
+   Gradle 9.7.0; проект на 9.7.1. Если появится — это среда, не код.
 3. **Ревью диффа скиллом `code-review` — обязательно перед коммитом.**
    Сначала правильность: неверные результаты, необработанные случаи, гонки,
    утечки ресурсов; находки с номерами строк. Находки исправлять до коммита.

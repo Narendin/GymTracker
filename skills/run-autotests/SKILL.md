@@ -148,9 +148,10 @@ description: "Running GymTracker instrumented UI autotests on a device/emulator:
 $env:JAVA_HOME='C:\Users\Владимир\.jdks\jbr-21.0.11'
 .\gradlew.bat :app:connectedDebugAndroidTest --console=plain *> poll.log
 ```
-Запускать как фоновое задание. JDK 21 обязателен: Java 25 Gradle 8.7 не
-понимает. Gradle гоняет на **всех** подключённых устройствах, `adb -s` его не
-ограничивает: перед прогоном должно быть одно устройство.
+Запускать как фоновое задание. JDK 21 — рабочий JDK проекта (Gradle 9.7.1
+понимает и Java 25, поддержка с 9.1.0). Gradle гоняет на **всех** подключённых
+устройствах, `adb -s` его не ограничивает: перед прогоном должно быть одно
+устройство.
 
 ## Шаг 4. Опрос
 
@@ -208,10 +209,21 @@ Get-Content $f.FullName | Select-String 'testsuite name'
   элементов (чипы, строки) прокрутить к каждому: `nodes.get(i).performScrollTo()`.
   элемент ниже сгиба есть в дереве, но не видим. Тап по элементу из видимой
   части листа.
-- **Юнит-тесты (`:app:test`) падают на `GradleWorkerMain`** — это среда, не
-  код. Проверка кода — `:app:assembleDebug`.
+- **`GradleWorkerMain` в `:app:test`** — баг кодировки classpath воркера
+  (кириллица в пути профиля), исправлен в Gradle 9.7.0; проект на 9.7.1,
+  тесты запускаются. На старом Gradle — это среда, не код; проверка кода —
+  `:app:assembleDebug`.
 - **`connectedDebugAndroidTest` не принимает `--tests`**; один метод —
   `-Pandroid.testInstrumentationRunnerArguments.class=...#method`.
 - **Сталые результаты в `app\build\outputs\androidTest-results`** ломают
   задачу (`Failed to create MD5 hash for file content`) — удалить каталог и
   прогнать заново.
+- **`BUILD SUCCESSFUL` и выход 0 не означают, что тесты запускались.** Если
+  установка APK сорвалась (на эмуляторе остался пакет с чужой подписью —
+  `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, либо `Failed to uninstall ... .test`),
+  Gradle всё равно печатает `BUILD SUCCESSFUL`, а тестов нет и XML-отчёта нет.
+  Состоявшийся прогон подтверждается строкой `Tests N/... completed` в логе
+  и XML в `app\build\outputs\androidTest-results` — проверяй оба, а не только
+  строку BUILD. Перед прогоном осматривай пакет:
+  `adb -s <device> shell pm list packages | Select-String 'gymtracker'` —
+  чужую подпись убирает `adb -s <device> uninstall <applicationId>`.
