@@ -156,14 +156,22 @@ class CameraFlowTest : FlowTestBase(createComposeRule()) {
 
     /** Имена файлов каталога фото приложения. */
     private fun photoNames(): Set<String> =
-        File(context.filesDir, "photos").listFiles()?.map { it.name }?.toSet() ?: emptySet()
+        photosDir().listFiles()?.map { it.name }?.toSet() ?: emptySet()
+
+    /** Каталог фото упражнений: подпапка каталога фото приложения (Exercises). */
+    private fun photosDir(): File = com.gymtracker.data.exercisesDir(
+        com.gymtracker.data.resolvePhotosDir(
+            context.getExternalFilesDir(android.os.Environment.DIRECTORY_DCIM),
+            File(context.filesDir, "photos"),
+        )
+    )
 
     /** Вырез, добавленный в каталог фото после кадрирования: файлы прошлых методов там остаются. */
     private fun addedPhotoSize(before: Set<String>): Pair<Int, Int> {
         val added = photoNames() - before
         if (added.size != 1) fail("Кадрирование добавило в каталог фото не один файл: $added")
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(File(File(context.filesDir, "photos"), added.first()).absolutePath, opts)
+        BitmapFactory.decodeFile(File(photosDir(), added.first()).absolutePath, opts)
         return opts.outWidth to opts.outHeight
     }
 

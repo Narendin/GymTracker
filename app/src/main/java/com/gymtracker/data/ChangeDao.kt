@@ -18,6 +18,18 @@ interface ChangeDao {
     @Query("DELETE FROM change_photo WHERE id = :id")
     suspend fun deletePhoto(id: Long)
 
+    @Query("SELECT * FROM change_photo WHERE id = :id")
+    suspend fun photoById(id: Long): ChangePhoto?
+
+    @Query("SELECT id, imagePath FROM change_photo")
+    suspend fun photoRows(): List<PhotoPathRow>
+
+    @Query("UPDATE change_photo SET imagePath = :path WHERE id = :id")
+    suspend fun setPhotoPath(id: Long, path: String)
+
+    @Query("SELECT * FROM change_photo WHERE groupId = :groupId ORDER BY takenAt DESC, id DESC")
+    suspend fun photosForGroupOnce(groupId: Long): List<ChangePhoto>
+
     @Transaction
     @Query(
         "SELECT cg.*, " +

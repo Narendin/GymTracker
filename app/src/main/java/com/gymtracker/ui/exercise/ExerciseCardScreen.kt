@@ -60,6 +60,7 @@ import com.gymtracker.data.WeightPoint
 import com.gymtracker.ui.components.DangerSmallButton
 import com.gymtracker.ui.components.SetChip
 import com.gymtracker.ui.components.TextConfirmDialog
+import com.gymtracker.ui.components.photoFile
 import com.gymtracker.ui.icons.pencilIcon
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.formatDateFull
@@ -153,7 +154,8 @@ fun ExerciseCardScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Фото read-only: правка только в форме; тап по снимку открывает полноэкранный
-            // просмотр (без правки). Заглушка без фото не кликабельна.
+            // просмотр (без правки). Заглушка — без фото или при отсутствующем файле — не кликабельна.
+            val photo = photoFile(state.imagePath)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -162,12 +164,12 @@ fun ExerciseCardScreen(
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.photo)
                     .testTag(TAG_CARD_PHOTO)
-                    .then(if (state.imagePath != null) Modifier.clickable { vm.openPhotoViewer() } else Modifier),
+                    .then(if (photo != null) Modifier.clickable { vm.openPhotoViewer() } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                if (state.imagePath != null) {
+                if (photo != null) {
                     AsyncImage(
-                        model = File(state.imagePath),
+                        model = photo,
                         contentDescription = "Фото упражнения",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -283,7 +285,7 @@ fun ExerciseCardScreen(
     }
 
     // C3: полноэкранный просмотр снимка (без правки). Свайп вверх или «назад» закрывает.
-    if (state.showPhotoViewer && state.imagePath != null) {
+    if (state.showPhotoViewer && photoFile(state.imagePath) != null) {
         var accUp by remember { mutableStateOf(0f) }
         Dialog(
             onDismissRequest = { vm.closePhotoViewer() },

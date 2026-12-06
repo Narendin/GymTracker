@@ -100,7 +100,9 @@ class ChangesViewModel(private val repo: GymRepository) : ViewModel() {
     }
 
     // ——— E2 ———
+    /** Открытие группы: строки фото без файла удаляются до показа сетки. */
     fun openGroupPhotos(id: Long, name: String) {
+        viewModelScope.launch { repo.reconcileGroupPhotos(id) }
         openGroup.value = id to name
         selected.value = emptyList()
         viewIndex.value = null
@@ -149,19 +151,21 @@ class ChangesViewModel(private val repo: GymRepository) : ViewModel() {
         compare.value = emptyList()
     }
 
-    fun addFromCamera(resolver: ContentResolver, uri: Uri) {
-        addPhotoFromUri(resolver, uri)
+    fun addFromCamera(resolver: ContentResolver, uri: Uri, sourceFile: java.io.File) {
+        addPhotoFromUri(resolver, uri, sourceFile)
     }
 
     fun addFromGallery(resolver: ContentResolver, uri: Uri) {
-        addPhotoFromUri(resolver, uri)
+        addPhotoFromUri(resolver, uri, null)
     }
 
-    private fun addPhotoFromUri(resolver: ContentResolver, uri: Uri) {
+    private fun addPhotoFromUri(resolver: ContentResolver, uri: Uri, sourceFile: java.io.File?) {
         val group = openGroup.value?.first ?: return
         viewModelScope.launch {
             val path = repo.importPhoto(resolver, uri)
             repo.addChangePhoto(group, path)
+            // Временный снимок камеры удаляется сразу после успешного копирования.
+            sourceFile?.delete()
         }
     }
 
