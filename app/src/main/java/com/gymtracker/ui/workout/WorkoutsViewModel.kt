@@ -43,7 +43,7 @@ data class BlockUi(
     val imagePath: String?,
     val sets: List<com.gymtracker.data.SetEntry>,
     val isActive: Boolean,
-    /** «↻» видна только на последнем завершённом блоке при отсутствии активного упражнения (A3a). */
+    /** «↻» видна в раскрытом завершённом блоке: тап делает его дополнительным активным (A3n). */
     val showResume: Boolean,
     val isBodyweight: Boolean,
     /** Вес тренажёра упражнения в кг; 0 — веса тренажёра нет. */
@@ -57,6 +57,16 @@ data class BlockUi(
     val isPlanned: Boolean,
     /** Плановый блок в фокусе (A3f): в строке кнопки «Начать упражнение» и «Удалить». */
     val isFocused: Boolean,
+    /** Поля ввода активного блока: у каждого активного блока свои повторы и вес. */
+    val inputs: BlockInputs = BlockInputs(),
+)
+
+/** Поля ввода блока: повторы, добавочный вес и признак подстановки веса
+ *  (акцентная рамка поля). Живут по id блока: активных блоков может быть несколько. */
+data class BlockInputs(
+    val reps: String = "",
+    val weight: String = "",
+    val prefilled: Boolean = false,
 )
 
 data class SessionUi(
@@ -69,12 +79,9 @@ data class SessionUi(
     val plannedCount: Int,
     /** Шаблон, по которому запущена сессия; null — тренировка без шаблона. */
     val templateId: Long? = null,
-    val activeBlockId: Long?,
+    /** Id активных блоков: активных может быть несколько, чередование свободное (A3n). */
+    val activeBlockIds: List<Long>,
     val blocks: List<BlockUi>,
-    val repsInput: String,
-    val weightInput: String,
-    /** Подставленное значение (вес из прошлого подхода) — акцентная рамка поля. */
-    val weightPrefilled: Boolean,
     /** Комментарий тренировки; null — комментария нет, строка показывает подсказ. */
     val comment: String?,
     /** Точка отсчёта секундомера отдыха: время последнего добавленного подхода,
@@ -149,15 +156,8 @@ private data class Base(
 
 private data class Sext(
     val blocks: List<BlockWithExercise>,
-    val blockId: Long,
-    val exerciseId: Long,
-    val exerciseName: String,
-    val isBodyweight: Boolean,
-    /** Вес тренажёра активного упражнения в кг. */
-    val machineWeight: Double,
-    val reps: String,
-    val weight: String,
-    val prefilled: Boolean,
+    /** Поля ввода активных блоков по id блока. */
+    val inputs: Map<Long, BlockInputs>,
     val confirm: Boolean,
     val toggled: Set<Long>,
     /** Плановый блок в фокусе (A3f); 0 — фокуса нет. */
@@ -177,9 +177,9 @@ private data class EditState(
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
 
-    private val repsInput = MutableStateFlow("")
-    private val weightInput = MutableStateFlow("")
-    private val weightPrefilled = MutableStateFlow(true)
+    // Поля ввода активных блоков по id блока: у нескольких активных блоков
+    // поля свои, ввод в одном не влияет на другой.
+    private val blockInputs = MutableStateFlow<Map<Long, BlockInputs>>(emptyMap())
     private val finishConfirm = MutableStateFlow(false)
     private val noSetsBlockId = MutableStateFlow<Long?>(null)
     // id блоков, чьё раскрытие переключил пользователь (тап по строке): у активного блока
@@ -232,10 +232,12 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         val session = repo.activeSessionOnce()
                         if (session != null) {
                             val newBlockId = repo.addExerciseToSession(session.id, picked)
-                            // Новый активный блок раскрыт по умолчанию.
+                            // Новый активный блок раскрыт по умолчанию; остальные
+                            // активные блоки не меняются (A3n).
                             toggledBlocks.value = toggledBlocks.value - newBlockId
                             val exercise = repo.exerciseByIdOnce(picked)
                             prefillFor(
+                                newBlockId,
                                 picked,
                                 exercise?.isBodyweight ?: false,
                                 exercise?.machineWeightKg ?: 0.0,
@@ -256,20 +258,26 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         }
     }
 
-    private suspend fun prefillFor(exerciseId: Long, isBodyweight: Boolean, machineKg: Double = 0.0) {
-        if (isBodyweight) {
-            val lastR = repo.lastRepsForExercise(exerciseId)
-            weightInput.value = ""
-            repsInput.value = lastR?.toString() ?: "10"
-            weightPrefilled.value = false
+    /** Подставить поля ввода блока из последнего подхода этого упражнения. */
+    private suspend fun prefillFor(
+        blockId: Long,
+        exerciseId: Long,
+        isBodyweight: Boolean,
+        machineKg: Double = 0.0,
+    ) {
+        val lastR = repo.lastRepsForExercise(exerciseId)
+        val inputs = if (isBodyweight) {
+            BlockInputs(reps = lastR?.toString() ?: "10")
         } else {
             val lastW = repo.lastWeightForExercise(exerciseId)
-            val lastR = repo.lastRepsForExercise(exerciseId)
             // Поле — добавочный вес: из хранимой суммы вычитается вес тренажёра.
-            weightInput.value = lastW?.let { formatWeight(additionalWeight(it, machineKg)) } ?: ""
-            repsInput.value = lastR?.toString() ?: "10"
-            weightPrefilled.value = true
+            BlockInputs(
+                reps = lastR?.toString() ?: "10",
+                weight = lastW?.let { formatWeight(additionalWeight(it, machineKg)) } ?: "",
+                prefilled = true,
+            )
         }
+        blockInputs.value = blockInputs.value + (blockId to inputs)
     }
 
     /** Пункты листа старта (A9) по русскому алфавиту: порядок считает Kotlin. */
@@ -313,22 +321,12 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 val queries = combine(
                     combine(
                         repo.blocksForSession(session.id),
-                        repsInput,
-                        weightInput,
-                        weightPrefilled,
+                        blockInputs,
                         finishConfirm,
-                    ) { blocks, reps, weight, prefilled, confirm ->
-                        val active = blocks.firstOrNull { it.block.status == BlockStatus.ACTIVE }
+                    ) { blocks, inputs, confirm ->
                         Sext(
                             blocks = blocks,
-                            blockId = active?.block?.id ?: 0L,
-                            exerciseId = active?.block?.exerciseId ?: 0L,
-                            exerciseName = active?.exercise?.name ?: "",
-                            isBodyweight = active?.exercise?.isBodyweight ?: false,
-                            machineWeight = active?.exercise?.machineWeightKg ?: 0.0,
-                            reps = reps,
-                            weight = weight,
-                            prefilled = prefilled,
+                            inputs = inputs,
                             confirm = confirm,
                             toggled = emptySet(),
                             focus = 0L,
@@ -352,9 +350,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                     val sessionUi = buildSessionUi(
                         session,
                         q.blocks,
-                        q.reps,
-                        q.weight,
-                        q.prefilled,
+                        q.inputs,
                         q.toggled,
                         base.lastSetMillis,
                         q.focus,
@@ -394,7 +390,10 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
      * первые 3 тренировки. Лист открыт, пока его блок — активный блок сессии.
      */
     private fun buildInfoUi(q: Sext, infoId: Long, rows: List<ExerciseHistorySessionRow>): InfoUi? {
-        if (infoId == 0L || infoId != q.blockId) return null
+        if (infoId == 0L) return null
+        // Лист живёт, пока его блок — активный: завершение блока закрывает лист.
+        val entry = q.blocks.firstOrNull { it.block.id == infoId } ?: return null
+        if (entry.block.status != BlockStatus.ACTIVE) return null
         val sessions = rows.groupBy { it.sessionId }.values.take(3).map { list ->
             InfoSessionUi(
                 startMillis = list.first().startMillis,
@@ -410,10 +409,10 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             )
         }
         return InfoUi(
-            blockId = q.blockId,
-            exerciseName = q.exerciseName,
-            isBodyweight = q.isBodyweight,
-            machineWeightKg = q.machineWeight,
+            blockId = infoId,
+            exerciseName = entry.exercise.name,
+            isBodyweight = entry.exercise.isBodyweight,
+            machineWeightKg = entry.exercise.machineWeightKg,
             sessions = sessions,
         )
     }
@@ -426,7 +425,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun infoRows(queries: Flow<Sext>): Flow<List<ExerciseHistorySessionRow>> =
         combine(queries, infoBlockId) { q, infoId ->
-            if (infoId == 0L) 0L else q.exerciseId
+            if (infoId == 0L) 0L
+            else q.blocks.firstOrNull { it.block.id == infoId }?.block?.exerciseId ?: 0L
         }.distinctUntilChanged().flatMapLatest { exId ->
             if (exId == 0L) flowOf(emptyList())
             else repo.lastExerciseSessions(exId)
@@ -435,19 +435,17 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     private fun buildSessionUi(
         session: WorkoutSession,
         blocks: List<BlockWithExercise>,
-        reps: String,
-        weight: String,
-        prefilled: Boolean,
+        inputs: Map<Long, BlockInputs>,
         toggled: Set<Long>,
         lastSetMillis: Long?,
         focus: Long,
     ): SessionUi {
-        // Начатые и завершённые блоки идут по порядку добавления, плановые — после них,
-        // по порядку добавления (шаблонные при старте и добавленные вручную).
+        // Начатые и завершённые блоки: завершённые сверху, активные в порядке
+        // начала (A3n); внутри каждой группы — порядок добавления. Плановые идут
+        // после них, по порядку добавления (шаблонные при старте и добавленные вручную).
         val started = blocks.filter { it.block.status != BlockStatus.PLANNED }
+            .sortedBy { if (it.block.status == BlockStatus.DONE) 0 else 1 }
         val planned = blocks.filter { it.block.status == BlockStatus.PLANNED }
-        val activeId = started.firstOrNull { it.block.status == BlockStatus.ACTIVE }?.block?.id
-        val lastDoneId = started.filter { it.block.status == BlockStatus.DONE }.maxOfOrNull { it.block.id }
         val blocksUi = (started + planned).map { b ->
             val isActive = b.block.status == BlockStatus.ACTIVE
             val isPlanned = b.block.status == BlockStatus.PLANNED
@@ -458,10 +456,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 imagePath = b.exercise.imagePath,
                 sets = b.sets.sortedBy { it.orderInExercise },
                 isActive = isActive,
-                // A3a: «↻» только на последнем завершённом блоке и только когда
-                // активного упражнения нет — иначе возобновление даёт два активных блока.
-                showResume = activeId == null &&
-                    b.block.status == BlockStatus.DONE && b.block.id == lastDoneId,
+                // A3n: «↻» на каждом завершённом блоке, даже когда активные есть.
+                showResume = b.block.status == BlockStatus.DONE,
                 isBodyweight = b.exercise.isBodyweight,
                 machineWeightKg = b.exercise.machineWeightKg,
                 // Активный раскрыт по умолчанию (и после восстановления сессии),
@@ -471,6 +467,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 comment = b.block.comment,
                 isPlanned = isPlanned,
                 isFocused = isPlanned && focus == b.block.id,
+                // Поля ввода живут у активных блоков; у остальных — пустые.
+                inputs = if (isActive) inputs[b.block.id] ?: BlockInputs() else BlockInputs(),
             )
         }
         return SessionUi(
@@ -479,11 +477,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             exerciseCount = started.size,
             plannedCount = planned.size,
             templateId = session.templateId,
-            activeBlockId = blocksUi.firstOrNull { it.isActive }?.blockId,
+            activeBlockIds = blocksUi.filter { it.isActive }.map { it.blockId },
             blocks = blocksUi,
-            repsInput = reps,
-            weightInput = weight,
-            weightPrefilled = prefilled,
             comment = session.comment,
             restAnchorMillis = lastSetMillis ?: session.startMillis,
         )
@@ -494,6 +489,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             repo.startSession()
             // Новая сессия: подходов нет, секундомер отдыха считает от её старта.
             lastSetMillis.value = null
+            blockInputs.value = emptyMap()
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
             plannedFocusBlockId.value = 0L
@@ -531,6 +527,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         viewModelScope.launch {
             repo.startSessionFromTemplate(templateId)
             lastSetMillis.value = null
+            blockInputs.value = emptyMap()
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
             plannedFocusBlockId.value = 0L
@@ -562,7 +559,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             val session = uiState.value.session ?: return@launch
             val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return@launch
             repo.resumeBlock(blockId)
-            prefillFor(block.exerciseId, block.isBodyweight, block.machineWeightKg)
+            prefillFor(blockId, block.exerciseId, block.isBodyweight, block.machineWeightKg)
             // Начатый блок активен и раскрыт: поля и кнопки нужны сразу.
             toggledBlocks.value = toggledBlocks.value - blockId
         }
@@ -583,22 +580,25 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             else toggledBlocks.value + blockId
     }
 
-    fun setRepsInput(text: String) {
-        repsInput.value = text
+    /** Ввод поля «Повторы» блока: поля каждого активного блока свои (A3n). */
+    fun setRepsInput(blockId: Long, text: String) {
+        val current = blockInputs.value[blockId] ?: BlockInputs()
+        blockInputs.value = blockInputs.value + (blockId to current.copy(reps = text))
     }
 
-    fun setWeightInput(text: String) {
-        weightInput.value = text
-        weightPrefilled.value = false
+    /** Ввод поля «Вес» блока; ручной ввод снимает подстановку. */
+    fun setWeightInput(blockId: Long, text: String) {
+        val current = blockInputs.value[blockId] ?: BlockInputs()
+        blockInputs.value = blockInputs.value + (blockId to current.copy(weight = text, prefilled = false))
     }
 
-    fun addSet() {
+    fun addSet(blockId: Long) {
         val session = uiState.value.session ?: return
-        val active = session.activeBlockId ?: return
-        val block = session.blocks.firstOrNull { it.blockId == active } ?: return
-        val reps = repsInput.value.toIntOrNull() ?: 10
+        val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return
+        val inputs = blockInputs.value[blockId] ?: return
+        val reps = inputs.reps.toIntOrNull() ?: 10
         if (reps <= 0) return
-        val additional = weightInput.value.replace(',', '.').toDoubleOrNull() ?: 0.0
+        val additional = inputs.weight.replace(',', '.').toDoubleOrNull() ?: 0.0
         // В подход пишется сумма: вес тренажёра плюс добавочный вес; у упражнения
         // без дополнительного веса вес подхода равен весу тренажёра.
         val stored = if (block.isBodyweight) {
@@ -609,14 +609,14 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         // Момент добавления подхода — новая точка отсчёта секундомера отдыха.
         lastSetMillis.value = System.currentTimeMillis()
         viewModelScope.launch {
-            repo.addSet(active, reps, stored)
+            repo.addSet(blockId, reps, stored)
             // Следующий подход подставляет добавочный вес этого подхода;
             // раскрытие блока не меняем.
-            if (!block.isBodyweight) {
-                weightInput.value = formatWeight(additional)
-            }
-            weightPrefilled.value = true
-            repsInput.value = reps.toString()
+            blockInputs.value = blockInputs.value + (blockId to inputs.copy(
+                reps = reps.toString(),
+                weight = if (block.isBodyweight) inputs.weight else formatWeight(additional),
+                prefilled = true,
+            ))
         }
     }
 
@@ -659,7 +659,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             val session = uiState.value.session ?: return@launch
             val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return@launch
             repo.resumeBlock(blockId)
-            prefillFor(block.exerciseId, block.isBodyweight, block.machineWeightKg)
+            prefillFor(blockId, block.exerciseId, block.isBodyweight, block.machineWeightKg)
             // Возобновлённый блок активен и раскрыт: поля и кнопки нужны сразу.
             toggledBlocks.value = toggledBlocks.value - blockId
         }
@@ -689,6 +689,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 repo.completeSession(sessionId)
             }
             finishConfirm.value = false
+            blockInputs.value = emptyMap()
             toggledBlocks.value = emptySet()
             commentDialog.value = null
             infoBlockId.value = 0L
@@ -833,7 +834,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     /** Открыть лист истории: только для активного блока, иконка в раскрытом блоке. */
     fun openInfo(blockId: Long) {
         val session = uiState.value.session ?: return
-        if (session.activeBlockId == blockId) {
+        if (blockId in session.activeBlockIds) {
             infoBlockId.value = blockId
         }
     }

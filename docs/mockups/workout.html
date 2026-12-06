@@ -107,8 +107,10 @@
       <div class="label">A3. Активная сессия — завершённые блоки свёрнуты в одну строку (миниатюра, название),
       подходы и тоннаж не показаны; тап по строке переключает раскрытие у активного и завершённого блока;
       активный по умолчанию раскрыт (вес подставляется из последнего подхода, акцентная рамка поля),
-      сворачивается тем же тапом, акцентная рамка сохраняется. «↻» не показывается, пока есть активное
-      упражнение; нижние кнопки скрыты. Пустой комментарий упражнения — подсказ «Добавить комментарий».
+      сворачивается тем же тапом, акцентная рамка сохраняется. «↻» показывается в раскрытом блоке каждого
+      завершённого упражнения и делает его дополнительным активным (A3n); «Завершить тренировку» скрыт,
+      под активным блоком — кнопка «Добавить упражнение» (A3n).
+      Пустой комментарий упражнения — подсказ «Добавить комментарий».
       Иконка «i» — оранжевая, только в раскрытом активном блоке, тап открывает лист истории (A3l).
       Секундомер — время с последнего добавленного подхода; виден на A2, A3, A3a</div>
     </div>
@@ -141,6 +143,125 @@
       Свёрнутый блок комментария упражнения не показывает; комментарий тренировки над блоками остаётся</div>
     </div>
 
+    <!-- A3n. Несколько активных упражнений (issue #81) -->
+    <div>
+      <div class="screen" style="height:920px">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">01:23.4</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 3 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">40</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим ногами в тренажере</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">10 × 120 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">10</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">120</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="btn btnPrimary" style="margin-top:6px">Добавить упражнение</div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3n. Несколько активных упражнений (issue #81). Активных блоков может
+      быть несколько: каждый раскрыт, с акцентной рамкой, чипами подходов, комментарием упражнения, своими
+      полями и кнопками «Добавить подход» и «Завершить упражнение»; завершённые свёрнуты в строки.
+      «Завершить упражнение» завершает только этот блок и сворачивает его в строку, остальные активные
+      продолжают работу. Порядок: завершённые сверху, активные в порядке начала. «Добавить упражнение» под
+      активными блоками (пока есть активные, «Завершить тренировку» скрыт, как сейчас) открывает A4,
+      выбранное упражнение становится дополнительным активным блоком в конце списка, остальные не меняются;
+      «Начать упражнение» у планового блока (A3f) работает так же. Возобновление завершённого упражнения:
+      «↻» на каждом завершённом блоке делает его дополнительным активным (A3a). Секундомер отдыха не
+      меняется — отсчёт от последнего подхода в любом упражнении. Экран показан увеличенным: на телефоне
+      при нескольких раскрытых активных блоках список прокручивается</div>
+    </div>
+
+    <!-- A3n. Три и более активных блоков: прокрутка -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">02:41.8</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 4 упражнения</div>
+        <div class="content">
+          <div class="exBlock">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span></div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Тяга горизонтального блока сидя</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">8 × 40 кг</span>
+              <span class="chip">8 × 40 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">40</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим ногами в тренажере</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">10 × 120 кг</span>
+            </div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">10</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">120</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Подтягивания</span></div>
+            <div class="chips">
+              <span class="chip">12 повт.</span>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="workout"></div>
+      </div>
+      <div class="label">A3n. Три и более активных блоков — список прокручивается, автоматически активные
+      блоки не сворачиваются; сворачивание любого блока (в том числе активного) — только тапом по его
+      строке, у свёрнутого активного сохраняется акцентная рамка. Плановые блоки остаются под всеми
+      (A3p)</div>
+    </div>
+
     <!-- A3a. Нет активного упражнения, все завершены -->
     <div>
       <div class="screen">
@@ -166,8 +287,9 @@
         <div class="tabbar" data-active="workout"></div>
       </div>
       <div class="label">A3a. Нет активного упражнения — нижние кнопки возвращаются. «↻» стоит внутри
-      последнего завершённого блока (он раскрыт тапом по строке, остальные свёрнуты); тап по «↻» делает блок
-      активным и раскрывает его. При наличии активного упражнения «↻» не показывается</div>
+      раскрытого завершённого блока (остальные свёрнуты); тап по «↻» делает блок дополнительным активным
+      и раскрывает его. «↻» показывается на каждом завершённом блоке, в том числе когда активные
+      упражнения есть (A3n)</div>
     </div>
 
     <!-- A3b. Диалог правки подхода -->
@@ -377,8 +499,8 @@
       </div>
       <div class="label">A3f. Плановая строка в фокусе — тап даёт пунктирную акцентную рамку и кнопки
       «Начать упражнение» и «Удалить»; фокус только у одной строки, повторный тап снимает фокус.
-      «Начать упражнение» делает блок активным (A3), «Удалить» убирает упражнение из сессии, шаблон не
-      меняется. Фокус — состояние экрана, в базу не пишется</div>
+      «Начать упражнение» делает блок дополнительным активным (A3n), остальные активные не трогает,
+      «Удалить» убирает упражнение из сессии, шаблон не меняется. Фокус — состояние экрана, в базу не пишется</div>
     </div>
 
     <!-- A3p. Тренировка без шаблона -->
