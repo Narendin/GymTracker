@@ -403,6 +403,22 @@ abstract class FlowTestBase(
         compose.onNodeWithTag(tag).performTextInput(text)
     }
 
+    /** Ввод в числовое поле блока по порядку: у нескольких активных блоков
+     *  поля свои, узлы с одинаковым тегом идут по порядку блоков. */
+    protected fun typeInto(tag: String, text: String, index: Int) {
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size > index
+        }
+        val node = compose.onAllNodesWithTag(tag).get(index)
+        try {
+            node.performScrollTo()
+        } catch (_: Throwable) {
+            // Прокрутка не нужна: элемент вне прокручиваемого контейнера.
+        }
+        node.performTextClearance()
+        node.performTextInput(text)
+    }
+
     protected fun tapText(text: String) {
         compose.waitUntil(30_000) { exists(text) }
         val node = compose.onNodeWithText(text)

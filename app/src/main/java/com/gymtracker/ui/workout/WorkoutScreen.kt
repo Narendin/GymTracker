@@ -250,16 +250,19 @@ fun WorkoutScreen(
                         vm = vm,
                     )
                 }
-                if (session.activeBlockId == null) {
-                    // A3a: нет активного упражнения — нижние кнопки возвращаются.
-                    PrimaryButton(
-                        "Добавить упражнение",
-                        onClick = {
-                            vm.openPickerTarget()
-                            onOpenPicker()
-                        },
-                        modifier = Modifier.testTag(TAG_ADD_EXERCISE),
-                    )
+                // A3n: «Добавить упражнение» работает и при активных блоках —
+                // выбранное упражнение становится дополнительным активным,
+                // остальные активные не меняются.
+                PrimaryButton(
+                    "Добавить упражнение",
+                    onClick = {
+                        vm.openPickerTarget()
+                        onOpenPicker()
+                    },
+                    modifier = Modifier.testTag(TAG_ADD_EXERCISE),
+                )
+                if (session.activeBlockIds.isEmpty()) {
+                    // A3a: нет активного упражнения — завершение тренировки доступно.
                     OutlinedButton(
                         "Завершить тренировку",
                         onClick = { vm.completeWorkout() },
@@ -660,8 +663,8 @@ private fun ExerciseBlockCard(
                 if (block.isBodyweight) {
                     NumericField(
                         label = "Повторы",
-                        value = session.repsInput,
-                        onValueChange = { vm.setRepsInput(it) },
+                        value = block.inputs.reps,
+                        onValueChange = { vm.setRepsInput(block.blockId, it) },
                         accentBorder = false,
                         testTag = TAG_REPS,
                         modifier = Modifier.fillMaxWidth(),
@@ -673,8 +676,8 @@ private fun ExerciseBlockCard(
                     ) {
                         NumericField(
                             label = "Повторы",
-                            value = session.repsInput,
-                            onValueChange = { vm.setRepsInput(it) },
+                            value = block.inputs.reps,
+                            onValueChange = { vm.setRepsInput(block.blockId, it) },
                             accentBorder = false,
                             testTag = TAG_REPS,
                             modifier = Modifier.weight(1f),
@@ -682,9 +685,9 @@ private fun ExerciseBlockCard(
                         NumericField(
                             // С весом тренажёра поле — добавочный вес: «Вес 45 кг +».
                             label = weightLabel(block.machineWeightKg),
-                            value = session.weightInput,
-                            onValueChange = { vm.setWeightInput(it) },
-                            accentBorder = session.weightPrefilled,
+                            value = block.inputs.weight,
+                            onValueChange = { vm.setWeightInput(block.blockId, it) },
+                            accentBorder = block.inputs.prefilled,
                             testTag = TAG_WEIGHT,
                             modifier = Modifier.weight(1f),
                         )
@@ -693,7 +696,7 @@ private fun ExerciseBlockCard(
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton(
                     "Добавить подход",
-                    onClick = { vm.addSet() },
+                    onClick = { vm.addSet(block.blockId) },
                     modifier = Modifier.testTag(TAG_ADD_SET),
                 )
                 Spacer(Modifier.height(8.dp))
