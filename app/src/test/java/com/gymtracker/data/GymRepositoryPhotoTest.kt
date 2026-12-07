@@ -243,6 +243,7 @@ private class FakeCatalogDao : CatalogDao {
 
     override fun exercisesByArea(areaId: Long, query: String): kotlinx.coroutines.flow.Flow<List<Exercise>> = throw NotImplementedError()
     override fun exercisesAll(query: String): kotlinx.coroutines.flow.Flow<List<Exercise>> = throw NotImplementedError()
+    override fun exercisesWithoutPrimary(): kotlinx.coroutines.flow.Flow<List<Exercise>> = throw NotImplementedError()
     override fun muscleLabels(): kotlinx.coroutines.flow.Flow<List<MuscleLabel>> = throw NotImplementedError()
     override fun areaExerciseRows(areaId: Long): kotlinx.coroutines.flow.Flow<List<AreaExerciseRow>> = throw NotImplementedError()
     override suspend fun setExerciseHidden(id: Long, hidden: Boolean) = throw NotImplementedError()

@@ -223,6 +223,8 @@ class GymRepository(
         catalogDao.exercisesByArea(areaId, query)
     /** A4: фильтр «Все» — упражнения всех областей. */
     fun exercisesAll(query: String): Flow<List<Exercise>> = catalogDao.exercisesAll(query)
+    /** C1: упражнения без основной мышцы — блок «Не задано». */
+    fun exercisesWithoutPrimary(): Flow<List<Exercise>> = catalogDao.exercisesWithoutPrimary()
     fun muscleLabels(): Flow<List<MuscleLabel>> = catalogDao.muscleLabels()
     /** C1: строки связей мышца→упражнение области; фильтр и уборка дублей — на стороне ViewModel. */
     fun areaExerciseRows(areaId: Long): Flow<List<AreaExerciseRow>> =

@@ -52,7 +52,19 @@ data class ExerciseFormUiState(
     val isBodyweight: Boolean = false,
     /** Вес тренажёра (кг) текстом; пустая строка — 0. */
     val machineWeightText: String = "",
+    /** Диалог выхода с несохранёнными изменениями открыт. */
+    val showLeaveDialog: Boolean = false,
 )
+
+/**
+ * Валидация обязательных полей формы: название и хотя бы одна основная мышца.
+ * Возвращает сообщение об ошибке или null, если форма валидна.
+ */
+fun formValidationError(name: String, primaryIds: List<Long>): String? {
+    if (name.trim().isEmpty()) return "Введите название"
+    if (primaryIds.isEmpty()) return "Выберите хотя бы одну основную мышцу"
+    return null
+}
 
 /** C3 — карточка упражнения; C2/C3c — форма создания/редактирования; лист фото (C3a) — в форме. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -60,6 +72,9 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
 
     private val card = MutableStateFlow(ExerciseCardUiState())
     private val form = MutableStateFlow(ExerciseFormUiState())
+
+    /** Снимок формы при открытии: сравнение с ним определяет несохранённые изменения. */
+    private var formBaseline: ExerciseFormUiState? = null
 
     val cardState: StateFlow<ExerciseCardUiState> = card
         .flatMapLatest { state ->
@@ -172,12 +187,14 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
         viewModelScope.launch {
             // Порядок для формы — по алфавиту; порядок каталога остаётся на экране мышц.
             val muscles = repo.allMuscles().first().sortedBy { russianAlphaKey(it.name) }
-            form.value = ExerciseFormUiState(
+            val state = ExerciseFormUiState(
                 open = true,
                 editingId = null,
                 primaryIds = listOfNotNull(initialMuscleId),
                 allMuscles = muscles,
             )
+            form.value = state
+            formBaseline = state
         }
     }
 
@@ -186,7 +203,7 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
             val exercise = repo.exerciseByIdOnce(exerciseId)
             val muscles = repo.allMuscles().first().sortedBy { russianAlphaKey(it.name) }
             val links = repo.linksForExercise(exerciseId).first()
-            form.value = ExerciseFormUiState(
+            val state = ExerciseFormUiState(
                 open = true,
                 editingId = exerciseId,
                 name = exercise?.name ?: "",
@@ -201,11 +218,45 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                     ?.let { formatWeight(it) }
                     ?: "",
             )
+            form.value = state
+            formBaseline = state
         }
     }
 
     fun closeForm() {
-        form.value = form.value.copy(open = false)
+        form.value = form.value.copy(open = false, showLeaveDialog = false)
+        formBaseline = null
+    }
+
+    /**
+     * Выход из формы: если есть несохранённые изменения — открыть диалог
+     * подтверждения и вернуть true (выход не выполнен), иначе false.
+     */
+    fun requestLeave(): Boolean {
+        if (!hasUnsavedChanges()) return false
+        form.value = form.value.copy(showLeaveDialog = true)
+        return true
+    }
+
+    fun cancelLeave() {
+        form.value = form.value.copy(showLeaveDialog = false)
+    }
+
+    /** «Выйти без сохранения»: изменения отбрасываются, форма закрывается. */
+    fun discardLeave() {
+        closeForm()
+    }
+
+    /** Форма изменена относительно снимка при открытии; мышцы сравниваются как множества. */
+    private fun hasUnsavedChanges(): Boolean {
+        val base = formBaseline ?: return false
+        val current = form.value
+        return current.name != base.name ||
+            current.photoPath != base.photoPath ||
+            current.primaryIds.toSet() != base.primaryIds.toSet() ||
+            current.secondaryIds.toSet() != base.secondaryIds.toSet() ||
+            current.isBodyweight != base.isBodyweight ||
+            current.machineWeightText != base.machineWeightText
     }
 
     fun setFormName(value: String) {
@@ -236,10 +287,16 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
         form.value = form.value.copy(machineWeightText = value)
     }
 
-    fun saveForm() {
+    /**
+     * Сохранение формы. Возвращает сообщение об ошибке валидации или null,
+     * если сохранение запущено (пустое название и отсутствие основной мышцы
+     * отклоняются: exercise без основной мышцы теряется — не находится ни на
+     * экране мышц, ни в выборе тренировки).
+     */
+    fun saveForm(): String? {
         val state = form.value
+        formValidationError(state.name, state.primaryIds)?.let { return it }
         val name = state.name.trim()
-        if (name.isEmpty()) return
         // Пустое или нечисловое значение — вес тренажёра 0.
         val machine = state.machineWeightText.replace(',', '.').toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
         viewModelScope.launch {
@@ -249,7 +306,9 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
             } else {
                 repo.updateExercise(id, name, state.primaryIds, state.secondaryIds, state.photoPath, state.isBodyweight, machine)
             }
-            form.value = form.value.copy(open = false)
+            formBaseline = null
+            form.value = form.value.copy(open = false, showLeaveDialog = false)
         }
+        return null
     }
 }

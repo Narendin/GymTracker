@@ -44,6 +44,7 @@ import coil.compose.AsyncImage
 import com.gymtracker.ui.components.OutlinedButton
 import com.gymtracker.ui.components.PrimaryButton
 import com.gymtracker.ui.components.ScreenTitle
+import com.gymtracker.ui.components.TextConfirmDialog
 import com.gymtracker.ui.components.photoFile
 import com.gymtracker.ui.components.textKeyboardOptions
 import com.gymtracker.ui.theme.LocalGymPalette
@@ -64,6 +65,10 @@ const val TAG_FORM_MACHINE_WEIGHT = "form_machine_weight"
 const val TAG_FORM_BACK = "form_back"
 /** Фото в форме — тап открывает лист источника (C3a). */
 const val TAG_FORM_PHOTO = "form_photo"
+/** Диалог выхода с несохранёнными изменениями. */
+const val TAG_LEAVE_DISCARD = "leave_discard"
+const val TAG_LEAVE_CANCEL = "leave_cancel"
+const val TAG_LEAVE_MESSAGE = "leave_message"
 
 /** C2/C3c — форма упражнения: фото, название, основные и вторичные мышцы, «Сохранить». */
 @Composable
@@ -74,6 +79,7 @@ fun ExerciseFormScreen(
     onCamera: () -> Unit,
     onGallerySource: (String) -> Unit,
     onGalleryFailure: (String) -> Unit,
+    onValidationError: (String) -> Unit,
 ) {
     val state by vm.formState.collectAsState()
     val palette = LocalGymPalette.current
@@ -85,7 +91,8 @@ fun ExerciseFormScreen(
     Column(Modifier.fillMaxWidth()) {
         BackHeaderLocal(
             if (editing) "← Карточка упражнения" else "← Мышцы",
-            onClick = onBack,
+            // С несохранёнными изменениями выход открывает диалог подтверждения.
+            onClick = { if (!vm.requestLeave()) onBack() },
         )
         ScreenTitle(if (editing) "Редактировать упражнение" else "Новое упражнение")
 
@@ -255,14 +262,32 @@ fun ExerciseFormScreen(
             PrimaryButton(
                 "Сохранить",
                 onClick = {
-                    vm.saveForm()
-                    onSaved()
+                    // Ошибка валидации (нет основной мышцы) — сообщение снизу, форма остаётся.
+                    val error = vm.saveForm()
+                    if (error == null) onSaved() else onValidationError(error)
                 },
                 modifier = Modifier.testTag(TAG_SAVE),
                 enabled = state.name.isNotBlank(),
             )
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (state.showLeaveDialog) {
+        TextConfirmDialog(
+            title = "Выйти без сохранения?",
+            message = "Изменения формы не сохранены.",
+            primaryText = "Выйти без сохранения",
+            secondaryText = "Отмена",
+            onPrimary = {
+                vm.discardLeave()
+                onBack()
+            },
+            onSecondary = { vm.cancelLeave() },
+            primaryTag = TAG_LEAVE_DISCARD,
+            secondaryTag = TAG_LEAVE_CANCEL,
+            messageTag = TAG_LEAVE_MESSAGE,
+        )
     }
 
     if (showSheet) {
