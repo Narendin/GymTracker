@@ -1,7 +1,7 @@
-﻿  :root{
+  :root{
     --bg:#15171b; --panel:#1d2026; --panel2:#232730; --text:#e9ecef;
     --muted:#8b93a1; --accent:#2ec4a0; --accentDark:#1b8f74; --line:#2b3039;
-    --info:#f79a3e;
+    --info:#f79a3e; --indication:#a8f0dd;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{background:#0c0d10; color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; padding:24px;}
@@ -54,6 +54,13 @@
   .btnSmallAccent{color:var(--accent); border:1px solid var(--accent); background:transparent;}
   .btnSmallDanger{color:#e06660; border:1px solid #7a3b3b; background:transparent;}
   .btnSmallRight{margin-left:auto;}
+  /* Индикация нажатия (демо в workout.html): оверлей нажатия и вспышка после тапа. */
+  .btnPressed{position:relative;}
+  .btnPressed::after{content:""; position:absolute; inset:0; border-radius:inherit;
+    background:#0d1116; opacity:.5;}
+  .btnPressedMint::after{background:var(--indication);}
+  .btnFlashAccent{background:#0d1116; color:var(--accent);}
+  .btnFlashMint{background:var(--indication); color:#0d1116; border:1px solid var(--indication);}
   .dialog{position:absolute; left:16px; right:16px; top:240px; background:#22262d; border-radius:16px;
     padding:16px; border:1px solid var(--line); z-index:3;}
   .dialogTitle{font-size:17px; font-weight:600; margin-bottom:12px; text-align:center;}

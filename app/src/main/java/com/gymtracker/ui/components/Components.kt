@@ -3,7 +3,10 @@ package com.gymtracker.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +24,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -40,6 +49,7 @@ import coil.compose.AsyncImage
 import com.gymtracker.ui.theme.LocalGymPalette
 import com.gymtracker.util.PHOTO_ASPECT_H
 import com.gymtracker.util.PHOTO_ASPECT_W
+import kotlinx.coroutines.delay
 import java.io.File
 
 /**
@@ -77,24 +87,100 @@ fun StatRow(
     }
 }
 
+/** Длительность вспышки после тапа, мс: заметна глазу, интерфейс не замедляет. */
+const val PRESS_FLASH_MS = 150L
+
+/** Прозрачность оверлея нажатия: усиленный оверлей поверх фона кнопки. */
+const val PRESS_OVERLAY_ALPHA = 0.5f
+
+/**
+ * testTag оверлея индикации нажатия: существует, пока кнопка нажата или
+ * вспышка после тапа не закончилась; автотесты проверяют его наличие.
+ */
+const val TAG_PRESS_INDICATION = "press_indication"
+
+/** Состояние индикации нажатия кнопки: оверлей и вспышка после тапа. */
+class PressIndication internal constructor(
+    /** Источник нажатий для clickable: оверлей реагирует на зажатие пальцем. */
+    val interactionSource: MutableInteractionSource,
+    /** Кнопка зажата: показывается оверлей. */
+    val pressed: Boolean,
+    /** Идёт вспышка после тапа: оверлей в полном цвете индикации. */
+    val flashing: Boolean,
+    /** Обработчик тапа: запускает вспышку и вызывает действие кнопки. */
+    val click: () -> Unit,
+)
+
+/**
+ * Индикация нажатия основных кнопок: оверлей цвета индикации во время
+ * нажатия и короткая вспышка после тапа. Повторный тап перезапускает вспышку.
+ */
+@Composable
+fun rememberPressIndication(onClick: () -> Unit): PressIndication {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    // Номер вспышки, а не флаг: повторный тап перезапускает таймер вспышки.
+    var flashNonce by remember { mutableStateOf(0) }
+    LaunchedEffect(flashNonce) {
+        if (flashNonce != 0) {
+            delay(PRESS_FLASH_MS)
+            flashNonce = 0
+        }
+    }
+    return PressIndication(
+        interactionSource = interactionSource,
+        pressed = pressed,
+        flashing = flashNonce != 0,
+        click = {
+            flashNonce++
+            onClick()
+        },
+    )
+}
+
+/**
+ * Оверлей индикации нажатия: полупрозрачный во время нажатия, полный цвет
+ * индикации во время вспышки. Узел с TAG_PRESS_INDICATION — для автотестов.
+ * Лежит под текстом кнопки, текст остаётся читаемым (цвет текста во время
+ * вспышки переключает вызывающая кнопка).
+ */
+@Composable
+fun BoxScope.PressIndicationOverlay(press: PressIndication, color: Color) {
+    if (press.pressed || press.flashing) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .testTag(TAG_PRESS_INDICATION)
+                .background(if (press.flashing) color else color.copy(alpha = PRESS_OVERLAY_ALPHA)),
+        )
+    }
+}
+
 /** Акцентная кнопка основного действия, высота 52. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val palette = LocalGymPalette.current
+    val press = rememberPressIndication(onClick)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(11.dp))
             .background(if (enabled) palette.accent else palette.panel2)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, enabled = enabled, onClick = press.click),
         contentAlignment = Alignment.Center,
     ) {
+        // На акцентной кнопке индикация затемняет её: вспышка в цвете текста.
+        if (enabled) PressIndicationOverlay(press, palette.onAccent)
         Text(
             text,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) palette.onAccent else palette.muted,
+            color = when {
+                !enabled -> palette.muted
+                press.flashing -> palette.accent
+                else -> palette.onAccent
+            },
         )
     }
 }
@@ -103,20 +189,26 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 @Composable
 fun OutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val palette = LocalGymPalette.current
+    val press = rememberPressIndication(onClick)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(11.dp))
             .border(1.dp, if (enabled) palette.accent else palette.line, RoundedCornerShape(11.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, enabled = enabled, onClick = press.click),
         contentAlignment = Alignment.Center,
     ) {
+        if (enabled) PressIndicationOverlay(press, palette.indication)
         Text(
             text,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) palette.accent else palette.muted,
+            color = when {
+                !enabled -> palette.muted
+                press.flashing -> palette.indicationText
+                else -> palette.accent
+            },
         )
     }
 }
@@ -125,16 +217,23 @@ fun OutlinedButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
 @Composable
 fun OutlinedSmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalGymPalette.current
+    val press = rememberPressIndication(onClick)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(10.dp))
             .border(1.dp, palette.accent, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, onClick = press.click),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = palette.accent)
+        PressIndicationOverlay(press, palette.indication)
+        Text(
+            text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (press.flashing) palette.indicationText else palette.accent,
+        )
     }
 }
 
@@ -142,16 +241,23 @@ fun OutlinedSmallButton(text: String, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 fun DangerSmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalGymPalette.current
+    val press = rememberPressIndication(onClick)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(10.dp))
             .border(1.dp, palette.dangerBorder, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, onClick = press.click),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = palette.danger)
+        PressIndicationOverlay(press, palette.indication)
+        Text(
+            text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (press.flashing) palette.indicationText else palette.danger,
+        )
     }
 }
 
@@ -352,15 +458,21 @@ fun TextConfirmDialog(
 @Composable
 fun RoundIconButton(symbol: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val palette = LocalGymPalette.current
+    val press = rememberPressIndication(onClick)
     Box(
         modifier = modifier
             .size(38.dp)
             .clip(androidx.compose.foundation.shape.CircleShape)
             .border(1.dp, palette.accent, androidx.compose.foundation.shape.CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, onClick = press.click),
         contentAlignment = Alignment.Center,
     ) {
-        Text(symbol, fontSize = 18.sp, color = palette.accent)
+        PressIndicationOverlay(press, palette.indication)
+        Text(
+            symbol,
+            fontSize = 18.sp,
+            color = if (press.flashing) palette.indicationText else palette.accent,
+        )
     }
 }
 

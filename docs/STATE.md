@@ -413,6 +413,28 @@ ISO-8859-1, и кириллица в пути к ключу превращает
   `workout_template_exercise` с индексами, поле `templateId` у сессии
   (`MIGRATION_4_5`); старые тренировки работают как без шаблона.
 
+**Индикация нажатия кнопок**
+- Основные кнопки дают усиленную обратную связь нажатия: во время нажатия
+  — оверлей цвета индикации (прозрачность 50%), после тапа — короткая вспышка
+  150 мс и возврат к обычному виду; повторный тап перезапускает вспышку.
+  Вспышка не замедляет интерфейс: результат действия виден сразу.
+- Двухрежимная индикация: акцентные кнопки (PrimaryButton) темнеют — вспышка
+  в цвете `onAccent`, текст переключается на акцент; тёмные кнопки
+  (контурные, малые, danger, круглые и кружок съёмки камеры) дают светлую
+  вспышку — в светлой теме индикация затемняет кнопку (светлая вспышка на
+  светлом фоне не читается). Контраст вспышки к фону кнопки ≥ 4.5:1
+  (проверяет юнит-тест `IndicationContrastTest`).
+- Цвет индикации — `GymIndication` (#A8F0DD) в `ui/theme/Color.kt`; поля
+  `indication`/`indicationText` в палитре (`ui/theme/Theme.kt`).
+- Индикация применяется ко всем кнопкам действий приложения: компонентные
+  кнопки (`PrimaryButton`, `OutlinedButton`, `OutlinedSmallButton`,
+  `DangerSmallButton`, `RoundIconButton`) и кружок съёмки камеры.
+- Оверлей индикации — отдельный узел с testTag `press_indication`: существует,
+  пока кнопка нажата или идёт вспышка; автотесты проверяют его наличие
+  (`PressIndicationTest`). Механизм — `rememberPressIndication` в
+  `ui/components/Components.kt` (interactionSource + вспышка через
+  LaunchedEffect).
+
 ## Мокапы
 
 Мокапы — `docs/mockups/`, разбиты по функционалу; обзор — `docs/mockups/index.html`.
@@ -424,7 +446,8 @@ ISO-8859-1, и кириллица в пути к ключу превращает
   упражнений), A3b (правка подхода),
   A3k (диалог комментария), A3l (в том числе «Данных о прошлых тренировках нет»),
   A3p, A3f, A4, A4p, A5, A5p, A6, A7 (в том числе пустой список), A7a, A7b, A7c,
-  A8, A8d, A8f, A9; общее состояние — snackbar сворачивания.
+  A8, A8d, A8f, A9; общее состояние — snackbar сворачивания; демо индикации
+  нажатия кнопок (цвета, оверлей нажатия, вспышка).
 - `journal.html` — «Журнал»: B1 (в том числе пустое состояние), B2 (в том числе
   подтверждение удаления), B2a (диалог комментария).
 - `muscles.html` — «Мышцы»: C1 (в том числе блок «Скрытое»), C2, C3 (карточка;
@@ -449,8 +472,10 @@ app/src/main/java/com/gymtracker/
   util/        плюрализация, форматирование чисел и дат, рамка кадрирования → вырез
   di/          AppContainer — ручной DI без Hilt
   ui/theme/    палитра мокапа: #15171B фон, #2EC4A0 акцент, оранжевый info для
-               информационных действий (иконка «i»), ...
-  ui/components/ StatRow, кнопки 52/44 px, bubble-подход, диалоги, миниатюра
+               информационных действий (иконка «i»), цвет индикации нажатия
+               #A8F0DD, поля indication/indicationText, ...
+  ui/components/ StatRow, кнопки 52/44 px, bubble-подход, диалоги, миниатюра,
+               индикация нажатия (rememberPressIndication, оверлей и вспышка)
   ui/icons/    иконка «мышцы» — векторный путь из мокапа (SVG Repo; provenance!)
   ui/workout/  WorkoutScreen (A1..A3a, A3p/A3f), ExercisePickerScreen (A4, A4p),
                TemplateListScreen (A7…A7c), TemplateEditorScreen (A8, A8d, A8f),
@@ -463,11 +488,12 @@ app/src/main/java/com/gymtracker/
   crop/        Кадрирование C3e: CropViewModel, рамка 4:3, чтение EXIF
   ui/changes/  Изменения E1–E4
   ui/settings/ Настройки D1
-app/src/test/  юнит-тесты плюрализации/форматов/посева/переходов состояний камеры/рамки кадрирования
+app/src/test/  юнит-тесты плюрализации/форматов/посева/переходов состояний камеры/рамки кадрирования/контраста индикации
 app/src/androidTest/  автотесты интерфейса (FlowTestBase, функциональные
-                      файлы, UpdateCheckTest, TemplatesFlowTest)
+                      файлы, UpdateCheckTest, TemplatesFlowTest, PressIndicationTest)
 docs/        STATE.md, CHANGELOG.md, gym-tracker-requirements.md, mockups/
-skills/      git-workflow (git-операции), create-issue (заведения issue),
+skills/      task-workflow (порядок работы над задачей), git-workflow (git-операции),
+             create-issue (заведения issue), create-pr (постановка PR),
              run-autotests (прогон автотестов), write-autotests (написание автотестов)
 ```
 

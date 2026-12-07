@@ -39,7 +39,10 @@ import com.gymtracker.camera.CameraViewModel
 import com.gymtracker.camera.SystemCameraPermissionGate
 import com.gymtracker.ui.components.BackHeader
 import com.gymtracker.ui.components.ConfirmDialog
+import com.gymtracker.ui.components.PRESS_OVERLAY_ALPHA
 import com.gymtracker.ui.components.ScreenTitle
+import com.gymtracker.ui.components.TAG_PRESS_INDICATION
+import com.gymtracker.ui.components.rememberPressIndication
 import com.gymtracker.ui.theme.LocalGymPalette
 import java.io.File
 
@@ -138,14 +141,17 @@ fun CameraScreen(
 
             // Кружок съёмки лежит поверх превью: превью не обрезается снизу.
             // Внутри — белое кольцо, прозрачный зазор и белый диск съёмки.
+            // Индикация нажатия: диск тонируется цветом индикации при нажатии
+            // и вспышкой после тапа.
             if (state.phase == CameraPhase.PREVIEW) {
+                val press = rememberPressIndication { vm.capture(onCaptured) }
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 20.dp)
                         .size(60.dp)
                         .testTag(TAG_CAMERA_SHUTTER)
-                        .clickable { vm.capture(onCaptured) },
+                        .clickable(interactionSource = press.interactionSource, indication = null, onClick = press.click),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(Modifier.size(60.dp).border(2.dp, Color.White, CircleShape))
@@ -155,6 +161,18 @@ fun CameraScreen(
                             .clip(CircleShape)
                             .background(Color.White)
                     )
+                    if (press.pressed || press.flashing) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .testTag(TAG_PRESS_INDICATION)
+                                .background(
+                                    if (press.flashing) palette.indication
+                                    else palette.indication.copy(alpha = PRESS_OVERLAY_ALPHA),
+                                ),
+                        )
+                    }
                 }
             }
         }
