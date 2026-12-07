@@ -492,7 +492,8 @@ app/src/test/  юнит-тесты плюрализации/форматов/п�
 app/src/androidTest/  автотесты интерфейса (FlowTestBase, функциональные
                       файлы, UpdateCheckTest, TemplatesFlowTest, PressIndicationTest)
 docs/        STATE.md, CHANGELOG.md, gym-tracker-requirements.md, mockups/
-skills/      git-workflow (git-операции), create-issue (заведения issue),
+skills/      task-workflow (порядок работы над задачей), git-workflow (git-операции),
+             create-issue (заведения issue), create-pr (постановка PR),
              run-autotests (прогон автотестов), write-autotests (написание автотестов)
 ```
 
