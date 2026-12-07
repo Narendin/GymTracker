@@ -101,6 +101,14 @@ data class GymPalette(
     val text: Color,
     /** Оранжевый для информационных действий; акцент остаётся основным. */
     val info: Color,
+    /**
+     * Цвет индикации нажатия основных кнопок. На тёмных кнопках — светлая
+     * вспышка; на акцентной кнопке (светлый фон) индикация затемняет кнопку,
+     * поэтому здесь тёмный цвет. Контраст вспышки к фону кнопки ≥ 4.5:1.
+     */
+    val indication: Color,
+    /** Цвет текста кнопки во время вспышки индикации (контрастен indication). */
+    val indicationText: Color,
 )
 
 val DarkPalette = GymPalette(
@@ -116,6 +124,8 @@ val DarkPalette = GymPalette(
     dangerBorder = GymDangerBorder,
     text = GymText,
     info = GymInfo,
+    indication = GymIndication,
+    indicationText = GymOnAccent,
 )
 
 val LightPalette = GymPalette(
@@ -131,6 +141,9 @@ val LightPalette = GymPalette(
     dangerBorder = GymDangerBorder,
     text = LightText,
     info = GymInfo,
+    // На светлом фоне светлая вспышка не читается: индикация затемняет кнопку.
+    indication = GymOnAccent,
+    indicationText = GymAccent,
 )
 
 val LocalGymPalette = compositionLocalOf { DarkPalette }
