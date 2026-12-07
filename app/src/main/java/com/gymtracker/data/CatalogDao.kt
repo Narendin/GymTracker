@@ -47,7 +47,8 @@ interface CatalogDao {
     /**
      * A4: список упражнений области; пустой запрос = вся область.
      * Поиск находит и по названию, и по мышце (основная или вторичная).
-     * Скрытые упражнения экрана «Мышцы» в выбор не попадают.
+     * Скрытые упражнения экрана «Мышцы» в выбор не попадают; упражнение без
+     * основной мышцы в выбор не попадает и по мышце не ищется.
      */
     @Transaction
     @Query(
@@ -57,14 +58,16 @@ interface CatalogDao {
             "JOIN muscle_area a ON a.id = m.areaId " +
             "WHERE e.isDeleted = 0 AND e.isHidden = 0 AND a.id = :areaId AND (" +
             ":query = '' OR e.name LIKE '%' || :query || '%' COLLATE NOCASE " +
-            "OR m.name LIKE '%' || :query || '%' COLLATE NOCASE) " +
+            "OR m.name LIKE '%' || :query || '%' COLLATE NOCASE) AND (" +
+            "EXISTS (SELECT 1 FROM exercise_muscle p WHERE p.exerciseId = e.id AND p.role = 'PRIMARY')) " +
             "ORDER BY e.name COLLATE NOCASE"
     )
     fun exercisesByArea(areaId: Long, query: String): Flow<List<Exercise>>
 
     /**
      * A4: фильтр «Все» — список всех упражнений без привязки к области;
-     * тот же поиск по названию и по любой мышце; скрытые упражнения исключены.
+     * тот же поиск по названию и по любой мышце; скрытые упражнения исключены;
+     * упражнение без основной мышцы в выбор не попадает и по мышце не ищется.
      */
     @Transaction
     @Query(
@@ -73,10 +76,22 @@ interface CatalogDao {
             "JOIN muscle m ON m.id = em.muscleId " +
             "WHERE e.isDeleted = 0 AND e.isHidden = 0 AND (" +
             ":query = '' OR e.name LIKE '%' || :query || '%' COLLATE NOCASE " +
-            "OR m.name LIKE '%' || :query || '%' COLLATE NOCASE) " +
+            "OR m.name LIKE '%' || :query || '%' COLLATE NOCASE) AND (" +
+            "EXISTS (SELECT 1 FROM exercise_muscle p WHERE p.exerciseId = e.id AND p.role = 'PRIMARY')) " +
             "ORDER BY e.name COLLATE NOCASE"
     )
     fun exercisesAll(query: String): Flow<List<Exercise>>
+
+    /**
+     * C1: упражнения без основной мышцы — для блока «Не задано». Скрытые
+     * упражнения в блок тоже входят: иначе они не нашлись бы нигде.
+     */
+    @Query(
+        "SELECT * FROM exercise WHERE isDeleted = 0 AND NOT EXISTS (" +
+            "SELECT 1 FROM exercise_muscle em WHERE em.exerciseId = exercise.id AND em.role = 'PRIMARY') " +
+            "ORDER BY name COLLATE NOCASE"
+    )
+    fun exercisesWithoutPrimary(): Flow<List<Exercise>>
 
     /** Подписи мышц для строк списка: первичные + вторичные. */
     @Transaction

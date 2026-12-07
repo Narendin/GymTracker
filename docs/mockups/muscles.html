@@ -81,6 +81,46 @@
       (тап возвращает упражнение в общий список). Тап по слову «Скрытое» сворачивает и раскрывает блок</div>
     </div>
 
+    <!-- C1. Блок «Не задано» -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Мышцы</div>
+        <div class="content">
+          <div class="accGroup">
+            <div class="accHeader open">Руки</div>
+            <div class="accBody">
+              <div class="chipsRow" style="padding:0 0 8px">
+                <span class="gChip active">Все</span>
+                <span class="gChip">Бицепс</span>
+                <span class="gChip">Трицепс</span>
+                <span class="gChip">Предплечья</span>
+              </div>
+              <div class="exRow"><span class="thumb" style="width:44px;height:36px;margin-right:8px">фото</span><span class="exNameList">Подъём гантелей на бицепс</span><span class="eyeIco"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></span></div>
+            </div>
+          </div>
+          <div class="accGroup"><div class="accHeader">Грудь</div></div>
+          <div class="accGroup"><div class="accHeader">Спина</div></div>
+          <div class="accGroup"><div class="accHeader">Плечи</div></div>
+          <div class="accGroup"><div class="accHeader">Ноги</div></div>
+          <div class="accGroup"><div class="accHeader">Корпус</div></div>
+          <div class="accGroup">
+            <div class="accHeader" style="color:#e06660">Не задано</div>
+            <div class="accBody">
+              <div class="exRow"><span class="thumb" style="width:44px;height:36px;margin-right:8px">фото</span><span class="exNameList">Тяга гантели одной рукой</span></div>
+              <div class="exRow"><span class="thumb" style="width:44px;height:36px;margin-right:8px">фото</span><span class="exNameList">Фермерская прогулка</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar" data-active="muscles"></div>
+      </div>
+      <div class="label">C1. Блок «Не задано» — ровно как заголовок области («Корпус»), только текст
+      красный; под всеми группами мышц; виден, только когда есть упражнение без основной мышцы.
+      Свёрнут по умолчанию, тап по заголовку раскрывает и сворачивает список. В блоке — упражнения
+      без основной мышцы: тап по строке открывает карточку; иконки глаза в блоке нет (сокрытие —
+      только в списках областей). Такие упражнения не входят в выбор на A4 и не ищутся
+      по мышце</div>
+    </div>
+
     <!-- C2. Новое упражнение -->
     <div>
       <div class="screen">
@@ -120,7 +160,75 @@
       название, тоггл «Упражнение без дополнительного веса», поле «Вес тренажёра» (кг, по умолчанию 0 —
       пустое поле, ввод числовой; вес прибавляется к каждому подходу), секции «Основные мышцы» и
       «Вторичные мышцы»: чипы выбранных мышц (тап снимает выбор) и чип «+ добавить» открывает лист выбора
-      мышцы. «Сохранить» закрывает форму и возвращает на прежний экран</div>
+      мышцы. «Сохранить» закрывает форму и возвращает на прежний экран. Обязательны название и хотя бы одна
+      основная мышца: без основной мышцы сохранение не проходит — сообщение об ошибке в snackbar снизу;
+      фото, вторичные мышцы и вес тренажёра — необязательные</div>
+    </div>
+
+    <!-- C2. Ошибка сохранения без основной мышцы -->
+    <div>
+      <div class="screen">
+        <div class="back">← Мышцы</div>
+        <div class="topbar" style="padding-top:4px">Новое упражнение</div>
+        <div class="content" style="padding-top:0">
+          <div class="photo" style="margin:10px 16px 0">
+            <div class="plusCircle"><svg viewBox="0 0 46 46" fill="none"><circle cx="23" cy="23" r="22" stroke="#2ec4a0" stroke-width="1.6"/><path d="M23 15v16M15 23h16" stroke="#2ec4a0" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            Фото
+          </div>
+          <div style="padding:0 16px">
+            <div class="fieldLabel">Название</div>
+            <div class="formField">Тяга в тренажёре с вертикальной спинкой</div>
+            <div class="fieldLabel">Основные мышцы</div>
+            <div class="chipsRow" style="padding:0 0 8px">
+              <span class="gChip">+ добавить</span>
+            </div>
+            <div class="fieldLabel">Вторичные мышцы</div>
+            <div class="chipsRow" style="padding:0 0 8px">
+              <span class="gChip">+ добавить</span>
+            </div>
+            <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          </div>
+        </div>
+        <div class="snackbar">Выберите хотя бы одну основную мышцу</div>
+      </div>
+      <div class="label">C2. Ошибка сохранения без основной мышцы — «Сохранить» не закрывает форму, снизу
+      всплывает сообщение «Выберите хотя бы одну основную мышцу» (snackbar, тот же приём, что у битого URI
+      галереи)</div>
+    </div>
+
+    <!-- C3c. Диалог выхода с несохранёнными изменениями -->
+    <div>
+      <div class="screen">
+        <div class="back">← Карточка упражнения</div>
+        <div class="topbar" style="padding-top:4px">Редактировать упражнение</div>
+        <div class="content" style="padding-top:0">
+          <div class="photo" style="margin:10px 16px 0">
+            <div class="plusCircle"><svg viewBox="0 0 46 46" fill="none"><circle cx="23" cy="23" r="22" stroke="#2ec4a0" stroke-width="1.6"/><path d="M23 15v16M15 23h16" stroke="#2ec4a0" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+            Фото
+          </div>
+          <div style="padding:0 16px">
+            <div class="fieldLabel">Название</div>
+            <div class="formField">Тяга вертикального блока</div>
+            <div class="fieldLabel">Основные мышцы</div>
+            <div class="chipsRow" style="padding:0 0 8px">
+              <span class="gChip active">Спина</span>
+              <span class="gChip">+ добавить</span>
+            </div>
+            <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog">
+          <div class="dialogTitle">Выйти без сохранения?</div>
+          <div class="dialogText">Изменения формы не сохранены.</div>
+          <div class="btn btnPrimary">Выйти без сохранения</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+      </div>
+      <div class="label">C3c. Выход с несохранёнными изменениями — при выходе из формы («← Карточка
+      упражнения», «← Мышцы» или «назад» системы) с незаписанными правками появляется диалог: «Выйти без
+      сохранения» отбрасывает изменения и закрывает форму, «Отмена» возвращает в форму. Сохранение возможно
+      только кнопкой «Сохранить» формы. Без незаписанных изменений форма закрывается сразу</div>
     </div>
 
     <!-- Лист выбора мышцы -->
@@ -484,7 +592,7 @@
         <div class="sheet">
           <div class="sheetRow">Снять фото камерой</div>
           <div class="sheetRow">Выбрать из галереи</div>
-          <div class="sheetRow">Удалить фото</div>
+          <div class="sheetRow sheetRowDanger">Удалить фото</div>
         </div>
       </div>
       <div class="label">C3a. Лист источника фото — открыт только в форме (на карточке фото read-only):

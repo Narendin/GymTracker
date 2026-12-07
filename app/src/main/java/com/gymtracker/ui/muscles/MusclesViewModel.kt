@@ -37,6 +37,10 @@ data class MusclesUiState(
     val hiddenExercises: List<MuscleRowUi> = emptyList(),
     /** Блок «Скрытое»: по умолчанию свёрнут. */
     val hiddenExpanded: Boolean = false,
+    /** Упражнения без основной мышцы — блок «Не задано» под всеми группами. */
+    val noMuscleExercises: List<MuscleRowUi> = emptyList(),
+    /** Блок «Не задано»: по умолчанию свёрнут. */
+    val noMuscleExpanded: Boolean = false,
 )
 
 /** Промежуточный срез состояния, чтобы у combine() осталось пять потоков. */
@@ -55,6 +59,10 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
     private val openArea = MutableStateFlow<Long?>(null)
     private val selectedMuscle = MutableStateFlow<MuscleSelection?>(null)
     private val hiddenExpanded = MutableStateFlow(false)
+    private val noMuscleExpanded = MutableStateFlow(false)
+
+    /** Упражнения без основной мышцы — независимы от открытой области. */
+    private val noPrimaryFlow = repo.exercisesWithoutPrimary()
 
     private val musclesFlow: Flow<List<Muscle>> = openArea.flatMapLatest { area ->
         if (area == null) flowOf(emptyList()) else repo.musclesForArea(area)
@@ -90,6 +98,11 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
             combine(hiddenFlow, hiddenExpanded) { hidden, expanded -> hidden.isEmpty() }
                 .collect { isEmpty -> if (isEmpty) hiddenExpanded.value = false }
         }
+        // То же для блока «Не задано»: без упражнений без основной мышцы раскрытие сбрасывается.
+        viewModelScope.launch {
+            noPrimaryFlow
+                .collect { exercises -> if (exercises.isEmpty()) noMuscleExpanded.value = false }
+        }
     }
 
     val uiState: StateFlow<MusclesUiState> = combine(
@@ -104,7 +117,9 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
         },
         hiddenFlow,
         hiddenExpanded,
-    ) { selection, hidden, expanded ->
+        noPrimaryFlow,
+        noMuscleExpanded,
+    ) { selection, hidden, expanded, noPrimary, noMuscleExpanded ->
         MusclesUiState(
             areas = selection.areas.map { a ->
                 AreaUi(
@@ -128,6 +143,9 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
             exercises = selection.visible.map { MuscleRowUi(it.exerciseId, it.name, it.imagePath, hidden = false) },
             hiddenExercises = hidden.map { MuscleRowUi(it.exerciseId, it.name, it.imagePath, hidden = true) },
             hiddenExpanded = expanded,
+            // Сортировка по алфавиту уже на стороне запроса блока «Не задано».
+            noMuscleExercises = noPrimary.map { MuscleRowUi(it.id, it.name, it.imagePath, hidden = it.isHidden) },
+            noMuscleExpanded = noMuscleExpanded,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, MusclesUiState())
 
@@ -160,6 +178,11 @@ class MusclesViewModel(private val repo: GymRepository) : ViewModel() {
     /** Слово «Скрытое»: раскрыть/свернуть блок скрытых упражнений. */
     fun toggleHiddenSection() {
         hiddenExpanded.value = !hiddenExpanded.value
+    }
+
+    /** Слово «Не задано»: раскрыть/свернуть блок упражнений без основной мышцы. */
+    fun toggleNoMuscleSection() {
+        noMuscleExpanded.value = !noMuscleExpanded.value
     }
 
     /** Иконка глаза: скрыть упражнение или вернуть его в общий список. */

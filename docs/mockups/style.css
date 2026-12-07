@@ -137,7 +137,9 @@
     border-radius:20px 20px 0 0; padding:14px 16px 22px; z-index:3;}
   .sheetTitle{font-size:13px; color:var(--muted); margin-bottom:8px;}
   .sheetRow{min-height:52px; display:flex; align-items:center; font-size:16px; border-bottom:1px solid var(--line);}
-  .sheetRow:last-child{border-bottom:none; color:#e06660;}
+  .sheetRow:last-child{border-bottom:none;}
+  /* Красная строка деструктивного действия в листе («Удалить фото», «Удалить»). */
+  .sheetRowDanger{color:#e06660;}
 
   .groupRow{min-height:62px; background:var(--panel); border-radius:12px; padding:10px 12px; margin-bottom:8px;}
   .groupName{font-size:17px;}

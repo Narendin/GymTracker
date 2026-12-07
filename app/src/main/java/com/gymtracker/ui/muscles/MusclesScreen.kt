@@ -49,6 +49,7 @@ const val TAG_MUSCLE_ROW = "muscle_row"
 const val TAG_EYE = "eye"
 const val TAG_HIDDEN_HEADER = "hidden_header"
 const val TAG_ADD_EXERCISE = "add_exercise"
+const val TAG_NO_MUSCLE_HEADER = "no_muscle_header"
 
 /** C1. Мышцы — аккордеон областей; открыта одна область, выбран один фильтр («Все» или мышца). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -155,6 +156,45 @@ fun MusclesScreen(
                     }
                 }
             }
+            // Блок «Не задано»: упражнения без основной мышцы, красным под всеми группами.
+            // Виден, только если такие упражнения есть; свёрнут по умолчанию.
+            // Тот же вид, что заголовок области («Корпус»), только текст красный.
+            if (state.noMuscleExercises.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.panel),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .background(palette.panel)
+                            .clickable { vm.toggleNoMuscleSection() }
+                            .testTag(TAG_NO_MUSCLE_HEADER),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            "Не задано",
+                            fontSize = 17.sp,
+                            fontWeight = if (state.noMuscleExpanded) FontWeight.SemiBold else FontWeight.Normal,
+                            color = palette.danger,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                    }
+                    if (state.noMuscleExpanded) {
+                        state.noMuscleExercises.forEach { row ->
+                            // В блоке «Не задано» сокрытия нет: строка только открывает карточку.
+                            ExerciseRow(
+                                row = row,
+                                onOpen = { onOpenExercise(row.id) },
+                                showEye = false,
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -189,13 +229,15 @@ private fun Chip(name: String, selected: Boolean, tag: String, onClick: () -> Un
 /**
  * Строка упражнения: миниатюра, название и справа полупрозрачная иконка глаза.
  * Тап по строке открывает карточку, тап по иконке скрывает упражнение
- * (или возвращает его из блока «Скрытое»).
+ * (или возвращает его из блока «Скрытое»). В блоке «Не задано» глаза нет
+ * (showEye = false): строка только открывает карточку.
  */
 @Composable
 private fun ExerciseRow(
     row: MuscleRowUi,
     onOpen: () -> Unit,
-    onToggleHidden: () -> Unit,
+    showEye: Boolean = true,
+    onToggleHidden: (() -> Unit)? = null,
 ) {
     val palette = LocalGymPalette.current
     Row(
@@ -216,11 +258,13 @@ private fun ExerciseRow(
             color = if (row.hidden) palette.muted else palette.text,
             modifier = Modifier.weight(1f),
         )
-        EyeButton(
-            hidden = row.hidden,
-            onClick = onToggleHidden,
-            tint = if (row.hidden) palette.muted else palette.text.copy(alpha = 0.45f),
-        )
+        if (showEye && onToggleHidden != null) {
+            EyeButton(
+                hidden = row.hidden,
+                onClick = onToggleHidden,
+                tint = if (row.hidden) palette.muted else palette.text.copy(alpha = 0.45f),
+            )
+        }
     }
 }
 

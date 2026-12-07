@@ -143,6 +143,8 @@ fun GymApp(container: AppContainer) {
             }
         } else {
             if (nav.last() is Nav.HistoryDetail) container.historyVm.closeDetail()
+            // Форма с несохранёнными изменениями: вместо выхода — диалог подтверждения.
+            if (nav.last() is Nav.Form && container.exerciseVm.requestLeave()) return@BackHandler
             pop()
         }
     }
@@ -176,6 +178,8 @@ fun GymApp(container: AppContainer) {
                     },
                     // Битый URI галереи: сообщение в snackbar, кадрирование не открывается.
                     onGalleryFailure = { message -> scope.launch { snackbar.showSnackbar(message) } },
+                    // Ошибка валидации формы (нет основной мышцы): сообщение в snackbar.
+                    onValidationError = { message -> scope.launch { snackbar.showSnackbar(message) } },
                 )
                 is Nav.Camera -> CameraScreen(
                     vm = container.cameraVm,
