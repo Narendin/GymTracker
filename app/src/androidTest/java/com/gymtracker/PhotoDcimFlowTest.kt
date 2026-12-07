@@ -77,6 +77,10 @@ class PhotoDcimFlowTest : FlowTestBase() {
         openArea("Спина")
         tapTag(TAG_ADD_EXERCISE)
         addFormPhoto("gym_dcim_a1.png")
+        // Основная мышца обязательна: без неё сохранение отклоняется.
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        tapTagIndex(TAG_PICKER_ROW, 0)
         typeInto(TAG_FORM_NAME, "Жим DCIM")
         tapTag(TAG_SAVE)
         displayed("Мышцы")
