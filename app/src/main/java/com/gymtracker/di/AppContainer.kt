@@ -1,6 +1,7 @@
 package com.gymtracker.di
 
 import android.content.Context
+import android.net.Uri
 import android.os.Environment
 import com.gymtracker.BuildConfig
 import com.gymtracker.camera.CameraPermissionGate
@@ -17,6 +18,8 @@ import com.gymtracker.data.PhotoMigrator
 import com.gymtracker.data.PhotoWriter
 import com.gymtracker.data.ResolverGalleryReader
 import com.gymtracker.data.resolvePhotosDir
+import com.gymtracker.export.ArchiveExporter
+import com.gymtracker.export.ExportViewModel
 import com.gymtracker.settings.SettingsStore
 import com.gymtracker.ui.changes.ChangesViewModel
 import com.gymtracker.ui.exercise.ExerciseViewModel
@@ -31,6 +34,7 @@ import com.gymtracker.update.GithubUpdateChecker
 import com.gymtracker.update.UpdateChecker
 import com.gymtracker.update.UpdateViewModel
 import java.io.File
+import java.io.OutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,6 +63,8 @@ class AppContainer(
     cameraPermissions: CameraPermissionGate = SystemCameraPermissionGate,
     photoWriter: PhotoWriter = FilePhotoWriter(),
     galleryReader: GalleryReader = ResolverGalleryReader(),
+    /** Поток записи архива по URI выбора места; автотест подставляет свой файл. */
+    exportOutput: (Uri) -> OutputStream? = { uri -> context.contentResolver.openOutputStream(uri) },
 ) {
 
     val cameraPermissions: CameraPermissionGate = cameraPermissions
@@ -96,6 +102,18 @@ class AppContainer(
 
     val cameraVm = CameraViewModel(cameraEngine)
     val cropVm = CropViewModel(repository)
+
+    val exportVm = ExportViewModel(
+        exporter = ArchiveExporter(
+            catalogDao = db.catalogDao(),
+            sessionDao = db.sessionDao(),
+            templateDao = db.templateDao(),
+            changeDao = db.changeDao(),
+            photosDir = photosDir,
+            themeMode = { settings.themeMode.value.name },
+        ),
+        openOutput = exportOutput,
+    )
 
     val updateVm = UpdateViewModel(
         checker = updateChecker,

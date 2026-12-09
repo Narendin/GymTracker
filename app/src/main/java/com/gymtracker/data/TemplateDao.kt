@@ -39,6 +39,13 @@ interface TemplateDao {
     @Query("SELECT COUNT(*) FROM workout_template")
     fun countTemplates(): Flow<Int>
 
+    /** Экспорт архива: полный снимок шаблонов одним запросом на таблицу. */
+    @Query("SELECT * FROM workout_template ORDER BY id")
+    suspend fun allTemplatesOnce(): List<WorkoutTemplate>
+
+    @Query("SELECT * FROM workout_template_exercise ORDER BY id")
+    suspend fun allTemplateRowsOnce(): List<WorkoutTemplateExercise>
+
     @Insert
     suspend fun insertRow(row: WorkoutTemplateExercise): Long
 

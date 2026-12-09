@@ -66,6 +66,16 @@ interface SessionDao {
     @Query("SELECT MAX(orderInSession) FROM workout_exercise WHERE sessionId = :sessionId")
     suspend fun maxBlockOrder(sessionId: Long): Int?
 
+    /** Экспорт архива: полный снимок журнала одним запросом на таблицу. */
+    @Query("SELECT * FROM workout_session ORDER BY id")
+    suspend fun allSessionsOnce(): List<WorkoutSession>
+
+    @Query("SELECT * FROM workout_exercise ORDER BY id")
+    suspend fun allBlocksOnce(): List<WorkoutExercise>
+
+    @Query("SELECT * FROM set_entry ORDER BY id")
+    suspend fun allSetsOnce(): List<SetEntry>
+
     @Insert
     suspend fun insertSet(set: SetEntry): Long
 

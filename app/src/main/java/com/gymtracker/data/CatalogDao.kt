@@ -131,6 +131,19 @@ interface CatalogDao {
     @Query("SELECT * FROM muscle ORDER BY areaId, id")
     fun allMuscles(): Flow<List<Muscle>>
 
+    /** Экспорт архива: полный снимок каталога одним запросом. */
+    @Query("SELECT * FROM muscle_area ORDER BY id")
+    suspend fun allAreasOnce(): List<MuscleArea>
+
+    @Query("SELECT * FROM muscle ORDER BY id")
+    suspend fun allMusclesOnce(): List<Muscle>
+
+    @Query("SELECT * FROM exercise ORDER BY id")
+    suspend fun allExercisesOnce(): List<Exercise>
+
+    @Query("SELECT * FROM exercise_muscle ORDER BY exerciseId, muscleId")
+    suspend fun allLinksOnce(): List<ExerciseMuscleLink>
+
     /** Мышцы упражнения с названиями — для карточки и формы. */
     @Transaction
     @Query(

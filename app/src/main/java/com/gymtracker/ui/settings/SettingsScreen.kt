@@ -1,5 +1,7 @@
 package com.gymtracker.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.gymtracker.BuildConfig
+import com.gymtracker.export.ExportState
+import com.gymtracker.export.ExportViewModel
+import com.gymtracker.export.archiveFileName
+import com.gymtracker.export.exportRowLabel
 import com.gymtracker.settings.SettingsStore
 import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.components.OutlinedSmallButton
@@ -40,6 +47,11 @@ import com.gymtracker.update.formatReleaseDate
 import com.gymtracker.update.updateRowLabel
 
 /** testTag для автотестов. */
+const val TAG_EXPORT_ROW = "export_row"
+const val TAG_EXPORT_PROGRESS = "export_progress"
+const val TAG_EXPORT_CANCEL = "export_cancel_button"
+const val TAG_EXPORT_RETRY = "export_retry_button"
+const val TAG_EXPORT_CLOSE = "export_close_button"
 const val TAG_THEME_DARK = "theme_dark"
 const val TAG_THEME_LIGHT = "theme_light"
 const val TAG_THEME_SYSTEM = "theme_system"
@@ -47,12 +59,22 @@ const val TAG_UPDATE_ROW = "update_row"
 const val TAG_UPDATE_PRIMARY_BUTTON = "update_primary_button"
 const val TAG_UPDATE_SECONDARY_BUTTON = "update_secondary_button"
 
-/** D1. Настройки: тема, серые пункты фазы 2, проверка обновлений, о приложении. */
+/** D1. Настройки: тема, экспорт архива, проверка обновлений, о приложении. */
 @Composable
-fun SettingsScreen(settings: SettingsStore, updateVm: UpdateViewModel) {
+fun SettingsScreen(
+    settings: SettingsStore,
+    updateVm: UpdateViewModel,
+    exportVm: ExportViewModel,
+) {
     val palette = LocalGymPalette.current
     val mode = settings.themeMode.collectAsState()
     val ui = updateVm.ui.collectAsState()
+    val exportUi = exportVm.ui.collectAsState()
+    // Системный выбор места: файл создаётся на стороне пользователя,
+    // разрешение на хранилище не нужно.
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri -> uri?.let(exportVm::export) }
 
     // Экран прокручивается, как все остальные: содержимое может быть выше экрана.
     Column(
@@ -73,7 +95,13 @@ fun SettingsScreen(settings: SettingsStore, updateVm: UpdateViewModel) {
             ThemeOption("Как в системе", ThemeMode.SYSTEM, mode.value, settings, Modifier.testTag(TAG_THEME_SYSTEM))
 
             SectionLabel("Данные")
-            SettingsRow("Экспорт", "фаза 2", enabled = false)
+            SettingsRow(
+                "Экспорт",
+                exportRowLabel(exportUi.value.state),
+                enabled = true,
+                onClick = { exportLauncher.launch(archiveFileName(System.currentTimeMillis())) },
+                modifier = Modifier.testTag(TAG_EXPORT_ROW),
+            )
             SettingsRow("Импорт архива", "фаза 2", enabled = false)
             SettingsRow(
                 "Проверка обновлений",
@@ -91,6 +119,83 @@ fun SettingsScreen(settings: SettingsStore, updateVm: UpdateViewModel) {
 
     if (ui.value.dialogOpen) {
         UpdateDialog(ui.value.state, BuildConfig.DEBUG, updateVm)
+    }
+
+    if (exportUi.value.dialogOpen) {
+        ExportDialog(exportUi.value.state, exportVm)
+    }
+}
+
+/**
+ * Диалог экспорта: прогресс записи («Экспортируем…») либо ошибка записи
+ * («Экспорт не удался») с повтором. Успех закрывает диалог: подпись
+ * «архив сохранён» остаётся в строке настроек.
+ */
+@Composable
+private fun ExportDialog(state: ExportState, vm: ExportViewModel) {
+    val palette = LocalGymPalette.current
+    // «Назад» при записи отменяет её; при ошибке просто закрывает диалог,
+    // подпись строки «не удалось» остаётся.
+    val dismissOnBack: () -> Unit = {
+        if (state is ExportState.Working) vm.cancel() else vm.dismiss()
+    }
+    Dialog(onDismissRequest = dismissOnBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.panel2)
+                .padding(16.dp),
+        ) {
+            when (state) {
+                is ExportState.Working -> {
+                    Text(
+                        "Экспортируем",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                    )
+                    Text(
+                        "Пишем архив: данные и фото…",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        fontSize = 14.sp,
+                        color = palette.muted,
+                    )
+                    LinearProgressIndicator(
+                        progress = {
+                            if (state.total > 0) state.done.toFloat() / state.total else 0f
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp)
+                            .testTag(TAG_EXPORT_PROGRESS),
+                        color = palette.accent,
+                        trackColor = palette.panel,
+                    )
+                    PrimaryButton("Отмена", onClick = { vm.cancel() }, modifier = Modifier.testTag(TAG_EXPORT_CANCEL))
+                }
+                ExportState.Failed -> {
+                    Text(
+                        "Экспорт не удался",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                    )
+                    Text(
+                        "Не удалось записать архив. Проверьте выбранное место и повторите.",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        fontSize = 14.sp,
+                        color = palette.muted,
+                    )
+                    PrimaryButton("Повторить", onClick = { vm.retry() }, modifier = Modifier.testTag(TAG_EXPORT_RETRY))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedSmallButton("Закрыть", onClick = { vm.dismiss() }, modifier = Modifier.testTag(TAG_EXPORT_CLOSE))
+                }
+                else -> Unit
+            }
+        }
     }
 }
 
