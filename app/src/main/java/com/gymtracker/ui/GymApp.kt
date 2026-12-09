@@ -283,7 +283,12 @@ fun GymApp(container: AppContainer) {
                         onOpenExercise = { id -> pushCard(id, "← Мышцы") },
                     )
                     AppTab.CHANGES -> ChangesScreen(container.changesVm)
-                    AppTab.SETTINGS -> SettingsScreen(container.settings, container.updateVm, container.exportVm)
+                    AppTab.SETTINGS -> SettingsScreen(
+                        container.settings,
+                        container.updateVm,
+                        container.exportVm,
+                        container.importVm,
+                    )
                 }
             }
         }

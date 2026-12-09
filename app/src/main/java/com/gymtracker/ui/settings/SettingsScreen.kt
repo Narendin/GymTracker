@@ -35,6 +35,9 @@ import com.gymtracker.export.ExportState
 import com.gymtracker.export.ExportViewModel
 import com.gymtracker.export.archiveFileName
 import com.gymtracker.export.exportRowLabel
+import com.gymtracker.importer.ImportState
+import com.gymtracker.importer.ImportViewModel
+import com.gymtracker.importer.importRowLabel
 import com.gymtracker.settings.SettingsStore
 import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.components.OutlinedSmallButton
@@ -52,6 +55,13 @@ const val TAG_EXPORT_PROGRESS = "export_progress"
 const val TAG_EXPORT_CANCEL = "export_cancel_button"
 const val TAG_EXPORT_RETRY = "export_retry_button"
 const val TAG_EXPORT_CLOSE = "export_close_button"
+const val TAG_IMPORT_ROW = "import_row"
+const val TAG_IMPORT_CONFIRM = "import_confirm_button"
+const val TAG_IMPORT_CANCEL_CONFIRM = "import_cancel_confirm_button"
+const val TAG_IMPORT_PROGRESS = "import_progress"
+const val TAG_IMPORT_CANCEL = "import_cancel_button"
+const val TAG_IMPORT_RETRY = "import_retry_button"
+const val TAG_IMPORT_CLOSE = "import_close_button"
 const val TAG_THEME_DARK = "theme_dark"
 const val TAG_THEME_LIGHT = "theme_light"
 const val TAG_THEME_SYSTEM = "theme_system"
@@ -65,16 +75,22 @@ fun SettingsScreen(
     settings: SettingsStore,
     updateVm: UpdateViewModel,
     exportVm: ExportViewModel,
+    importVm: ImportViewModel,
 ) {
     val palette = LocalGymPalette.current
     val mode = settings.themeMode.collectAsState()
     val ui = updateVm.ui.collectAsState()
     val exportUi = exportVm.ui.collectAsState()
+    val importUi = importVm.ui.collectAsState()
     // Системный выбор места: файл создаётся на стороне пользователя,
     // разрешение на хранилище не нужно.
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri -> uri?.let(exportVm::export) }
+    // Системный выбор файла архива: читается приложением, разрешение не нужно.
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> uri?.let(importVm::select) }
 
     // Экран прокручивается, как все остальные: содержимое может быть выше экрана.
     Column(
@@ -102,7 +118,13 @@ fun SettingsScreen(
                 onClick = { exportLauncher.launch(archiveFileName(System.currentTimeMillis())) },
                 modifier = Modifier.testTag(TAG_EXPORT_ROW),
             )
-            SettingsRow("Импорт архива", "фаза 2", enabled = false)
+            SettingsRow(
+                "Импорт архива",
+                importRowLabel(importUi.value.state),
+                enabled = true,
+                onClick = { importLauncher.launch(arrayOf("*/*")) },
+                modifier = Modifier.testTag(TAG_IMPORT_ROW),
+            )
             SettingsRow(
                 "Проверка обновлений",
                 updateRowLabel(ui.value.state, BuildConfig.VERSION_NAME),
@@ -123,6 +145,10 @@ fun SettingsScreen(
 
     if (exportUi.value.dialogOpen) {
         ExportDialog(exportUi.value.state, exportVm)
+    }
+
+    if (importUi.value.dialogOpen) {
+        ImportDialog(importUi.value.state, importVm)
     }
 }
 
@@ -192,6 +218,96 @@ private fun ExportDialog(state: ExportState, vm: ExportViewModel) {
                     PrimaryButton("Повторить", onClick = { vm.retry() }, modifier = Modifier.testTag(TAG_EXPORT_RETRY))
                     Spacer(Modifier.height(8.dp))
                     OutlinedSmallButton("Закрыть", onClick = { vm.dismiss() }, modifier = Modifier.testTag(TAG_EXPORT_CLOSE))
+                }
+                else -> Unit
+            }
+        }
+    }
+}
+
+/**
+ * Диалог импорта: подтверждение замены («Заменить данные?»), прогресс
+ * («Импортируем…») либо ошибка («Импорт не удался») с повтором. Успех
+ * закрывает диалог: подпись «данные восстановлены» остаётся в строке.
+ */
+@Composable
+private fun ImportDialog(state: ImportState, vm: ImportViewModel) {
+    val palette = LocalGymPalette.current
+    // «Назад» во время импорта отменяет его; иначе просто закрывает диалог.
+    val dismissOnBack: () -> Unit = {
+        if (state is ImportState.Working) vm.cancel() else vm.dismiss()
+    }
+    Dialog(onDismissRequest = dismissOnBack) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.panel2)
+                .padding(16.dp),
+        ) {
+            when (state) {
+                ImportState.ReadyToConfirm -> {
+                    Text(
+                        "Заменить данные?",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                    )
+                    Text(
+                        "Все текущие данные будут заменены данными архива.",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        fontSize = 14.sp,
+                        color = palette.danger,
+                    )
+                    PrimaryButton("Заменить", onClick = { vm.confirm() }, modifier = Modifier.testTag(TAG_IMPORT_CONFIRM))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedSmallButton("Отмена", onClick = { vm.cancel() }, modifier = Modifier.testTag(TAG_IMPORT_CANCEL_CONFIRM))
+                }
+                is ImportState.Working -> {
+                    Text(
+                        "Импортируем",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                    )
+                    Text(
+                        "Восстанавливаем данные и фото…",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        fontSize = 14.sp,
+                        color = palette.muted,
+                    )
+                    LinearProgressIndicator(
+                        progress = {
+                            if (state.total > 0) state.done.toFloat() / state.total else 0f
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp)
+                            .testTag(TAG_IMPORT_PROGRESS),
+                        color = palette.accent,
+                        trackColor = palette.panel,
+                    )
+                    PrimaryButton("Отмена", onClick = { vm.cancel() }, modifier = Modifier.testTag(TAG_IMPORT_CANCEL))
+                }
+                is ImportState.Failed -> {
+                    Text(
+                        "Импорт не удался",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text,
+                    )
+                    Text(
+                        state.message,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        fontSize = 14.sp,
+                        color = palette.muted,
+                    )
+                    PrimaryButton("Повторить", onClick = { vm.retry() }, modifier = Modifier.testTag(TAG_IMPORT_RETRY))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedSmallButton("Закрыть", onClick = { vm.dismiss() }, modifier = Modifier.testTag(TAG_IMPORT_CLOSE))
                 }
                 else -> Unit
             }
