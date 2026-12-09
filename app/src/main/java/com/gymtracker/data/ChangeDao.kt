@@ -41,6 +41,13 @@ interface ChangeDao {
 
     @Query("SELECT * FROM change_photo WHERE groupId = :groupId ORDER BY takenAt DESC, id DESC")
     fun photosForGroup(groupId: Long): Flow<List<ChangePhoto>>
+
+    /** Экспорт архива: полный снимок раздела «Изменения». */
+    @Query("SELECT * FROM change_group ORDER BY id")
+    suspend fun allGroupsOnce(): List<ChangeGroup>
+
+    @Query("SELECT * FROM change_photo ORDER BY id")
+    suspend fun allChangePhotosOnce(): List<ChangePhoto>
 }
 
 data class ChangeGroupRow(

@@ -8,7 +8,12 @@
 <body>
   <h1>Раздел «Настройки» — D1</h1>
   <div class="note">
-    Экран прокручивается, как остальные. Строка «Проверка обновлений» активна: по тапу приложение один раз
+    Строка «Экспорт» активна: по тапу открывается системный выбор места (Storage Access Framework),
+    приложение пишет один файл архива <code>narendin-gymtracker-archive-ГГГГ-ММ-ДД.zip</code> — JSON с данными
+    базы (включая номер версии схемы) и папку фото (снимки упражнений и раздела «Изменения»). Отдельных
+    разрешений не нужно. Пока архив пишется, показывается диалог «Экспортируем…» с прогрессом; после записи —
+    подпись строки «архив сохранён» или диалог ошибки с «Повторить». Строка «Импорт архива» остаётся серой
+    (отдельная задача). Экран прокручивается, как остальные. Строка «Проверка обновлений» активна: по тапу приложение один раз
     обращается к релизной стороне GitHub, сравнивает номер версии, скачивает APK во внутренний каталог
     и передаёт системному установщику. Подпись строки показывает состояние: текущая версия, «проверка…»,
     номер новой версии, «актуальна», «сеть недоступна», «нет ответа», «скачивание…», «не скачалось»,
@@ -27,7 +32,7 @@
           <div class="themeRow">Светлая <span class="radioDot"></span></div>
           <div class="themeRow">Как в системе <span class="radioDot"></span></div>
           <div class="sectionLabel">Данные</div>
-          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Экспорт</div>
           <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
           <div class="statRow">Проверка обновлений <span class="statValue">версия 1.0</span></div>
           <div class="sectionLabel">О приложении</div>
@@ -36,8 +41,9 @@
         <div class="tabbar" data-active="settings"></div>
       </div>
       <div class="label">D1. Настройки — секции «Тема» (Тёмная/Светлая/Как в системе, выбор — тапом по
-      строке), «Данные» (экспорт и импорт архива — серые строки фазы 2; «Проверка обновлений» — активная
-      строка, подпись показывает состояние), «О приложении» (Версия)</div>
+      строке), «Данные» («Экспорт» — активная строка: тап открывает системный выбор места, запись файла
+      архива, без отдельного разрешения; «Импорт архива» — серая строка фазы 2; «Проверка обновлений» —
+      активная строка, подпись показывает состояние), «О приложении» (Версия)</div>
     </div>
 
     <!-- Диалог: версия актуальна -->
@@ -50,7 +56,7 @@
           <div class="themeRow">Светлая <span class="radioDot"></span></div>
           <div class="themeRow">Как в системе <span class="radioDot"></span></div>
           <div class="sectionLabel">Данные</div>
-          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Экспорт</div>
           <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
           <div class="statRow">Проверка обновлений <span class="statValue">актуальна</span></div>
           <div class="sectionLabel">О приложении</div>
@@ -77,7 +83,7 @@
           <div class="themeRow">Светлая <span class="radioDot"></span></div>
           <div class="themeRow">Как в системе <span class="radioDot"></span></div>
           <div class="sectionLabel">Данные</div>
-          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Экспорт</div>
           <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
           <div class="statRow">Проверка обновлений <span class="statValue">1.1</span></div>
           <div class="sectionLabel">О приложении</div>
@@ -108,7 +114,7 @@
           <div class="themeRow">Светлая <span class="radioDot"></span></div>
           <div class="themeRow">Как в системе <span class="radioDot"></span></div>
           <div class="sectionLabel">Данные</div>
-          <div class="statRow" style="opacity:0.45">Экспорт <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Экспорт</div>
           <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
           <div class="statRow">Проверка обновлений <span class="statValue">сеть недоступна</span></div>
           <div class="sectionLabel">О приложении</div>
@@ -126,6 +132,37 @@
       <div class="label">Диалог ошибки сети — «Повторить» (повторная проверка тем же тапом) и «Закрыть»;
       такие же по структуре диалоги: «Ответ не читается», «Скачивание не удалось», «Установка не удалась»
       (с «Открыть настройки» и «Повторить установку» при необходимости разрешения), «APK скачан»</div>
+    </div>
+    <!-- Диалог: экспорт архива -->
+    <div>
+      <div class="screen">
+        <div class="topbar">Настройки</div>
+        <div class="content">
+          <div class="sectionLabel">Тема</div>
+          <div class="themeRow">Тёмная <span class="radioDot on"></span></div>
+          <div class="themeRow">Светлая <span class="radioDot"></span></div>
+          <div class="themeRow">Как в системе <span class="radioDot"></span></div>
+          <div class="sectionLabel">Данные</div>
+          <div class="statRow">Экспорт</div>
+          <div class="statRow" style="opacity:0.45">Импорт архива <span style="margin-left:auto; color:var(--muted)">фаза 2</span></div>
+          <div class="statRow">Проверка обновлений <span class="statValue">версия 1.0</span></div>
+          <div class="sectionLabel">О приложении</div>
+          <div class="statRow">Версия <span class="statValue">1.0</span></div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:210px">
+          <div class="dialogTitle">Экспортируем</div>
+          <div class="dialogText">Пишем архив: данные и фото…</div>
+          <div style="height:8px; border-radius:4px; background:var(--panel2); overflow:hidden; margin:8px 0 12px">
+            <div style="width:60%; height:100%; background:var(--accent)"></div>
+          </div>
+          <div class="btn btnPrimary">Отмена</div>
+        </div>
+        <div class="tabbar" data-active="settings"></div>
+      </div>
+      <div class="label">Диалог «Экспортируем…» — пока архив пишется (данные + фото), полоса прогресса,
+      кнопка «Отмена» прерывает запись. Далее подпись строки «Экспорт»: «архив сохранён» либо диалог
+      «Экспорт не удался» с «Повторить» и «Закрыть».</div>
     </div>
   </div>
   <script src="mockups.js"></script>
