@@ -76,6 +76,16 @@ interface SessionDao {
     @Query("SELECT * FROM set_entry ORDER BY id")
     suspend fun allSetsOnce(): List<SetEntry>
 
+    /** Импорт архива: очистка журнала перед вставкой данных архива. */
+    @Query("DELETE FROM set_entry")
+    suspend fun deleteAllSets()
+
+    @Query("DELETE FROM workout_exercise")
+    suspend fun deleteAllBlocks()
+
+    @Query("DELETE FROM workout_session")
+    suspend fun deleteAllSessions()
+
     @Insert
     suspend fun insertSet(set: SetEntry): Long
 

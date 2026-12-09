@@ -46,6 +46,13 @@ interface TemplateDao {
     @Query("SELECT * FROM workout_template_exercise ORDER BY id")
     suspend fun allTemplateRowsOnce(): List<WorkoutTemplateExercise>
 
+    /** Импорт архива: очистка шаблонов перед вставкой данных архива. */
+    @Query("DELETE FROM workout_template_exercise")
+    suspend fun deleteAllTemplateRows()
+
+    @Query("DELETE FROM workout_template")
+    suspend fun deleteAllTemplates()
+
     @Insert
     suspend fun insertRow(row: WorkoutTemplateExercise): Long
 

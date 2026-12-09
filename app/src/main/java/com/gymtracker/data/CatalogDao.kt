@@ -144,6 +144,26 @@ interface CatalogDao {
     @Query("SELECT * FROM exercise_muscle ORDER BY exerciseId, muscleId")
     suspend fun allLinksOnce(): List<ExerciseMuscleLink>
 
+    /** Импорт архива: вставка областей и мышц с id из архива. */
+    @Insert
+    suspend fun insertArea(area: MuscleArea): Long
+
+    @Insert
+    suspend fun insertMuscle(muscle: Muscle): Long
+
+    /** Импорт архива: очистка каталога перед вставкой данных архива. */
+    @Query("DELETE FROM exercise_muscle")
+    suspend fun deleteAllLinks()
+
+    @Query("DELETE FROM exercise")
+    suspend fun deleteAllExercises()
+
+    @Query("DELETE FROM muscle")
+    suspend fun deleteAllMuscles()
+
+    @Query("DELETE FROM muscle_area")
+    suspend fun deleteAllAreas()
+
     /** Мышцы упражнения с названиями — для карточки и формы. */
     @Transaction
     @Query(

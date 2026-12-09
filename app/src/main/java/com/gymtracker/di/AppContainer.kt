@@ -20,7 +20,10 @@ import com.gymtracker.data.ResolverGalleryReader
 import com.gymtracker.data.resolvePhotosDir
 import com.gymtracker.export.ArchiveExporter
 import com.gymtracker.export.ExportViewModel
+import com.gymtracker.importer.ArchiveImporter
+import com.gymtracker.importer.ImportViewModel
 import com.gymtracker.settings.SettingsStore
+import com.gymtracker.settings.ThemeMode
 import com.gymtracker.ui.changes.ChangesViewModel
 import com.gymtracker.ui.exercise.ExerciseViewModel
 import com.gymtracker.ui.history.HistoryViewModel
@@ -65,6 +68,16 @@ class AppContainer(
     galleryReader: GalleryReader = ResolverGalleryReader(),
     /** Поток записи архива по URI выбора места; автотест подставляет свой файл. */
     exportOutput: (Uri) -> OutputStream? = { uri -> context.contentResolver.openOutputStream(uri) },
+    /** Читаемый файл архива по URI выбора; автотест подставляет свой файл. */
+    importArchive: (Uri) -> File? = { uri ->
+        runCatching {
+            val file = File(context.cacheDir, "import-archive.zip")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("поток не открылся")
+            file
+        }.getOrNull()
+    },
 ) {
 
     val cameraPermissions: CameraPermissionGate = cameraPermissions
@@ -113,6 +126,22 @@ class AppContainer(
             themeMode = { settings.themeMode.value.name },
         ),
         openOutput = exportOutput,
+    )
+
+    val importVm = ImportViewModel(
+        importer = ArchiveImporter(
+            db = db,
+            catalogDao = db.catalogDao(),
+            sessionDao = db.sessionDao(),
+            templateDao = db.templateDao(),
+            changeDao = db.changeDao(),
+            photosDir = photosDir,
+            applyTheme = { name ->
+                val mode = name?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                mode?.let(settings::setThemeMode)
+            },
+        ),
+        archiveFile = importArchive,
     )
 
     val updateVm = UpdateViewModel(

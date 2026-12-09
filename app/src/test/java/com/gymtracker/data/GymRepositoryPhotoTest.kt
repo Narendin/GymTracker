@@ -66,6 +66,9 @@ class GymRepositoryPhotoTest {
             override suspend fun allSessionsOnce(): List<WorkoutSession> = throw NotImplementedError()
             override suspend fun allBlocksOnce(): List<WorkoutExercise> = throw NotImplementedError()
             override suspend fun allSetsOnce(): List<SetEntry> = throw NotImplementedError()
+            override suspend fun deleteAllSets() = throw NotImplementedError()
+            override suspend fun deleteAllBlocks() = throw NotImplementedError()
+            override suspend fun deleteAllSessions() = throw NotImplementedError()
         },
         catalogDao = catalog,
         changeDao = changes,
@@ -88,6 +91,8 @@ class GymRepositoryPhotoTest {
             override suspend fun insertBlock(block: WorkoutExercise): Long = throw NotImplementedError()
             override suspend fun allTemplatesOnce(): List<WorkoutTemplate> = throw NotImplementedError()
             override suspend fun allTemplateRowsOnce(): List<WorkoutTemplateExercise> = throw NotImplementedError()
+            override suspend fun deleteAllTemplateRows() = throw NotImplementedError()
+            override suspend fun deleteAllTemplates() = throw NotImplementedError()
         },
         photosDir = tmp.newFolder("photos"),
         galleryCacheDir = tmp.newFolder("gallery"),
@@ -260,6 +265,12 @@ private class FakeCatalogDao : CatalogDao {
     override suspend fun allMusclesOnce(): List<Muscle> = throw NotImplementedError()
     override suspend fun allExercisesOnce(): List<Exercise> = throw NotImplementedError()
     override suspend fun allLinksOnce(): List<ExerciseMuscleLink> = throw NotImplementedError()
+    override suspend fun insertArea(area: MuscleArea): Long = throw NotImplementedError()
+    override suspend fun insertMuscle(muscle: Muscle): Long = throw NotImplementedError()
+    override suspend fun deleteAllLinks() = throw NotImplementedError()
+    override suspend fun deleteAllExercises() = throw NotImplementedError()
+    override suspend fun deleteAllMuscles() = throw NotImplementedError()
+    override suspend fun deleteAllAreas() = throw NotImplementedError()
 }
 
 /** Подставной DAO изменений: фото группы в памяти. */
@@ -293,4 +304,6 @@ private class FakeChangeDao : ChangeDao {
     override fun photosForGroup(groupId: Long): kotlinx.coroutines.flow.Flow<List<ChangePhoto>> = throw NotImplementedError()
     override suspend fun allGroupsOnce(): List<ChangeGroup> = throw NotImplementedError()
     override suspend fun allChangePhotosOnce(): List<ChangePhoto> = throw NotImplementedError()
+    override suspend fun deleteAllPhotos() = throw NotImplementedError()
+    override suspend fun deleteAllGroups() = throw NotImplementedError()
 }

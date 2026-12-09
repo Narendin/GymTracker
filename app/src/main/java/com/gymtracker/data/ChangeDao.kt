@@ -48,6 +48,13 @@ interface ChangeDao {
 
     @Query("SELECT * FROM change_photo ORDER BY id")
     suspend fun allChangePhotosOnce(): List<ChangePhoto>
+
+    /** Импорт архива: очистка «Изменений» перед вставкой данных архива. */
+    @Query("DELETE FROM change_photo")
+    suspend fun deleteAllPhotos()
+
+    @Query("DELETE FROM change_group")
+    suspend fun deleteAllGroups()
 }
 
 data class ChangeGroupRow(
