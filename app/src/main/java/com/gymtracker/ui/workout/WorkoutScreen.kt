@@ -3,6 +3,7 @@ package com.gymtracker.ui.workout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,18 +26,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +56,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import com.gymtracker.ui.components.ConfirmDialog
 import com.gymtracker.ui.components.CommentDialog
 import com.gymtracker.ui.components.CommentRow
@@ -61,6 +74,7 @@ import com.gymtracker.ui.components.StatRow
 import com.gymtracker.ui.components.TextConfirmDialog
 import com.gymtracker.ui.history.PeriodFilter
 import com.gymtracker.ui.theme.LocalGymPalette
+import com.gymtracker.ui.rememberImeVisible
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateWithTime
@@ -125,6 +139,9 @@ const val TAG_FINISH_MESSAGE = "finish_message"
 /** Кнопки диалога «Подходов нет». */
 const val TAG_NOSETS_FINISH = "nosets_finish"
 const val TAG_NOSETS_CONTINUE = "nosets_continue"
+/** A3q — ряд подсказок веса и повторов над клавиатурой: ряд и чип значения. */
+const val TAG_SUGGEST_ROW = "suggest_row"
+const val TAG_SUGGEST_CHIP = "suggest_chip"
 
 /** Экран «Тренировка»: A1 — нет активной сессии; A2/A3/A3a — сессия. */
 @Composable
@@ -141,6 +158,7 @@ fun WorkoutScreen(
     val palette = LocalGymPalette.current
 
     val session = state.session
+    val imeOpen = rememberImeVisible()
     Column(Modifier.fillMaxWidth().fillMaxHeight()) {
         // Заголовок; справа — секундомер отдыха: виден при активной сессии (A2, A3).
         Row(
@@ -277,6 +295,21 @@ fun WorkoutScreen(
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
+
+        // A3q: ряд подсказок над клавиатурой — когда поле в фокусе, клавиатура
+        // открыта и диалог правки не открыт (у диалога свой ряд).
+        val suggestions = state.suggestions
+        if (suggestions != null && state.editSetId == null && imeOpen) {
+            SuggestionRow(
+                values = suggestions.values,
+                current = blockInputsOf(state, suggestions.blockId)
+                    ?.let { inputs ->
+                        if (suggestions.kind == SuggestionKind.REPS) inputs.reps else inputs.weight
+                    },
+                onPick = { vm.applyBlockSuggestion(suggestions.blockId, suggestions.kind, it) },
+                modifier = Modifier.imePadding(),
+            )
         }
     }
 
@@ -667,6 +700,10 @@ private fun ExerciseBlockCard(
                         onValueChange = { vm.setRepsInput(block.blockId, it) },
                         accentBorder = false,
                         testTag = TAG_REPS,
+                        onFocusChanged = { focused ->
+                            if (focused) vm.focusSuggestionField(block.blockId, SuggestionKind.REPS, false)
+                            else vm.blurSuggestionField(block.blockId, SuggestionKind.REPS, false)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -680,6 +717,10 @@ private fun ExerciseBlockCard(
                             onValueChange = { vm.setRepsInput(block.blockId, it) },
                             accentBorder = false,
                             testTag = TAG_REPS,
+                            onFocusChanged = { focused ->
+                                if (focused) vm.focusSuggestionField(block.blockId, SuggestionKind.REPS, false)
+                                else vm.blurSuggestionField(block.blockId, SuggestionKind.REPS, false)
+                            },
                             modifier = Modifier.weight(1f),
                         )
                         NumericField(
@@ -689,6 +730,10 @@ private fun ExerciseBlockCard(
                             onValueChange = { vm.setWeightInput(block.blockId, it) },
                             accentBorder = block.inputs.prefilled,
                             testTag = TAG_WEIGHT,
+                            onFocusChanged = { focused ->
+                                if (focused) vm.focusSuggestionField(block.blockId, SuggestionKind.WEIGHT, false)
+                                else vm.blurSuggestionField(block.blockId, SuggestionKind.WEIGHT, false)
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -722,72 +767,127 @@ private fun ExerciseBlockCard(
 @Composable
 private fun EditSetDialog(vm: WorkoutsViewModel, state: WorkoutUiState) {
     val palette = LocalGymPalette.current
-    Dialog(onDismissRequest = { vm.cancelEditSet() }) {
-        Column(
+    val editBlockId = state.editSetBlockId ?: 0L
+    val density = LocalDensity.current
+    // Окно диалога не меняет размер вместе с клавиатурой, и обход разметки
+    // приходит лишь в середине её анимации; видимая область окна поэтому
+    // опрашивается циклом — ряд чипов садится на край клавиатуры.
+    val dialogView = LocalView.current
+    val imeHeightPx = remember { mutableIntStateOf(0) }
+    LaunchedEffect(dialogView) {
+        val root = dialogView.rootView
+        val frame = android.graphics.Rect()
+        while (true) {
+            root.getWindowVisibleDisplayFrame(frame)
+            imeHeightPx.value = (root.height - frame.bottom).coerceAtLeast(0)
+            delay(120)
+        }
+    }
+    Dialog(
+        onDismissRequest = { vm.cancelEditSet() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        // Содержимое окна поднимается на высоту клавиатуры с запасом: карточка
+        // центрируется в области над клавиатурой, ряд чипов садится на его
+        // нижний край и не перекрывает кнопки карточки.
+        Box(
             Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(palette.panel2)
-                .padding(16.dp),
+                .fillMaxSize()
+                .padding(bottom = with(density) { imeHeightPx.value.toDp() } + 24.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                "Правка подхода",
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                color = palette.text,
-            )
-            if (state.editIsBodyweight) {
-                NumericField(
-                    label = "Повторы",
-                    value = state.editReps,
-                    onValueChange = { vm.setEditReps(it) },
-                    accentBorder = false,
-                    testTag = TAG_EDIT_REPS,
-                    modifier = Modifier.fillMaxWidth(),
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(palette.panel2)
+                    .padding(16.dp),
+            ) {
+                Text(
+                    "Правка подхода",
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    color = palette.text,
                 )
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    NumericField(
-                        label = weightLabel(state.editMachineWeight),
-                        value = state.editWeight,
-                        onValueChange = { vm.setEditWeight(it) },
-                        accentBorder = false,
-                        testTag = TAG_EDIT_WEIGHT,
-                        modifier = Modifier.weight(1f),
-                    )
+                if (state.editIsBodyweight) {
                     NumericField(
                         label = "Повторы",
                         value = state.editReps,
                         onValueChange = { vm.setEditReps(it) },
                         accentBorder = false,
                         testTag = TAG_EDIT_REPS,
-                        modifier = Modifier.weight(1f),
+                        onFocusChanged = { focused ->
+                            if (focused) vm.focusSuggestionField(editBlockId, SuggestionKind.REPS, true)
+                            else vm.blurSuggestionField(editBlockId, SuggestionKind.REPS, true)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // Порядок полей как при создании подхода (A3): «Повторы», «Вес».
+                        NumericField(
+                            label = "Повторы",
+                            value = state.editReps,
+                            onValueChange = { vm.setEditReps(it) },
+                            accentBorder = false,
+                            testTag = TAG_EDIT_REPS,
+                            onFocusChanged = { focused ->
+                                if (focused) vm.focusSuggestionField(editBlockId, SuggestionKind.REPS, true)
+                                else vm.blurSuggestionField(editBlockId, SuggestionKind.REPS, true)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        NumericField(
+                            label = weightLabel(state.editMachineWeight),
+                            value = state.editWeight,
+                            onValueChange = { vm.setEditWeight(it) },
+                            accentBorder = false,
+                            testTag = TAG_EDIT_WEIGHT,
+                            onFocusChanged = { focused ->
+                                if (focused) vm.focusSuggestionField(editBlockId, SuggestionKind.WEIGHT, true)
+                                else vm.blurSuggestionField(editBlockId, SuggestionKind.WEIGHT, true)
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(
+                    "Сохранить",
+                    onClick = { vm.saveEditSet() },
+                    modifier = Modifier.testTag(TAG_EDIT_SAVE),
+                )
+                Spacer(Modifier.height(8.dp))
+                DangerSmallButton(
+                    "Удалить",
+                    onClick = { vm.deleteSet() },
+                    modifier = Modifier.testTag(TAG_EDIT_DELETE),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedSmallButton(
+                    "Отмена",
+                    onClick = { vm.cancelEditSet() },
+                    modifier = Modifier.testTag(TAG_EDIT_CANCEL),
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            PrimaryButton(
-                "Сохранить",
-                onClick = { vm.saveEditSet() },
-                modifier = Modifier.testTag(TAG_EDIT_SAVE),
-            )
-            Spacer(Modifier.height(8.dp))
-            DangerSmallButton(
-                "Удалить",
-                onClick = { vm.deleteSet() },
-                modifier = Modifier.testTag(TAG_EDIT_DELETE),
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedSmallButton(
-                "Отмена",
-                onClick = { vm.cancelEditSet() },
-                modifier = Modifier.testTag(TAG_EDIT_CANCEL),
-            )
+            // A3q: ряд подсказок — на нижнем крае поднятого содержимого окна:
+            // садится на край клавиатуры, кнопки карточки не перекрывает.
+            // Показывается, когда поле в фокусе.
+            val suggestions = state.suggestions
+            if (suggestions != null) {
+                SuggestionRow(
+                    values = suggestions.values,
+                    current = if (suggestions.kind == SuggestionKind.REPS) state.editReps else state.editWeight,
+                    onPick = { vm.applyEditSuggestion(suggestions.kind, it) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
         }
     }
 }
@@ -885,9 +985,20 @@ private fun NumericField(
     onValueChange: (String) -> Unit,
     accentBorder: Boolean,
     testTag: String,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalGymPalette.current
+    // Слушатель стабилен между перерисовками: onFocusEvent иначе повторно
+    // отправляет текущее состояние на каждой перерисовке и сбрасывает ряд
+    // подсказок «фантомным» уходом фокуса.
+    val currentFocusChanged = rememberUpdatedState(onFocusChanged)
+    val focusListener = remember {
+        { state: FocusState ->
+            val handler = currentFocusChanged.value
+            if (handler != null) handler(state.isFocused)
+        }
+    }
     Column(modifier) {
         Text(
             label,
@@ -919,7 +1030,8 @@ private fun NumericField(
                     1.dp,
                     if (accentBorder) palette.accent else palette.line,
                     RoundedCornerShape(9.dp),
-                ),
+                )
+                .onFocusEvent(focusListener),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                     inner()
@@ -928,3 +1040,58 @@ private fun NumericField(
         )
     }
 }
+
+/**
+ * A3q — ряд подсказок веса и повторов прямо над клавиатурой: чипы уникальных
+ * значений из последних трёх завершённых тренировок упражнения. Чипы всегда
+ * одной строкой и делят ширину экрана поровну; тап по чипу заменяет значение
+ * поля, фокус и клавиатура остаются открытыми. Чип, совпадающий с введённым
+ * значением поля, подсвечен акцентом.
+ */
+@Composable
+private fun SuggestionRow(
+    values: List<String>,
+    current: String?,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalGymPalette.current
+    val currentValue = current?.toDoubleOrNull()
+    Row(
+        modifier
+            .testTag(TAG_SUGGEST_ROW)
+            .fillMaxWidth()
+            .background(palette.panel)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        values.forEach { value ->
+            val matched = currentValue != null && value.toDoubleOrNull() == currentValue
+            Box(
+                Modifier
+                    .testTag(TAG_SUGGEST_CHIP)
+                    .weight(1f)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
+                    .background(if (matched) palette.accent else palette.panel2)
+                    .semantics { selected = matched }
+                    // Чип не забирает фокус у поля: клавиатура и фокус остаются.
+                    .clickable { onPick(value) }
+                    .focusable(false),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    value,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (matched) palette.onAccent else palette.text,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Поля ввода активного блока по id блока: текущие значения для подсветки чипа. */
+private fun blockInputsOf(state: WorkoutUiState, blockId: Long): BlockInputs? =
+    state.session?.blocks?.firstOrNull { it.blockId == blockId }?.inputs

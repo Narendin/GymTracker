@@ -221,3 +221,16 @@
     font-size:13px;}
   .switch.off{background:#1c2026; border:1px solid #2ec4a0; color:transparent;}
   .switch.on{background:#2ec4a0; border:1px solid #2ec4a0; color:#0d1016;}
+
+  /* --- A3q: ряд подсказок веса и повторов над клавиатурой --- */
+  .suggestRow{display:flex; gap:8px; padding:8px 12px; background:var(--panel);
+    border-top:1px solid var(--line); overflow-x:hidden;}
+  .suggestChip{height:34px; padding:0 14px; border-radius:17px; background:var(--panel2);
+    color:var(--text); font-size:14px; font-weight:600; display:flex; align-items:center;
+    justify-content:center; flex:1;}
+  .suggestChip.match{background:var(--accent); color:#0d1116;}
+  .caret{display:inline-block; width:2px; height:26px; background:var(--accent); margin-left:3px;}
+  .keyboard{height:200px; background:#0d1116; border-top:1px solid var(--line);
+    padding:10px 8px; display:flex; flex-direction:column; gap:8px;}
+  .kRow{display:flex; gap:6px; flex:1;}
+  .kKey{flex:1; background:#1a1e24; border-radius:6px;}

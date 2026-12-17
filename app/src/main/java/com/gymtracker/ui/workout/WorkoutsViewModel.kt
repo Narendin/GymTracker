@@ -13,6 +13,7 @@ import com.gymtracker.ui.components.CommentUi
 import com.gymtracker.ui.components.COMMENT_LIMIT
 import com.gymtracker.ui.components.commentLength
 import com.gymtracker.util.additionalWeight
+import com.gymtracker.util.buildSuggestions
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateShort
@@ -112,6 +113,16 @@ data class InfoUi(
     val sessions: List<InfoSessionUi>,
 )
 
+/** Поле, для которого показаны подсказки: вес или повторы. */
+enum class SuggestionKind { WEIGHT, REPS }
+
+/** Ряд подсказок над клавиатурой: блок, поле и значения чипов в шкале поля. */
+data class SuggestionUi(
+    val blockId: Long,
+    val kind: SuggestionKind,
+    val values: List<String>,
+)
+
 /** Состояние диалога комментария вынесено в ui.components.CommentUi. */
 data class WorkoutUiState(
     val todayLabel: String,
@@ -143,6 +154,8 @@ data class WorkoutUiState(
     val commentDialog: CommentUi? = null,
     /** Лист истории упражнения, открытый иконкой «i» в раскрытом активном блоке. */
     val infoSheet: InfoUi? = null,
+    /** Ряд подсказок над клавиатурой: поле в фокусе и клавиатура открыта. */
+    val suggestions: SuggestionUi? = null,
 )
 
 private data class Base(
@@ -174,6 +187,15 @@ private data class EditState(
     val machineKg: Double,
 )
 
+/** Поле в фокусе, для которого показан ряд подсказок: блок, тип поля (A3q)
+ *  и окно: у полей блока и у полей диалога правки одинаковые id блока, поэтому
+ *  снятие фокуса гасит только свой ряд. */
+private data class SuggestionTarget(
+    val blockId: Long,
+    val kind: SuggestionKind,
+    val inDialog: Boolean,
+)
+
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
 
@@ -200,6 +222,9 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     // Активный блок, для которого открыт лист истории упражнения (иконка «i»);
     // 0 — лист закрыт. Лист закрывается вместе с активным блоком (упражнение завершено).
     private val infoBlockId = MutableStateFlow(0L)
+    // Поле в фокусе, для которого показан ряд подсказок (A3q); null — поля не в
+    // фокусе. Живое состояние экрана, в базу не пишется.
+    private val suggestionTarget = MutableStateFlow<SuggestionTarget?>(null)
     // Секундомер отдыха: время последнего добавленного подхода текущей сессии.
     // Подходов нет — точка отсчёта берётся из старта сессии. Значение живёт только
     // здесь, в базе время создания подхода не хранится; сбрасывается между сессиями.
@@ -344,8 +369,9 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         editMachineKg,
                     ) { state, m -> state.copy(machineKg = m) },
                     combine(commentDialog, infoBlockId) { comment, infoId -> comment to infoId },
-                    infoRows(queries),
-                ) { q, noSets, edit, commentAndInfo, rows ->
+                    combine(infoRows(queries), suggestionRows(queries)) { rows, sugg -> rows to sugg },
+                ) { q, noSets, edit, commentAndInfo, rowsAndSugg ->
+                    val (rows, sugg) = rowsAndSugg
                     val (comment, infoId) = commentAndInfo
                     val sessionUi = buildSessionUi(
                         session,
@@ -374,6 +400,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         editMachineWeight = edit.machineKg,
                         commentDialog = comment,
                         infoSheet = buildInfoUi(q, infoId, rows),
+                        suggestions = buildSuggestionsUi(q, sugg),
                     )
                 }
             }
@@ -431,6 +458,47 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             if (exId == 0L) flowOf(emptyList())
             else repo.lastExerciseSessions(exId)
         }
+
+    /**
+     * Строки истории для поля в фокусе вместе с самим полем: цель и строки
+     * приходят одной парой, чтобы ряд не рассинхронизировался с полем при
+     * быстром переключении фокуса (0L-блок — поля не в фокусе, запрос не
+     * выполняется).
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun suggestionRows(
+        queries: Flow<Sext>,
+    ): Flow<Pair<SuggestionTarget?, List<ExerciseHistorySessionRow>>> =
+        combine(queries, suggestionTarget) { q, target ->
+            target to (target?.let { t ->
+                q.blocks.firstOrNull { it.block.id == t.blockId }?.block?.exerciseId ?: 0L
+            } ?: 0L)
+        }.distinctUntilChanged().flatMapLatest { (target, exId) ->
+            if (target == null || exId == 0L) flowOf(target to emptyList())
+            else repo.lastExerciseSessions(exId).map { target to it }
+        }
+
+    /**
+     * Ряд подсказок поля в фокусе: уникальные значения в шкале поля и одно
+     * значение «на опережение». Вес — добавочный (хранимая сумма минус вес
+     * тренажёра), повторы — целые. Нет истории — ряда нет.
+     */
+    private fun buildSuggestionsUi(
+        q: Sext,
+        sugg: Pair<SuggestionTarget?, List<ExerciseHistorySessionRow>>,
+    ): SuggestionUi? {
+        val (target, rows) = sugg
+        target ?: return null
+        val entry = q.blocks.firstOrNull { it.block.id == target.blockId } ?: return null
+        val values = if (target.kind == SuggestionKind.REPS) {
+            buildSuggestions(rows.map { it.reps.toDouble() }).map { it.toInt().toString() }
+        } else {
+            buildSuggestions(rows.map { additionalWeight(it.weightKg, entry.exercise.machineWeightKg) })
+                .map { formatWeight(it) }
+        }
+        if (values.isEmpty()) return null
+        return SuggestionUi(target.blockId, target.kind, values)
+    }
 
     private fun buildSessionUi(
         session: WorkoutSession,
@@ -490,6 +558,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             // Новая сессия: подходов нет, секундомер отдыха считает от её старта.
             lastSetMillis.value = null
             blockInputs.value = emptyMap()
+            suggestionTarget.value = null
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
             plannedFocusBlockId.value = 0L
@@ -528,6 +597,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             repo.startSessionFromTemplate(templateId)
             lastSetMillis.value = null
             blockInputs.value = emptyMap()
+            suggestionTarget.value = null
             toggledBlocks.value = emptySet()
             infoBlockId.value = 0L
             plannedFocusBlockId.value = 0L
@@ -592,6 +662,35 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         blockInputs.value = blockInputs.value + (blockId to current.copy(weight = text, prefilled = false))
     }
 
+    /** Фокус поля блока: ряд подсказок показывает подсказки этого поля (A3q). */
+    fun focusSuggestionField(blockId: Long, kind: SuggestionKind, inDialog: Boolean) {
+        suggestionTarget.value = SuggestionTarget(blockId, kind, inDialog)
+    }
+
+    /** Снятие фокуса с поля: ряд не сбрасывается, если фокус перешёл на другое
+     *  поле или на поле другого окна (диалог правки). */
+    fun blurSuggestionField(blockId: Long, kind: SuggestionKind, inDialog: Boolean) {
+        if (suggestionTarget.value == SuggestionTarget(blockId, kind, inDialog)) {
+            suggestionTarget.value = null
+        }
+    }
+
+    /** Тап по чипу подсказки поля блока: значение заменяет введённое; вес
+     *  подставляется как из приложения — с акцентной рамкой поля. */
+    fun applyBlockSuggestion(blockId: Long, kind: SuggestionKind, value: String) {
+        val current = blockInputs.value[blockId] ?: BlockInputs()
+        blockInputs.value = blockInputs.value + (blockId to if (kind == SuggestionKind.WEIGHT) {
+            current.copy(weight = value, prefilled = true)
+        } else {
+            current.copy(reps = value)
+        })
+    }
+
+    /** Тап по чипу подсказки в диалоге правки подхода: поле заменяет значение. */
+    fun applyEditSuggestion(kind: SuggestionKind, value: String) {
+        if (kind == SuggestionKind.WEIGHT) editWeight.value = value else editReps.value = value
+    }
+
     fun addSet(blockId: Long) {
         val session = uiState.value.session ?: return
         val block = session.blocks.firstOrNull { it.blockId == blockId } ?: return
@@ -630,6 +729,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                 repo.finishBlock(blockId)
                 // Завершённый блок свёрнут по умолчанию: снимаем переключение раскрытия.
                 toggledBlocks.value = toggledBlocks.value - blockId
+                // Ряд подсказок завершённого блока закрывается вместе с полем.
+                if (suggestionTarget.value?.blockId == blockId) suggestionTarget.value = null
             }
         }
     }
@@ -690,6 +791,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             }
             finishConfirm.value = false
             blockInputs.value = emptyMap()
+            suggestionTarget.value = null
             toggledBlocks.value = emptySet()
             commentDialog.value = null
             infoBlockId.value = 0L
@@ -771,6 +873,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         editReps.value = ""
         editIsBodyweight.value = false
         editMachineKg.value = 0.0
+        suggestionTarget.value = null
     }
 
     // ——— Комментарии тренировки и упражнения ———
