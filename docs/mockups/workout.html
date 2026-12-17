@@ -20,6 +20,8 @@
     тёмные кнопки дают светлую вспышку (#a8f0dd, текст переключается на тёмный);
     контраст вспышки к фону кнопки ≥ 4.5:1. Индикация — на всех кнопках действий приложения
     и на кружке съёмки камеры.
+    Подсказки веса и повторов (A3q): ряд чипов прямо над клавиатурой — уникальные значения
+    из трёх последних завершённых тренировок упражнения и одно значение «на опережение».
   </div>
 
   <!-- Индикация нажатия: состояния кнопок (демо) -->
@@ -335,8 +337,8 @@
         <div class="dialog" style="top:200px">
           <div class="dialogTitle">Правка подхода</div>
           <div class="fields">
-            <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num">40</div></div>
             <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">8</div></div>
+            <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num">40</div></div>
           </div>
           <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
           <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
@@ -345,9 +347,135 @@
         <div class="tabbar" data-active="workout"></div>
       </div>
       <div class="label">A3b. Правка подхода — тап по чипу в раскрытом активном или раскрытом завершённом
-      блоке; в свёрнутом блоке чипов нет. Поля «Вес» и «Повторы»; у упражнения без веса и без веса тренажёра
+      блоке; в свёрнутом блоке чипов нет. Поля «Повторы» и «Вес» — в том же порядке, что и при создании
+      подхода (A3); у упражнения без веса и без веса тренажёра
       только «Повторы»; при весе тренажёра подпись поля — «Вес 45 кг +», поле показывает добавочный вес.
       «Удалить» убирает подход (если удалён последний — показывается A6); тоннаж пересчитывается реактивно</div>
+    </div>
+
+    <!-- A3q. Подсказки повторов: поле «Повторы» в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">03:12.5</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span>
+              <span class="infoBtn">i</span></div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">12<span class="caret"></span></div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">35</div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:auto">
+          <div class="suggestRow">
+            <span class="suggestChip">10</span>
+            <span class="suggestChip match">12</span>
+            <span class="suggestChip">14</span>
+          </div>
+          <div class="keyboard">
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="label">A3q. Подсказки повторов — поле «Повторы» в фокусе: горизонтальный ряд чипов
+      (testTag `suggest_row`, чип `suggest_chip`) прямо над клавиатурой, в месте подсказок IME.
+      Источник — все подходы из трёх последних завершённых тренировок с этим упражнением
+      (12×35, 12×35, 10×40, 12×35): уникальные значения по возрастанию (10, 12) и одно значение
+      «на опережение» 14 = 12 + (12 − 10). Чип, совпадающий с введённым значением поля, подсвечен
+      акцентом (`.suggestChip.match`). Порядок полей и подстановка веса как в A3</div>
+    </div>
+
+    <!-- A3q. Подсказки веса: поле «Вес» в фокусе -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">03:40.2</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span>
+              <span class="infoBtn">i</span></div>
+            <div class="addSet">
+              <div class="fields">
+                <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">12</div></div>
+                <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num weight">35<span class="caret"></span></div></div>
+              </div>
+              <div class="btn btnPrimary" style="margin-top:10px">Добавить подход</div>
+              <div class="btnSmall btnSmallAccent" style="margin-top:8px">Завершить упражнение</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:auto">
+          <div class="suggestRow">
+            <span class="suggestChip">35</span>
+            <span class="suggestChip">40</span>
+            <span class="suggestChip">45</span>
+          </div>
+          <div class="keyboard">
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="label">A3q. Подсказки веса — поле «Вес» в фокусе: тот же ряд над клавиатурой с
+      подсказками этого поля (35, 40 и «на опережение» 45 = 40 + (40 − 35)). Показываются подсказки
+      только поля в фокусе; при фокусе на другом поле ряд показывает его значения. История пуста —
+      ряд не показывается</div>
+    </div>
+
+    <!-- A3q. Подсказки в диалоге правки подхода -->
+    <div>
+      <div class="screen">
+        <div class="toprow"><div class="topbar">Тренировка</div><div class="timer">04:02.9</div></div>
+        <div class="sub">19 ноября 2026 · 14:30 · 1 упражнение</div>
+        <div class="content">
+          <div class="exBlock active">
+            <div class="exHeader"><span class="thumb">фото</span>
+              <span class="exName">Жим штанги лёжа</span>
+              <span class="infoBtn">i</span></div>
+            <div class="chips">
+              <span class="chip">12 × 35 кг</span>
+            </div>
+          </div>
+        </div>
+        <div class="dim"></div>
+        <div class="dialog" style="top:110px">
+          <div class="dialogTitle">Правка подхода</div>
+          <div class="fields">
+            <div style="flex:1"><div class="fieldLabel">Повторы</div><div class="num">12<span class="caret"></span></div></div>
+            <div style="flex:1"><div class="fieldLabel">Вес</div><div class="num">35</div></div>
+          </div>
+          <div class="btn btnPrimary" style="margin-top:10px">Сохранить</div>
+          <div class="btnSmall btnSmallDanger" style="margin-top:8px">Удалить</div>
+          <div class="btnSmall btnSmallAccent" style="margin-top:8px">Отмена</div>
+        </div>
+        <div style="position:absolute; left:0; right:0; bottom:0; z-index:4">
+          <div class="suggestRow">
+            <span class="suggestChip">10</span>
+            <span class="suggestChip match">12</span>
+            <span class="suggestChip">14</span>
+          </div>
+          <div class="keyboard">
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+            <div class="kRow"><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span><span class="kKey"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="label">A3q. Подсказки в диалоге правки подхода (A3b): тот же ряд над клавиатурой для
+      полей «Повторы» и «Вес» — значения из трёх последних завершённых тренировок упражнения,
+      вес в шкале поля (добавочный вес). Тап по чипу заменяет значение поля, фокус и клавиатура
+      остаются; порядок полей — как при создании подхода</div>
     </div>
 
     <!-- A3k. Диалог комментария (в тренировке) -->

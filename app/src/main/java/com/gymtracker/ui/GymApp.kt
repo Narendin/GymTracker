@@ -5,12 +5,15 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -32,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -94,6 +98,9 @@ fun GymApp(container: AppContainer) {
     val currentTab = (nav.lastOrNull { it is Nav.Tab } as Nav.Tab).tab
     val lowerScreen = top !is Nav.Tab
     var lastBackAt by remember { mutableStateOf(0L) }
+    // Клавиатура открыта: нижняя панель и нижний отступ скрыты за ней — без
+    // клавиатуры контент не оставляет под панелью пустую полосу (A3q).
+    val imeOpen = rememberImeVisible()
 
     fun pushCard(id: Long, label: String) {
         nav.add(Nav.Card(id, label))
@@ -153,7 +160,7 @@ fun GymApp(container: AppContainer) {
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!lowerScreen) {
+            if (!lowerScreen && !imeOpen) {
                 GymBottomBar(tab = currentTab, onSelect = { selected ->
                     // Таб — переход: добавляем в историю, а не заменяем текущий.
                     // Аккордеон «Мышцы» не сбрасываем: открытая область живёт всю сессию.
@@ -162,7 +169,18 @@ fun GymApp(container: AppContainer) {
             }
         },
     ) { contentPadding ->
-        Box(Modifier.padding(contentPadding)) {
+        val layoutDirection = LocalLayoutDirection.current
+        val boxPadding = if (imeOpen) {
+            PaddingValues(
+                top = contentPadding.calculateTopPadding(),
+                bottom = 0.dp,
+                start = contentPadding.calculateStartPadding(layoutDirection),
+                end = contentPadding.calculateEndPadding(layoutDirection),
+            )
+        } else {
+            contentPadding
+        }
+        Box(Modifier.padding(boxPadding)) {
             when (val entry = top) {
                 is Nav.Form -> ExerciseFormScreen(
                     vm = container.exerciseVm,
