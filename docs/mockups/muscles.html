@@ -314,6 +314,8 @@
             </svg>
             <div style="font-size:13px; padding:6px 2px 0">85 кг · 21.11.2026</div>
           </div>
+          <div class="chartToggle"><span class="chartToggleBtn active">Макс. вес</span><span class="chartToggleBtn">Общий вес</span></div>
+          <div class="chartToggle"><span class="chartToggleBtn">1ПМ</span><span class="chartToggleBtn">Средний вес</span></div>
           <div class="chartTitle">История упражнения</div>
           <div class="histRow">
             <div class="histDate">21.11.2026</div>
@@ -337,7 +339,12 @@
       (правка фото только в форме); под фото — настройки: при весе тренажёра больше нуля строка
       «Вес тренажёра: 45 кг», у упражнения без дополнительного веса — подпись «Без дополнительного веса»;
       график максимального рабочего веса по датам (окно 20 точек, листается свайпом, тап по точке — значение
-      и дата); «История упражнения» — тренировки с этим упражнением, тап открывает детали; карандаш в правом
+      и дата); под графиком переключатель графиков: две строки по две кнопки («Макс. вес» / «Общий вес»,
+      «1ПМ» / «Средний вес»), активная кнопка — акцентный контур и текст, остальные серые; при открытии
+      карточки выбран «Макс. вес», выбор между запусками не запоминается; «Общий вес» — сумма вес × повторы
+      по подходам упражнения за тренировку; «1ПМ» — оценка по формуле Эпли (вес × (1 + повторы / 30),
+      максимум по подходам); «Средний вес» — средний вес подхода за тренировку;
+      «История упражнения» — тренировки с этим упражнением, тап открывает детали; карандаш в правом
       верхнем углу открывает форму (C3c). Тап по снимку — полноэкранный просмотр; заглушка без фото
       некликабельна</div>
     </div>
@@ -378,6 +385,8 @@
             </svg>
             <div style="font-size:13px; padding:6px 2px 0">62 кг · 21.11.2026</div>
           </div>
+          <div class="chartToggle"><span class="chartToggleBtn active">Макс. вес</span><span class="chartToggleBtn">Общий вес</span></div>
+          <div class="chartToggle"><span class="chartToggleBtn">1ПМ</span><span class="chartToggleBtn">Средний вес</span></div>
           <div class="chartTitle">История упражнения</div>
           <div class="histRow">
             <div class="histDate">21.11.2026</div>
@@ -429,6 +438,7 @@
             </svg>
             <div style="font-size:13px; padding:6px 2px 0">12 повт. · 21.11.2026</div>
           </div>
+          <div class="chartToggle"><span class="chartToggleBtn active">Макс. повторы</span><span class="chartToggleBtn">Кол-во повторов</span></div>
           <div class="chartTitle">История упражнения</div>
           <div class="histRow">
             <div class="histDate">21.11.2026</div>
@@ -449,7 +459,9 @@
         </div>
       </div>
       <div class="label">C3. Карточка без дополнительного веса — под фото подпись «Без дополнительного веса»;
-      график — максимальные повторы по датам с подписями оси в повторах; чипы истории — «12 повт.»</div>
+      график — максимальные повторы по датам с подписями оси в повторах; чипы истории — «12 повт.»;
+      переключатель — две кнопки в один ряд, каждая на половину экрана («Макс. повторы» / «Кол-во повторов»,
+      сумма повторений за тренировку); 1ПМ и средний вес для таких упражнений не отображаются</div>
     </div>
 
     <!-- C3. График без записей -->
@@ -467,12 +479,15 @@
             <span class="tag">Передняя дельта</span>
           </div>
           <div class="chartBox" style="display:flex; align-items:center; justify-content:center; height:178px; color:var(--muted); font-size:13px">Нет записанных тренировок</div>
+          <div class="chartToggle"><span class="chartToggleBtn active">Макс. вес</span><span class="chartToggleBtn">Общий вес</span></div>
+          <div class="chartToggle"><span class="chartToggleBtn">1ПМ</span><span class="chartToggleBtn">Средний вес</span></div>
           <div class="chartTitle">История упражнения</div>
           <div class="btn btnSmallDanger">Удалить упражнение</div>
         </div>
       </div>
       <div class="label">C3. Состояние без записанных тренировок — график показывает текст
-      «Нет записанных тренировок»; строк истории нет</div>
+      «Нет записанных тренировок»; строк истории нет; переключатель графиков виден, но все кнопки
+      показывают пустой график</div>
     </div>
 
     <!-- C3. Полноэкранный просмотр снимка -->

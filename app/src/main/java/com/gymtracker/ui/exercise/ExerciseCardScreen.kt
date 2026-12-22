@@ -55,8 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import coil.compose.AsyncImage
-import com.gymtracker.data.WeightPoint
 import com.gymtracker.ui.components.DangerSmallButton
 import com.gymtracker.ui.components.SetChip
 import com.gymtracker.ui.components.TextConfirmDialog
@@ -68,6 +70,10 @@ import com.gymtracker.util.formatWeight
 import com.gymtracker.util.PHOTO_ASPECT_H
 import com.gymtracker.util.PHOTO_ASPECT_W
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
 import kotlin.math.max
 
 /** testTag для автотестов. */
@@ -91,6 +97,15 @@ const val TAG_CARD_BODYWEIGHT = "card_bodyweight"
 const val TAG_SHEET_CAMERA = "sheet_camera"
 const val TAG_SHEET_GALLERY = "sheet_gallery"
 const val TAG_SHEET_DELETE_PHOTO = "sheet_delete_photo"
+/** График упражнения на карточке: узел для проверки выбранной метрики. */
+const val TAG_CHART_GRAPH = "chart_graph"
+/** Кнопки переключателя метрик графика. */
+const val TAG_CHART_MAX_WEIGHT = "chart_max_weight"
+const val TAG_CHART_TOTAL_WEIGHT = "chart_total_weight"
+const val TAG_CHART_ONE_RM = "chart_one_rm"
+const val TAG_CHART_AVG_WEIGHT = "chart_avg_weight"
+const val TAG_CHART_MAX_REPS = "chart_max_reps"
+const val TAG_CHART_TOTAL_REPS = "chart_total_reps"
 
 /** C3 — карточка упражнения: read-only фото, мышцы цветом, график, история, удаление. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -232,7 +247,7 @@ fun ExerciseCardScreen(
                 }
             }
 
-            WeightGraph(state.points, state.isBodyweight)
+            ExerciseChartBlock(state.points, state.isBodyweight, state.machineWeightKg)
 
             Text("История упражнения", fontSize = 15.sp, color = palette.text, modifier = Modifier.padding(top = 4.dp))
             state.history.forEach { row ->
@@ -317,16 +332,112 @@ fun ExerciseCardScreen(
     }
 }
 
+/** Дата точки графика: «21.11» — подписи оси X по мокапу C3. */
+private val CHART_DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM")
+
+private fun formatChartDate(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(CHART_DATE_FORMAT)
+
+/** testTag кнопки переключателя метрики графика. */
+private fun metricTag(metric: ChartMetric): String = when (metric) {
+    ChartMetric.MAX_WEIGHT -> TAG_CHART_MAX_WEIGHT
+    ChartMetric.TOTAL_WEIGHT -> TAG_CHART_TOTAL_WEIGHT
+    ChartMetric.ONE_RM -> TAG_CHART_ONE_RM
+    ChartMetric.AVG_WEIGHT -> TAG_CHART_AVG_WEIGHT
+    ChartMetric.MAX_REPS -> TAG_CHART_MAX_REPS
+    ChartMetric.TOTAL_REPS -> TAG_CHART_TOTAL_REPS
+}
+
 /**
- * График максимального веса (или повторов) по датам: окно по умолчанию 20 точек, листается свайпом,
- * y-ось подстраивается под видимое окно, тап по точке показывает значение и дату.
+ * Блок графика карточки: график выбранной метрики и переключатель под ним.
+ * Переключатель: две строки по две кнопки для упражнений с весом; у упражнения
+ * без веса (нет дополнительного веса и нет веса тренажёра) — две кнопки в один
+ * ряд. Выбор не запоминается между запусками: при открытии карточки активна
+ * первая метрика списка.
  */
 @Composable
-private fun WeightGraph(points: List<WeightPoint>, isBodyweight: Boolean) {
+private fun ExerciseChartBlock(
+    points: List<ExerciseChartPoint>,
+    isBodyweight: Boolean,
+    machineWeightKg: Double,
+) {
+    val hasWeight = !isBodyweight || machineWeightKg > 0.0
+    val metrics = chartMetricsFor(hasWeight)
+    var metric by remember(hasWeight) { mutableStateOf(metrics.first()) }
+    val active = if (metric in metrics) metric else metrics.first()
+
+    Column(Modifier.fillMaxWidth()) {
+        ChartCanvas(points, active)
+        if (hasWeight) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MetricButton(ChartMetric.MAX_WEIGHT, active) { metric = it }
+                MetricButton(ChartMetric.TOTAL_WEIGHT, active) { metric = it }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MetricButton(ChartMetric.ONE_RM, active) { metric = it }
+                MetricButton(ChartMetric.AVG_WEIGHT, active) { metric = it }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MetricButton(ChartMetric.MAX_REPS, active) { metric = it }
+                MetricButton(ChartMetric.TOTAL_REPS, active) { metric = it }
+            }
+        }
+    }
+}
+
+/** Кнопка переключателя метрики: активная — акцентный контур и текст, остальные серые. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.MetricButton(
+    metric: ChartMetric,
+    active: ChartMetric,
+    onSelect: (ChartMetric) -> Unit,
+) {
+    val palette = LocalGymPalette.current
+    val isActive = metric == active
+    Box(
+        Modifier
+            .weight(1f)
+            .height(34.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .then(
+                if (isActive) Modifier.border(1.dp, palette.accent, RoundedCornerShape(10.dp))
+                else Modifier.background(palette.panel2)
+            )
+            .semantics { selected = isActive }
+            .testTag(metricTag(metric))
+            .clickable { onSelect(metric) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            metric.label,
+            fontSize = 13.sp,
+            color = if (isActive) palette.accent else palette.muted,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * График упражнения по датам: окно 20 точек, листается свайпом, оси и подписи по
+ * мокапу C3 (вертикаль и горизонталь, подписи значений слева, даты снизу), тап по
+ * точке показывает значение и дату.
+ */
+@Composable
+private fun ChartCanvas(points: List<ExerciseChartPoint>, metric: ChartMetric) {
     val palette = LocalGymPalette.current
     val window = 20
     var offset by remember(points) { mutableStateOf(0) }
-    var selected by remember(points) { mutableStateOf<WeightPoint?>(null) }
+    var selected by remember(points, metric) { mutableStateOf<ExerciseChartPoint?>(null) }
     val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
 
     val desc = points.reversed()
@@ -340,6 +451,8 @@ private fun WeightGraph(points: List<WeightPoint>, isBodyweight: Boolean) {
                 .height(160.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(palette.panel)
+                .testTag(TAG_CHART_GRAPH)
+                .semantics { stateDescription = "График: ${metric.label}" }
                 .padding(8.dp)
                 .pointerInput(points, offset) {
                     detectHorizontalDragGestures { _, dragAmount ->
@@ -366,24 +479,60 @@ private fun WeightGraph(points: List<WeightPoint>, isBodyweight: Boolean) {
                 )
                 return@Canvas
             }
-            val values = if (isBodyweight) visible.map { it.maxReps.toDouble() }
-                else visible.map { it.maxWeight }
-            val minW = values.min() * 0.92
-            val maxW = values.max() * 1.08
-            val spread = maxW - minW
-            val stepX = if (visible.size > 1) w / (visible.size - 1) else w
+            // Область графика: слева место под подписи оси Y, снизу — под даты.
+            val leftPad = 26.dp.toPx()
+            val bottomPad = 16.dp.toPx()
+            val plotW = w - leftPad
+            val plotH = h - bottomPad
+
+            // Оси: вертикаль слева, горизонталь снизу.
+            drawLine(palette.line, Offset(leftPad, 0f), Offset(leftPad, plotH), strokeWidth = 1.dp.toPx())
+            drawLine(palette.line, Offset(leftPad, plotH), Offset(w, plotH), strokeWidth = 1.dp.toPx())
+
+            val values = visible.map { chartValue(it, metric) }
+            val lo = values.min() * 0.92
+            val hi = values.max() * 1.08
+            val spread = hi - lo
+            val stepX = if (visible.size > 1) plotW / (visible.size - 1) else plotW
             val pts = visible.mapIndexed { i, p ->
-                val v = if (isBodyweight) p.maxReps.toDouble() else p.maxWeight
+                val v = chartValue(p, metric)
+                val y = if (spread <= 0.0) plotH / 2f else plotH - ((v - lo) / spread).toFloat() * plotH
                 Offset(
-                    if (visible.size == 1) w / 2f else i * stepX,
-                    h - ((v - minW) / spread).toFloat() * h,
+                    if (visible.size == 1) leftPad + plotW / 2f else leftPad + i * stepX,
+                    y,
                 )
             }
+
+            // Подписи оси Y: минимум, середина и максимум видимого окна.
+            val labelStyle = TextStyle(fontSize = 10.sp, color = palette.muted)
+            fun yAxisLabel(v: Double): String =
+                if (metric.isWeightMetric()) formatWeight(v) else "${v.toInt()}"
+            val midV = (values.min() + values.max()) / 2.0
+            drawText(
+                textMeasurer = textMeasurer,
+                text = yAxisLabel(values.min()),
+                style = labelStyle,
+                topLeft = Offset(0.dp.toPx(), plotH - 7.dp.toPx()),
+            )
+            drawText(
+                textMeasurer = textMeasurer,
+                text = yAxisLabel(midV),
+                style = labelStyle,
+                topLeft = Offset(0.dp.toPx(), plotH / 2f - 7.dp.toPx()),
+            )
+            drawText(
+                textMeasurer = textMeasurer,
+                text = yAxisLabel(values.max()),
+                style = labelStyle,
+                topLeft = Offset(0.dp.toPx(), 0.dp.toPx()),
+            )
+
+            // Линия и точки.
             val line = Path().apply {
                 moveTo(pts.first().x, pts.first().y)
                 pts.drop(1).forEach { lineTo(it.x, it.y) }
             }
-            drawPath(line, palette.accent, style = Stroke(width = 2.dp.toPx()))
+            drawPath(line, palette.accent, style = Stroke(width = 3.dp.toPx()))
             pts.forEach { p -> drawCircle(palette.accent, radius = 4.dp.toPx(), center = p) }
             if (selected != null) {
                 val idx = visible.indexOf(selected)
@@ -391,25 +540,29 @@ private fun WeightGraph(points: List<WeightPoint>, isBodyweight: Boolean) {
                     drawCircle(palette.text, radius = 6.dp.toPx(), center = pts[idx], style = Stroke(width = 1.dp.toPx()))
                 }
             }
-            val topLabel = if (isBodyweight) "${maxW.toInt()} повт." else formatWeight(maxW)
-            val botLabel = if (isBodyweight) "${minW.toInt()} повт." else formatWeight(minW)
-            drawText(
-                textMeasurer = textMeasurer,
-                text = topLabel,
-                style = TextStyle(fontSize = 11.sp, color = palette.muted),
-                topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
-            )
-            drawText(
-                textMeasurer = textMeasurer,
-                text = botLabel,
-                style = TextStyle(fontSize = 11.sp, color = palette.muted),
-                topLeft = Offset(2.dp.toPx(), h - 14.dp.toPx()),
-            )
+
+            // Даты под точками: при длинном окне через точку, чтобы подписи не накладывались.
+            val stride = max(1, ceil(visible.size / 7.0).toInt())
+            fun drawDate(i: Int) {
+                val t = textMeasurer.measure(formatChartDate(visible[i].dateMillis), labelStyle)
+                drawText(
+                    textMeasurer = textMeasurer,
+                    text = formatChartDate(visible[i].dateMillis),
+                    style = labelStyle,
+                    topLeft = Offset(pts[i].x - t.size.width / 2f, plotH + 3.dp.toPx()),
+                )
+            }
+            var i = 0
+            while (i < visible.size) {
+                drawDate(i)
+                i += stride
+            }
+            if ((visible.size - 1) % stride != 0) drawDate(visible.size - 1)
         }
         val shown = selected
         if (shown != null) {
-            val valueLabel = if (isBodyweight) "${shown.maxReps} повт."
-                else "${formatWeight(shown.maxWeight)} кг"
+            val v = chartValue(shown, metric)
+            val valueLabel = if (metric.isWeightMetric()) "${formatWeight(v)} кг" else "${v.toInt()} повт."
             Text(
                 "$valueLabel · ${formatDateFull(shown.dateMillis)}",
                 fontSize = 13.sp,
