@@ -156,15 +156,20 @@ interface SessionDao {
     )
     fun sessionPrimaryMuscles(): Flow<List<SessionPrimaryMuscle>>
 
-    /** График карточки: максимальный рабочий вес (или повторы) по датам завершённых тренировок. */
+    /**
+     * График карточки: все подходы упражнения в завершённых тренировках.
+     * Метрики графика (максимум, сумма, средний вес, 1ПМ) считаются на клиенте
+     * чистыми функциями по этим подходам.
+     */
     @Query(
-        "SELECT ws.startMillis AS dateMillis, MAX(se.weightKg) AS maxWeight, MAX(se.reps) AS maxReps " +
+        "SELECT ws.id AS sessionId, ws.startMillis AS startMillis, " +
+            "se.weightKg AS weightKg, se.reps AS reps " +
             "FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId " +
             "JOIN workout_session ws ON ws.id = we.sessionId " +
             "WHERE we.exerciseId = :exerciseId AND ws.finishedAtMillis IS NOT NULL " +
-            "GROUP BY ws.id ORDER BY ws.startMillis"
+            "ORDER BY ws.startMillis, se.orderInExercise"
     )
-    fun maxWeightPoints(exerciseId: Long): Flow<List<WeightPoint>>
+    fun exerciseChartSets(exerciseId: Long): Flow<List<ExerciseChartSet>>
 
     /** «История упражнения»: тренировки, содержащие это упражнение. */
     @Query(
@@ -226,7 +231,13 @@ data class ExerciseHistorySessionRow(
     val exerciseComment: String?,
 )
 
-data class WeightPoint(val dateMillis: Long, val maxWeight: Double, val maxReps: Int)
+/** Подход упражнения в завершённой тренировке — сырьё метрик графика карточки. */
+data class ExerciseChartSet(
+    val sessionId: Long,
+    val startMillis: Long,
+    val weightKg: Double,
+    val reps: Int,
+)
 
 data class ExerciseSessionRow(val sessionId: Long, val startMillis: Long)
 

@@ -102,6 +102,12 @@
   .muscleTags{display:flex; gap:6px; margin:12px 0 4px; flex-wrap:wrap;}
 
   .chartBox{background:var(--panel); border-radius:14px; padding:9px; margin-top:8px;}
+  /* Переключатель графиков карточки упражнения (C3): неактивная — panel2/серый,
+     активная — акцентный контур и текст; кнопки делят строку пополам. */
+  .chartToggle{display:flex; gap:8px; margin-top:8px;}
+  .chartToggleBtn{flex:1; height:34px; border-radius:10px; background:var(--panel2); color:var(--muted);
+    font-size:13px; display:flex; align-items:center; justify-content:center; white-space:nowrap;}
+  .chartToggleBtn.active{border:1px solid var(--accent); color:var(--accent); background:transparent;}
   .chartTitle{font-size:13px; color:var(--muted); margin:10px 0 4px;}
 
   .accGroup{border-radius:12px; background:var(--panel); margin-bottom:8px; overflow:hidden;}

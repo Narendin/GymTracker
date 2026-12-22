@@ -59,7 +59,7 @@ class GymRepositoryPhotoTest {
             override fun finishedSessions(): kotlinx.coroutines.flow.Flow<List<SessionRow>> = throw NotImplementedError()
             override fun sessionById(sessionId: Long): kotlinx.coroutines.flow.Flow<SessionRow> = throw NotImplementedError()
             override fun sessionPrimaryMuscles(): kotlinx.coroutines.flow.Flow<List<SessionPrimaryMuscle>> = throw NotImplementedError()
-            override fun maxWeightPoints(exerciseId: Long): kotlinx.coroutines.flow.Flow<List<WeightPoint>> = throw NotImplementedError()
+            override fun exerciseChartSets(exerciseId: Long): kotlinx.coroutines.flow.Flow<List<ExerciseChartSet>> = throw NotImplementedError()
             override fun exerciseSessions(exerciseId: Long): kotlinx.coroutines.flow.Flow<List<ExerciseSessionRow>> = throw NotImplementedError()
             override fun lastExerciseSessions(exerciseId: Long): kotlinx.coroutines.flow.Flow<List<ExerciseHistorySessionRow>> = throw NotImplementedError()
             override fun exerciseHistorySets(exerciseId: Long): kotlinx.coroutines.flow.Flow<List<ExerciseHistorySet>> = throw NotImplementedError()

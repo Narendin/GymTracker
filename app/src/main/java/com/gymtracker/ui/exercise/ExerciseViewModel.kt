@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import android.net.Uri
 import com.gymtracker.data.GymRepository
 import com.gymtracker.data.Muscle
-import com.gymtracker.data.WeightPoint
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatSet
 import com.gymtracker.util.formatWeight
@@ -32,7 +31,8 @@ data class ExerciseCardUiState(
     val name: String = "",
     val imagePath: String? = null,
     val muscles: List<ExerciseMuscleUi> = emptyList(),
-    val points: List<WeightPoint> = emptyList(),
+    /** Точки графика: метрики за каждую завершённую тренировку с упражнением. */
+    val points: List<ExerciseChartPoint> = emptyList(),
     val history: List<HistoryRowUi> = emptyList(),
     val isBodyweight: Boolean = false,
     /** Вес тренажёра упражнения в кг; 0 — веса тренажёра нет. */
@@ -84,9 +84,9 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                 combine(
                     repo.exerciseById(state.exerciseId),
                     repo.musclesForExercise(state.exerciseId),
-                    repo.maxWeightPoints(state.exerciseId),
+                    repo.exerciseChartSets(state.exerciseId),
                     repo.exerciseHistorySets(state.exerciseId),
-                ) { exercise, muscles, points, sets ->
+                ) { exercise, muscles, chartSets, sets ->
                     val bw = exercise?.isBodyweight ?: false
                     val machine = exercise?.machineWeightKg ?: 0.0
                     state.copy(
@@ -95,7 +95,7 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                         isBodyweight = bw,
                         machineWeightKg = machine,
                         muscles = muscles.map { ExerciseMuscleUi(it.muscleId, it.name, it.role.name) },
-                        points = points,
+                        points = buildChartPoints(chartSets),
                         history = sets
                             .groupBy { it.sessionId }
                             .entries

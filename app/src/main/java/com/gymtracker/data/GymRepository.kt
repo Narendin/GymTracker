@@ -320,8 +320,8 @@ class GymRepository(
         catalogDao.linksForExercise(exerciseId)
 
     // ——— График и история упражнения (карточка C3) ———
-    fun maxWeightPoints(exerciseId: Long): Flow<List<WeightPoint>> =
-        sessionDao.maxWeightPoints(exerciseId)
+    fun exerciseChartSets(exerciseId: Long): Flow<List<ExerciseChartSet>> =
+        sessionDao.exerciseChartSets(exerciseId)
 
     fun exerciseSessions(exerciseId: Long): Flow<List<ExerciseSessionRow>> =
         sessionDao.exerciseSessions(exerciseId)
