@@ -20,7 +20,6 @@ import com.gymtracker.util.formatDateShort
 import com.gymtracker.util.formatWeight
 import com.gymtracker.util.plannedFinishText
 import com.gymtracker.util.russianAlphaKey
-import com.gymtracker.util.sumWeight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +61,7 @@ data class BlockUi(
     val inputs: BlockInputs = BlockInputs(),
 )
 
-/** Поля ввода блока: повторы, добавочный вес и признак подстановки веса
+/** Поля ввода блока: повторы, вес упражнения и признак подстановки веса
  *  (акцентная рамка поля). Живут по id блока: активных блоков может быть несколько. */
 data class BlockInputs(
     val reps: String = "",
@@ -214,7 +213,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     private val editWeight = MutableStateFlow("")
     private val editReps = MutableStateFlow("")
     private val editIsBodyweight = MutableStateFlow(false)
-    // Вес тренажёра правимого подхода: поле показывает добавочный вес, сохраняется сумма.
+    // Вес тренажёра, записываемый в подход при правке: записанный в подход,
+    // у старого подхода — вес тренажёра упражнения.
     private val editMachineKg = MutableStateFlow(0.0)
     // Состояние диалога комментария: поле живёт в состоянии экрана, как поля диалога
     // правки подхода, — набранный текст должен появляться в поле.
@@ -295,10 +295,11 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
             BlockInputs(reps = lastR?.toString() ?: "10")
         } else {
             val lastW = repo.lastWeightForExercise(exerciseId)
-            // Поле — добавочный вес: из хранимой суммы вычитается вес тренажёра.
+            // Поле — вес упражнения: у записанного тренажёра это его вес, у старого
+            // подхода — хранимая сумма минус вес тренажёра упражнения.
             BlockInputs(
                 reps = lastR?.toString() ?: "10",
-                weight = lastW?.let { formatWeight(additionalWeight(it, machineKg)) } ?: "",
+                weight = lastW?.let { formatWeight(additionalWeight(it.weightKg, it.machineWeightKg, machineKg)) } ?: "",
                 prefilled = true,
             )
         }
@@ -430,6 +431,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
                         orderInExercise = it.orderInExercise,
                         weightKg = it.weightKg,
                         reps = it.reps,
+                        machineWeightKg = it.machineWeightKg,
                     )
                 },
                 comment = list.firstNotNullOfOrNull { it.exerciseComment },
@@ -480,8 +482,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
 
     /**
      * Ряд подсказок поля в фокусе: уникальные значения в шкале поля и одно
-     * значение «на опережение». Вес — добавочный (хранимая сумма минус вес
-     * тренажёра), повторы — целые. Нет истории — ряда нет.
+     * значение «на опережение». Вес — вес упражнения (у старого подхода —
+     * хранимая сумма минус вес тренажёра), повторы — целые. Нет истории — ряда нет.
      */
     private fun buildSuggestionsUi(
         q: Sext,
@@ -493,7 +495,7 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         val values = if (target.kind == SuggestionKind.REPS) {
             buildSuggestions(rows.map { it.reps.toDouble() }).map { it.toInt().toString() }
         } else {
-            buildSuggestions(rows.map { additionalWeight(it.weightKg, entry.exercise.machineWeightKg) })
+            buildSuggestions(rows.map { additionalWeight(it.weightKg, it.machineWeightKg, entry.exercise.machineWeightKg) })
                 .map { formatWeight(it) }
         }
         if (values.isEmpty()) return null
@@ -698,18 +700,15 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         val reps = inputs.reps.toIntOrNull() ?: 10
         if (reps <= 0) return
         val additional = inputs.weight.replace(',', '.').toDoubleOrNull() ?: 0.0
-        // В подход пишется сумма: вес тренажёра плюс добавочный вес; у упражнения
-        // без дополнительного веса вес подхода равен весу тренажёра.
-        val stored = if (block.isBodyweight) {
-            block.machineWeightKg
-        } else {
-            sumWeight(additional, block.machineWeightKg)
-        }
+        // В подход пишутся вес упражнения и записанный вес тренажёра отдельно:
+        // у упражнения без дополнительного веса вес упражнения 0, масса подхода
+        // — тренажёр; смена веса тренажёра в карточке записанные подходы не меняет.
+        val stored = if (block.isBodyweight) 0.0 else additional
         // Момент добавления подхода — новая точка отсчёта секундомера отдыха.
         lastSetMillis.value = System.currentTimeMillis()
         viewModelScope.launch {
-            repo.addSet(blockId, reps, stored)
-            // Следующий подход подставляет добавочный вес этого подхода;
+            repo.addSet(blockId, reps, stored, block.machineWeightKg)
+            // Следующий подход подставляет вес упражнения этого подхода;
             // раскрытие блока не меняем.
             blockInputs.value = blockInputs.value + (blockId to inputs.copy(
                 reps = reps.toString(),
@@ -807,7 +806,8 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     // ——— Правка и удаление подхода ———
 
     /** Открыть диалог правки: подставить текущие значения подхода.
-     *  Показывает добавочный вес — хранимая сумма минус вес тренажёра. */
+     *  Показывает вес упражнения: у записанного тренажёра это его вес, у старого
+     *  подхода — хранимая сумма минус вес тренажёра упражнения. */
     fun openEditSet(
         blockId: Long,
         setId: Long,
@@ -815,13 +815,15 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         reps: Int,
         isBodyweight: Boolean,
         machineKg: Double,
+        setMachineKg: Double,
     ) {
         editBlockId.value = blockId
         editSetId.value = setId
-        editWeight.value = if (isBodyweight) "" else formatWeight(additionalWeight(weightKg, machineKg))
+        editWeight.value = if (isBodyweight) "" else formatWeight(additionalWeight(weightKg, setMachineKg, machineKg))
         editReps.value = reps.toString()
         editIsBodyweight.value = isBodyweight
-        editMachineKg.value = machineKg
+        // Сохраняемый вес тренажёра: записанный в подход, у старого подхода — из карточки упражнения.
+        editMachineKg.value = if (setMachineKg > 0.0) setMachineKg else machineKg
     }
 
     fun setEditWeight(text: String) {
@@ -833,15 +835,16 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
     }
 
     /** «Сохранить»: обновить подход; пустые значения не сохраняются.
-     *  В базу пишется сумма: добавочный вес плюс вес тренажёра. */
+     *  В базу пишутся вес упражнения и записанный вес тренажёра отдельно;
+     *  у упражнения без дополнительного веса вес упражнения 0. */
     fun saveEditSet() {
         val setId = editSetId.value ?: return
         val reps = editReps.value.toIntOrNull() ?: return
-        val weight = if (editIsBodyweight.value) editMachineKg.value
-        else sumWeight(editWeight.value.replace(',', '.').toDoubleOrNull() ?: return, editMachineKg.value)
         if (reps <= 0) return
+        val weight = if (editIsBodyweight.value) 0.0
+        else editWeight.value.replace(',', '.').toDoubleOrNull() ?: return
         viewModelScope.launch {
-            repo.editSet(setId, weight, reps)
+            repo.editSet(setId, weight, reps, editMachineKg.value)
             closeEditDialog()
         }
     }

@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChangeGroup::class,
         ChangePhoto::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(GymConverters::class)
@@ -92,6 +92,15 @@ abstract class GymDatabase : RoomDatabase() {
             }
         }
 
+        /** v7: вес тренажёра в подходе; старые подходы хранят полную сумму, тренажёр 0. */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE set_entry ADD COLUMN machineWeightKg REAL NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun get(context: Context): GymDatabase =
             Room.databaseBuilder(context.applicationContext, GymDatabase::class.java, DB_NAME)
                 .addCallback(object : RoomDatabase.Callback() {
@@ -99,7 +108,7 @@ abstract class GymDatabase : RoomDatabase() {
                         Seed.statements().forEach { db.execSQL(it) }
                     }
                 })
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }

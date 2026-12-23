@@ -89,8 +89,8 @@ interface SessionDao {
     @Insert
     suspend fun insertSet(set: SetEntry): Long
 
-    @Query("UPDATE set_entry SET weightKg = :weightKg, reps = :reps WHERE id = :id")
-    suspend fun updateSet(id: Long, weightKg: Double, reps: Int)
+    @Query("UPDATE set_entry SET weightKg = :weightKg, reps = :reps, machineWeightKg = :machineWeightKg WHERE id = :id")
+    suspend fun updateSet(id: Long, weightKg: Double, reps: Int, machineWeightKg: Double)
 
     @Query("DELETE FROM set_entry WHERE id = :id")
     suspend fun deleteSet(id: Long)
@@ -98,13 +98,15 @@ interface SessionDao {
     @Query("SELECT MAX(orderInExercise) FROM set_entry WHERE workoutExerciseId = :blockId")
     suspend fun maxSetOrder(blockId: Long): Int?
 
+    /** Последний записанный подход упражнения: вес и записанный вес тренажёра
+     *  (у старых подходов тренажёра 0, вес — полная сумма). */
     @Query(
-        "SELECT se.weightKg FROM set_entry se " +
+        "SELECT se.weightKg AS weightKg, se.machineWeightKg AS machineWeightKg FROM set_entry se " +
             "JOIN workout_exercise we ON we.id = se.workoutExerciseId " +
             "WHERE we.exerciseId = :exerciseId AND se.reps > 0 " +
             "ORDER BY se.id DESC LIMIT 1"
     )
-    suspend fun lastWeightForExercise(exerciseId: Long): Double?
+    suspend fun lastWeightForExercise(exerciseId: Long): LastSetRow?
 
     @Query(
         "SELECT se.reps FROM set_entry se " +
@@ -127,7 +129,7 @@ interface SessionDao {
     @Query(
         "SELECT ws.*, " +
             "(SELECT COUNT(DISTINCT we.exerciseId) FROM workout_exercise we WHERE we.sessionId = ws.id) AS exerciseCount, " +
-            "(SELECT SUM(se.weightKg * se.reps) FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId WHERE we.sessionId = ws.id) AS tonnage " +
+            "(SELECT SUM((se.weightKg + se.machineWeightKg) * se.reps) FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId WHERE we.sessionId = ws.id) AS tonnage " +
             "FROM workout_session ws WHERE ws.finishedAtMillis IS NOT NULL " +
             "ORDER BY ws.startMillis DESC"
     )
@@ -137,7 +139,7 @@ interface SessionDao {
     @Query(
         "SELECT ws.*, " +
             "(SELECT COUNT(DISTINCT we.exerciseId) FROM workout_exercise we WHERE we.sessionId = ws.id) AS exerciseCount, " +
-            "(SELECT SUM(se.weightKg * se.reps) FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId WHERE we.sessionId = ws.id) AS tonnage " +
+            "(SELECT SUM((se.weightKg + se.machineWeightKg) * se.reps) FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId WHERE we.sessionId = ws.id) AS tonnage " +
             "FROM workout_session ws WHERE ws.id = :sessionId"
     )
     fun sessionById(sessionId: Long): Flow<SessionRow>
@@ -163,7 +165,7 @@ interface SessionDao {
      */
     @Query(
         "SELECT ws.id AS sessionId, ws.startMillis AS startMillis, " +
-            "se.weightKg AS weightKg, se.reps AS reps " +
+            "se.weightKg AS weightKg, se.reps AS reps, se.machineWeightKg AS machineWeightKg " +
             "FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId " +
             "JOIN workout_session ws ON ws.id = we.sessionId " +
             "WHERE we.exerciseId = :exerciseId AND ws.finishedAtMillis IS NOT NULL " +
@@ -188,6 +190,7 @@ interface SessionDao {
     @Query(
         "SELECT ws.id AS sessionId, ws.startMillis AS startMillis, " +
             "se.weightKg AS weightKg, se.reps AS reps, se.orderInExercise AS orderInExercise, " +
+            "se.machineWeightKg AS machineWeightKg, " +
             "we.comment AS exerciseComment " +
             "FROM workout_exercise we " +
             "JOIN set_entry se ON se.workoutExerciseId = we.id " +
@@ -204,7 +207,8 @@ interface SessionDao {
     /** Подходы упражнения по сессиям — bubble-лента в истории карточки. */
     @Query(
         "SELECT ws.id AS sessionId, ws.startMillis AS startMillis, se.weightKg AS weightKg, " +
-            "se.reps AS reps, se.orderInExercise AS orderInExercise " +
+            "se.reps AS reps, se.orderInExercise AS orderInExercise, " +
+            "se.machineWeightKg AS machineWeightKg " +
             "FROM set_entry se JOIN workout_exercise we ON we.id = se.workoutExerciseId " +
             "JOIN workout_session ws ON ws.id = we.sessionId " +
             "WHERE we.exerciseId = :exerciseId AND ws.finishedAtMillis IS NOT NULL " +
@@ -219,6 +223,8 @@ data class ExerciseHistorySet(
     val weightKg: Double,
     val reps: Int,
     val orderInExercise: Int,
+    /** Записанный в подход вес тренажёра; 0 — подхода тренажёра нет. */
+    val machineWeightKg: Double = 0.0,
 )
 
 /** Подход упражнения в завершённой тренировке + комментарий упражнения блока. */
@@ -228,6 +234,8 @@ data class ExerciseHistorySessionRow(
     val weightKg: Double,
     val reps: Int,
     val orderInExercise: Int,
+    /** Записанный в подход вес тренажёра; 0 — старый подход с полной суммой. */
+    val machineWeightKg: Double = 0.0,
     val exerciseComment: String?,
 )
 
@@ -237,6 +245,14 @@ data class ExerciseChartSet(
     val startMillis: Long,
     val weightKg: Double,
     val reps: Int,
+    /** Записанный в подход вес тренажёра; у старых подходов 0, вес — полная сумма. */
+    val machineWeightKg: Double = 0.0,
+)
+
+/** Последний подход упражнения: вес и записанный вес тренажёра. */
+data class LastSetRow(
+    val weightKg: Double,
+    val machineWeightKg: Double,
 )
 
 data class ExerciseSessionRow(val sessionId: Long, val startMillis: Long)

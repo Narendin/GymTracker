@@ -53,7 +53,7 @@ class ArchiveSerializerTest {
                 exerciseMuscles = listOf(ExerciseMuscleDto(1, 1, "PRIMARY")),
                 sessions = listOf(SessionDto(1, 10, 20, "комментарий", null)),
                 sessionExercises = listOf(SessionExerciseDto(1, 1, 1, 0, "ACTIVE", "ощущения")),
-                sets = listOf(SetDto(1, 1, 0, 80.0, 5)),
+                sets = listOf(SetDto(1, 1, 0, 10.0, 5, 45.0)),
                 templates = listOf(TemplateDto(1, "Понедельник")),
                 templateExercises = listOf(TemplateExerciseDto(1, 1, 1, 0)),
                 changeGroups = listOf(ChangeGroupDto(1, "Вид спереди", 5, true)),

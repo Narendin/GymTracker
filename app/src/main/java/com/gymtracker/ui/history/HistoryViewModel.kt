@@ -11,7 +11,7 @@ import com.gymtracker.ui.components.commentLength
 import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateRange
-import com.gymtracker.util.formatSet
+import com.gymtracker.util.formatSetChip
 import com.gymtracker.util.groupNumber
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -140,7 +140,7 @@ class HistoryViewModel(private val repo: GymRepository) : ViewModel() {
                                             chips = it.sets
                                                 .sortedBy { s -> s.orderInExercise }
                                                 .map { s ->
-                                                    formatSet(s.weightKg, s.reps, it.exercise.isBodyweight, it.exercise.machineWeightKg)
+                                                    formatSetChip(s.weightKg, s.reps, it.exercise.isBodyweight, it.exercise.machineWeightKg, s.machineWeightKg)
                                                 },
                                             comment = it.block.comment,
                                         )

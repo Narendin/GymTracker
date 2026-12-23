@@ -48,9 +48,9 @@ fun groupNumber(n: Int): String {
 }
 
 /**
- * Формат подхода: «5 × 85 кг» (повторы, затем вес) или «12 повт.» для собственного веса.
- * Упражнение с весом тренажёра записывает полную сумму, поэтому даже у упражнения
- * без дополнительного веса показывается вес: «10 × 45 кг».
+ * Формат подхода без записанного тренажёра (старый подход или упражнение без
+ * веса тренажёра): «5 × 85 кг» (повторы, затем вес) или «12 повт.» для
+ * собственного веса. У подходов с записанным тренажёром формат — в formatSetChip.
  */
 fun formatSet(weightKg: Double, reps: Int, isBodyweight: Boolean, machineWeightKg: Double = 0.0): String {
     return if (isBodyweight && machineWeightKg <= 0.0) {
@@ -64,13 +64,37 @@ fun formatSet(weightKg: Double, reps: Int, isBodyweight: Boolean, machineWeightK
 fun weightLabel(machineWeightKg: Double): String =
     if (machineWeightKg > 0.0) "Вес ${formatWeight(machineWeightKg)} кг +" else "Вес"
 
-/** Сумма веса подхода: добавочный вес плюс вес тренажёра, округление до 0,1 кг. */
-fun sumWeight(additionalKg: Double, machineKg: Double): Double =
-    Math.round((additionalKg + machineKg) * 10) / 10.0
+/**
+ * Чип подхода. [setMachineKg] — вес тренажёра, записанный в подход: у подходов
+ * с тренажёром [weightKg] хранит вес упражнения отдельно, чип показывает
+ * «N × M+B кг» (или «N × M кг», если вес упражнения не задан). У старых подходов
+ * тренажёра нет ([setMachineKg] = 0), в [weightKg] записана полная сумма, и чип
+ * показывает её в прежнем формате.
+ */
+fun formatSetChip(
+    weightKg: Double,
+    reps: Int,
+    isBodyweight: Boolean,
+    exerciseMachineKg: Double,
+    setMachineKg: Double,
+): String = if (setMachineKg > 0.0) {
+    if (weightKg > 0.0) {
+        "$reps × ${formatWeight(setMachineKg)}+${formatWeight(weightKg)} кг"
+    } else {
+        "$reps × ${formatWeight(setMachineKg)} кг"
+    }
+} else {
+    formatSet(weightKg, reps, isBodyweight, exerciseMachineKg)
+}
 
 /** Добавочный вес подхода: хранимая сумма минус вес тренажёра (подстановка и диалог правки). */
 fun additionalWeight(storedKg: Double, machineKg: Double): Double =
     Math.round((storedKg - machineKg) * 10) / 10.0
+
+/** Добавочный вес для поля ввода: у подхода с записанным тренажёром это его вес
+ *  упражнения, у старого подхода — хранимая сумма минус вес тренажёра упражнения. */
+fun additionalWeight(storedKg: Double, storedMachineKg: Double, exerciseMachineKg: Double): Double =
+    if (storedMachineKg > 0.0) storedKg else additionalWeight(storedKg, exerciseMachineKg)
 
 /** Вес: целые без знака, дробные — с одним знаком («40», «22.5»). */
 fun formatWeight(kg: Double): String {

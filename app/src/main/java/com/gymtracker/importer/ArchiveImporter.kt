@@ -161,7 +161,7 @@ class ArchiveImporter(
         }
         data.sets.forEach {
             sessionDao.insertSet(
-                SetEntry(it.id, it.workoutExerciseId, it.orderInExercise, it.weightKg, it.reps)
+                SetEntry(it.id, it.workoutExerciseId, it.orderInExercise, it.weightKg, it.reps, it.machineWeightKg)
             )
         }
         data.templates.forEach { templateDao.insertTemplate(WorkoutTemplate(it.id, it.name)) }
