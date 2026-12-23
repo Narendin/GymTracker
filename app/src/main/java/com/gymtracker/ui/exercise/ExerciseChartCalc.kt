@@ -37,21 +37,23 @@ fun epleOneRepMax(weightKg: Double, reps: Int): Double = weightKg * (1.0 + reps 
 
 /**
  * Метрики графика по подходам упражнения: подходы группируются по тренировкам,
- * точки идут по дате тренировки. Общий вес считается по хранимому (полному)
- * весу подхода — та же шкала, что и в тоннаже журнала.
+ * точки идут по дате тренировки. Весовой метрике подхода — полный вес: вес
+ * упражнения плюс записанный вес тренажёра (у старых подходов тренажёра нет,
+ * и вес подхода уже полная сумма) — та же шкала, что и в тоннаже журнала.
  */
 fun buildChartPoints(sets: List<ExerciseChartSet>): List<ExerciseChartPoint> =
     sets.groupBy { it.sessionId }
         .entries
         .sortedBy { (_, rows) -> rows.minOf { it.startMillis } }
         .map { (_, rows) ->
+            val fullWeights = rows.map { it.weightKg + it.machineWeightKg }
             ExerciseChartPoint(
                 dateMillis = rows.minOf { it.startMillis },
-                maxWeight = rows.maxOf { it.weightKg },
+                maxWeight = fullWeights.max(),
                 maxReps = rows.maxOf { it.reps },
-                totalWeight = rows.sumOf { it.weightKg * it.reps },
-                oneRm = rows.maxOf { epleOneRepMax(it.weightKg, it.reps) },
-                avgWeight = rows.map { it.weightKg }.average(),
+                totalWeight = rows.sumOf { (it.weightKg + it.machineWeightKg) * it.reps },
+                oneRm = rows.maxOf { epleOneRepMax(it.weightKg + it.machineWeightKg, it.reps) },
+                avgWeight = fullWeights.average(),
                 totalReps = rows.sumOf { it.reps },
             )
         }

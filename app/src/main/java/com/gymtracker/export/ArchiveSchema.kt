@@ -99,6 +99,8 @@ data class SetDto(
     val orderInExercise: Int,
     val weightKg: Double,
     val reps: Int,
+    /** Записанный в подход вес тренажёра; старые архивы читаются с дефолтом 0. */
+    val machineWeightKg: Double = 0.0,
 )
 
 @Serializable

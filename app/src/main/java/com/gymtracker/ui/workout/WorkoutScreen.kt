@@ -79,7 +79,7 @@ import com.gymtracker.util.exercisesLabel
 import com.gymtracker.util.formatDateFull
 import com.gymtracker.util.formatDateWithTime
 import com.gymtracker.util.formatDuration
-import com.gymtracker.util.formatSet
+import com.gymtracker.util.formatSetChip
 import com.gymtracker.util.weightLabel
 import com.gymtracker.util.workoutsLabel
 
@@ -648,13 +648,13 @@ private fun ExerciseBlockCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     block.sets.forEach { set ->
-                        val chipLabel = formatSet(set.weightKg, set.reps, block.isBodyweight, block.machineWeightKg)
+                        val chipLabel = formatSetChip(set.weightKg, set.reps, block.isBodyweight, block.machineWeightKg, set.machineWeightKg)
                         SetChip(
                             chipLabel,
                             onClick = {
                                 vm.openEditSet(
                                     block.blockId, set.id, set.weightKg, set.reps,
-                                    block.isBodyweight, block.machineWeightKg,
+                                    block.isBodyweight, block.machineWeightKg, set.machineWeightKg,
                                 )
                             },
                             modifier = Modifier.testTag(TAG_SET_CHIP),
@@ -951,7 +951,7 @@ private fun ExerciseInfoSheet(
                     ) {
                         row.sets.forEach { set ->
                             SetChip(
-                                formatSet(set.weightKg, set.reps, info.isBodyweight, info.machineWeightKg),
+                                formatSetChip(set.weightKg, set.reps, info.isBodyweight, info.machineWeightKg, set.machineWeightKg),
                                 modifier = Modifier.testTag(TAG_INFO_CHIP),
                             )
                         }

@@ -7,7 +7,7 @@ import android.net.Uri
 import com.gymtracker.data.GymRepository
 import com.gymtracker.data.Muscle
 import com.gymtracker.util.formatDateFull
-import com.gymtracker.util.formatSet
+import com.gymtracker.util.formatSetChip
 import com.gymtracker.util.formatWeight
 import com.gymtracker.util.russianAlphaKey
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +106,7 @@ class ExerciseViewModel(private val repo: GymRepository) : ViewModel() {
                                     dateLabel = formatDateFull(rows.first().startMillis),
                                     chips = rows
                                         .sortedBy { it.orderInExercise }
-                                        .map { formatSet(it.weightKg, it.reps, bw, machine) },
+                                        .map { formatSetChip(it.weightKg, it.reps, bw, machine, it.machineWeightKg) },
                                 )
                             },
                     )

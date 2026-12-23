@@ -66,13 +66,15 @@ class GymRepository(
         )
     }
 
-    suspend fun lastWeightForExercise(exerciseId: Long): Double? =
+    /** Последний записанный подход упражнения: вес и записанный вес тренажёра. */
+    suspend fun lastWeightForExercise(exerciseId: Long): LastSetRow? =
         sessionDao.lastWeightForExercise(exerciseId)
 
     suspend fun lastRepsForExercise(exerciseId: Long): Int? =
         sessionDao.lastRepsForExercise(exerciseId)
 
-    suspend fun addSet(blockId: Long, reps: Int, weightKg: Double) {
+    /** Добавление подхода: вес упражнения и записанный вес тренажёра отдельно. */
+    suspend fun addSet(blockId: Long, reps: Int, weightKg: Double, machineWeightKg: Double) {
         val order = (sessionDao.maxSetOrder(blockId) ?: 0) + 1
         sessionDao.insertSet(
             SetEntry(
@@ -80,13 +82,14 @@ class GymRepository(
                 orderInExercise = order,
                 weightKg = weightKg,
                 reps = reps,
+                machineWeightKg = machineWeightKg,
             )
         )
     }
 
-    /** Правка подхода в текущей сессии. */
-    suspend fun editSet(setId: Long, weightKg: Double, reps: Int) =
-        sessionDao.updateSet(setId, weightKg, reps)
+    /** Правка подхода в текущей сессии: вес упражнения и записанный тренажёр. */
+    suspend fun editSet(setId: Long, weightKg: Double, reps: Int, machineWeightKg: Double) =
+        sessionDao.updateSet(setId, weightKg, reps, machineWeightKg)
 
     /** Удаление подхода из текущей сессии. */
     suspend fun removeSet(setId: Long) = sessionDao.deleteSet(setId)

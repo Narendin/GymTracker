@@ -69,7 +69,7 @@ class ArchiveExporter(
                     )
                 },
                 sets = sessionDao.allSetsOnce().map {
-                    SetDto(it.id, it.workoutExerciseId, it.orderInExercise, it.weightKg, it.reps)
+                    SetDto(it.id, it.workoutExerciseId, it.orderInExercise, it.weightKg, it.reps, it.machineWeightKg)
                 },
                 templates = templateDao.allTemplatesOnce().map { TemplateDto(it.id, it.name) },
                 templateExercises = templateDao.allTemplateRowsOnce().map {

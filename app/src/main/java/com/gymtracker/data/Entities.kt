@@ -125,8 +125,14 @@ data class SetEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val workoutExerciseId: Long,
     val orderInExercise: Int,
+    /** Вес упражнения в кг. У подходов, записанных до разделения с тренажёром,
+     *  здесь полная сумма (тренажёр + добавочный), у новых — только вес упражнения. */
     val weightKg: Double,
     val reps: Int,
+    /** Вес тренажёра, записанный в подход на момент его создания; 0 — тренажёра нет.
+     *  Хранится отдельно от веса упражнения: смена веса тренажёра в карточке
+     *  упражнения записанные подходы не меняет. */
+    val machineWeightKg: Double = 0.0,
 )
 
 @Entity(tableName = "workout_template")

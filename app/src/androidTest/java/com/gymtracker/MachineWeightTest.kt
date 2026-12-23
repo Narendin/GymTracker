@@ -35,8 +35,9 @@ import org.junit.runners.MethodSorters
 
 /**
  * Вес тренажёра: поле в форме упражнения, подпись поля веса «Вес 45 кг +»,
- * сумма тренажёра и добавочного веса в подходе, запись и тоннаж журнала,
- * упражнение без дополнительного веса с весом тренажёра.
+ * подход хранит вес тренажёра и вес упражнения отдельно, чип «N × M+B кг»,
+ * запись и тоннаж журнала по сумме, упражнение без дополнительного веса
+ * с весом тренажёра, смена веса тренажёра не меняет записанные подходы.
  *
  * Файл самодостаточен: база очищается перед классом, упражнения и тренировки
  * создаются внутри файла, методы идут по нарастанию имён.
@@ -76,7 +77,7 @@ class MachineWeightTest : FlowTestBase() {
         displayed("Жим в тренажёре")
     }
 
-    /** b2. Тренировка: подпись поля «Вес 45 кг +», подход хранит сумму, правка пишет сумму. */
+    /** b2. Тренировка: подпись поля «Вес 45 кг +», чип «10 × 45+10 кг», правка пишет вес упражнения. */
     @Test
     fun b2_workoutSetSumsMachineWeight() {
         tapTab("Тренировка")
@@ -84,27 +85,26 @@ class MachineWeightTest : FlowTestBase() {
         tapTag(TAG_ADD_EXERCISE)
         pickExercise("Жим в тренажёре")
 
-        // Поле веса подписано весом тренажёра: пользователь вводит добавочный вес.
+        // Поле веса подписано весом тренажёра: пользователь вводит вес упражнения.
         displayed("Вес 45 кг +")
         typeInto(TAG_REPS, "10")
         typeInto(TAG_WEIGHT, "10")
         tapTag(TAG_ADD_SET)
-        // Записана сумма: 45 + 10 = 55 кг.
-        displayed("10 × 55 кг")
+        // Чип показывает тренажёр и вес упражнения отдельно: 45 + 10.
+        displayed("10 × 45+10 кг")
 
-        // Правка: поле показывает добавочный вес, при сохранении пишется сумма.
-        tapText("10 × 55 кг")
+        // Правка: поле показывает вес упражнения, при сохранении он пишется как есть.
+        tapText("10 × 45+10 кг")
         displayed("Правка подхода")
         // Подпись поля за диалогом и подпись в диалоге одинаковы («Вес 45 кг +»),
-        // проверка по тексту неоднозначна: поле показывает добавочный вес (ниже).
+        // проверка по тексту неоднозначна: поле показывает вес упражнения (ниже).
         fieldHas(TAG_EDIT_WEIGHT, "10")
         typeInto(TAG_EDIT_WEIGHT, "12")
         tapTag(TAG_EDIT_SAVE)
-        // 45 + 12 = 57 кг.
-        displayed("10 × 57 кг")
+        displayed("10 × 45+12 кг")
     }
 
-    /** c3. Журнал: чип подхода и тоннаж считаются по полному весу (57 × 10 = 570 кг). */
+    /** c3. Журнал: чип подхода и тоннаж считаются по сумме (57 × 10 = 570 кг). */
     @Test
     fun c3_journalShowsSummedWeight() {
         tapTag(TAG_FINISH_EXERCISE)
@@ -116,7 +116,7 @@ class MachineWeightTest : FlowTestBase() {
         // может коротко показывать список в переходном состоянии.
         compose.waitUntil(30_000) { compose.onAllNodesWithTag(TAG_ROW).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
-        displayed("10 × 57 кг")
+        displayed("10 × 45+12 кг")
         displayedInLabel("570 кг")
         tapTag(TAG_JOURNAL_BACK)
         device.pressBack()
@@ -205,5 +205,57 @@ class MachineWeightTest : FlowTestBase() {
         tapTag(TAG_FINISH_EXERCISE)
         tapTag(TAG_FINISH_WORKOUT)
         tapTag(TAG_FINISH_CONFIRM)
+    }
+
+    /** f6. Смена веса тренажёра в карточке: записанные подходы хранят прежний тренажёр. */
+    @Test
+    fun f6_changeMachineWeightKeepsRecordedSets() {
+        tapTab("Мышцы")
+        openArea("Спина")
+        tapTag(TAG_ADD_EXERCISE_MUSCLES)
+        displayed("Новое упражнение")
+        typeInto(TAG_FORM_NAME, "Жим ногами с весом")
+        tapTag(TAG_ADD_PRIMARY)
+        displayed("Основная мышца")
+        tapText("Большая круглая")
+        typeInto(TAG_FORM_MACHINE_WEIGHT, "60")
+        tapTag(TAG_SAVE)
+        displayed("Жим ногами с весом")
+
+        tapTab("Тренировка")
+        startSession()
+        tapTag(TAG_ADD_EXERCISE)
+        pickExercise("Жим ногами с весом")
+        typeInto(TAG_REPS, "10")
+        typeInto(TAG_WEIGHT, "20")
+        tapTag(TAG_ADD_SET)
+        displayed("10 × 60+20 кг")
+        tapTag(TAG_FINISH_EXERCISE)
+        tapTag(TAG_FINISH_WORKOUT)
+        tapTag(TAG_FINISH_CONFIRM)
+
+        // Смена веса тренажёра в карточке упражнения: 60 → 80.
+        tapTab("Мышцы")
+        openArea("Спина")
+        tapText("Жим ногами с весом")
+        displayed("← Мышцы")
+        tapTag(TAG_EDIT)
+        fieldHas(TAG_FORM_MACHINE_WEIGHT, "60")
+        typeInto(TAG_FORM_MACHINE_WEIGHT, "80")
+        tapTag(TAG_SAVE)
+        displayed("Вес тренажёра: 80 кг")
+
+        // Записанный подход хранит прежний тренажёр: чип и тоннаж не изменились.
+        // С карточки возвращаемся в список, как в d4/e5: тап по табу идёт с таб-панели.
+        tapTag(TAG_CARD_BACK)
+        tapTab("Журнал")
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag(TAG_ROW).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithTag(TAG_ROW).get(0).performClick()
+        displayed("10 × 60+20 кг")
+        displayedInLabel("800 кг")
+        tapTag(TAG_JOURNAL_BACK)
+        // В стек этого сценария добавлен таб «Мышцы»: выход на A1 — тапом по табу.
+        tapTab("Тренировка")
+        displayed("Начать тренировку")
     }
 }

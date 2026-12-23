@@ -75,20 +75,33 @@ class PluralizeTest {
     }
 
     @Test
-    fun `set weight sum`() {
-        assertEquals(55.0, sumWeight(10.0, 45.0), 0.0)
-        assertEquals(22.5, sumWeight(0.0, 22.5), 0.0)
-        // Округление до 0,1 кг: 40 + 12,34 = 52,34 → 52,3.
-        assertEquals(52.3, sumWeight(40.0, 12.34), 0.0)
-        assertEquals(10.0, sumWeight(10.0, 0.0), 0.0)
-    }
-
-    @Test
     fun `additional weight from stored sum`() {
         assertEquals(10.0, additionalWeight(55.0, 45.0), 0.0)
         // Без веса тренажёра хранимая сумма и есть добавочный вес.
         assertEquals(10.0, additionalWeight(10.0, 0.0), 0.0)
         assertEquals(22.5, additionalWeight(67.5, 45.0), 0.0)
+    }
+
+    @Test
+    fun `additional weight with stored set machine`() {
+        // Подход с записанным тренажёром: вес упражнения и есть добавочный.
+        assertEquals(10.0, additionalWeight(10.0, 45.0, 60.0), 0.0)
+        // Старый подход: хранимая сумма минус вес тренажёра упражнения.
+        assertEquals(10.0, additionalWeight(55.0, 0.0, 45.0), 0.0)
+    }
+
+    @Test
+    fun `set chip with machine weight`() {
+        // Подход с записанным тренажёром: тренажёр и вес упражнения отдельно.
+        assertEquals("10 × 45+10 кг", formatSetChip(10.0, 10, false, 45.0, 45.0))
+        // Вес упражнения не задан (упражнение без доп. веса): чип — вес тренажёра.
+        assertEquals("10 × 30 кг", formatSetChip(0.0, 10, true, 30.0, 30.0))
+        // Дробные веса: формат как у formatWeight.
+        assertEquals("10 × 45+2,5 кг", formatSetChip(2.5, 10, false, 45.0, 45.0))
+        // Старый подход без записанного тренажёра: прежний формат хранимой суммы.
+        assertEquals("10 × 55 кг", formatSetChip(55.0, 10, false, 45.0, 0.0))
+        // Старый подход без веса: прежний формат собственного веса.
+        assertEquals("10 повт.", formatSetChip(0.0, 10, true, 0.0, 0.0))
     }
 
     @Test

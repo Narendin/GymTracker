@@ -57,6 +57,24 @@ class ExerciseChartCalcTest {
     }
 
     @Test
+    fun `метрики учитывают записанный вес тренажёра`() {
+        // Подходы с тренажёром: полный вес — тренажёр плюс вес упражнения.
+        val machineSets = listOf(
+            ExerciseChartSet(sessionId = 1, startMillis = 1_000, weightKg = 10.0, reps = 10, machineWeightKg = 45.0),
+            ExerciseChartSet(sessionId = 1, startMillis = 1_000, weightKg = 0.0, reps = 8, machineWeightKg = 30.0),
+        )
+        val point = buildChartPoints(machineSets)[0]
+        // Полный вес: 45+10 = 55 и 30+0 = 30; максимум — 55.
+        assertEquals(55.0, point.maxWeight, 0.0001)
+        // Общий вес: 55×10 + 30×8 = 790 кг.
+        assertEquals(790.0, point.totalWeight, 0.0001)
+        // Средний вес: (55 + 30) / 2 = 42.5 кг.
+        assertEquals(42.5, point.avgWeight, 0.0001)
+        // 1ПМ — максимум по подходам: 55 × (1 + 10/30).
+        assertEquals(55.0 * (1.0 + 10.0 / 30.0), point.oneRm, 0.0001)
+    }
+
+    @Test
     fun `chartValue отдаёт значение выбранной метрики`() {
         val point = buildChartPoints(sets)[0]
         assertEquals(25.0, chartValue(point, ChartMetric.MAX_WEIGHT), 0.0001)
