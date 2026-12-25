@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -101,6 +103,16 @@ fun GymApp(container: AppContainer) {
     // Клавиатура открыта: нижняя панель и нижний отступ скрыты за ней — без
     // клавиатуры контент не оставляет под панелью пустую полосу (A3q).
     val imeOpen = rememberImeVisible()
+    // При любом сокрытии клавиатуры снимаем фокус с поля ввода: иначе поле
+    // держит фокус, и при возврате окна к нему (закрытие листа выбора, смена
+    // экрана) клавиатура открывается снова без действия пользователя.
+    // Сброс фокуса на уже скрытой клавиатуре не запускает новый цикл.
+    val focusManager = LocalFocusManager.current
+    var prevImeOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(imeOpen) {
+        if (prevImeOpen && !imeOpen) focusManager.clearFocus()
+        prevImeOpen = imeOpen
+    }
 
     fun pushCard(id: Long, label: String) {
         nav.add(Nav.Card(id, label))

@@ -28,6 +28,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
+import android.graphics.Rect
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
@@ -97,6 +98,26 @@ abstract class FlowTestBase(
             as? AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
         if (rule == null) fail("Экран приложения не создавался правилом по умолчанию")
         rule!!.activityRule.scenario.onActivity { activity -> activity.recreate() }
+    }
+
+    /**
+     * Клавиатура сейчас открыта: видимая область окна меньше высоты окна — её
+     * часть закрыта клавиатурой (та же проверка, что у rememberImeVisible в коде
+     * приложения). Нужна сценариям поведения клавиатуры и фокуса.
+     */
+    @Suppress("UNCHECKED_CAST")
+    protected fun imeOpen(): Boolean {
+        var open = false
+        val rule = initialComposeRule
+            as? AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
+        if (rule == null) fail("Экран приложения не создавался правилом по умолчанию")
+        rule!!.activityRule.scenario.onActivity { activity ->
+            val root = activity.window.decorView.rootView
+            val frame = Rect()
+            root.getWindowVisibleDisplayFrame(frame)
+            open = root.height - frame.bottom > (150 * root.resources.displayMetrics.density).toInt()
+        }
+        return open
     }
 
     /** Старт сессии: тап по кнопке (testTag), затем ждём экран с секундомером отдыха. */
