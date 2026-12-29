@@ -53,6 +53,14 @@ interface SessionDao {
     @Query("UPDATE workout_exercise SET status = :status WHERE id = :id")
     suspend fun setBlockStatus(id: Long, status: BlockStatus)
 
+    /** Активация блока: статус ACTIVE; время запуска ставится, только если его ещё нет, —
+     *  при возобновлении завершённого упражнения сохраняется первый запуск. */
+    @Query(
+        "UPDATE workout_exercise SET status = 'ACTIVE', " +
+            "startedAtMillis = COALESCE(startedAtMillis, :ts) WHERE id = :id"
+    )
+    suspend fun activateBlock(id: Long, ts: Long)
+
     @Query("UPDATE workout_exercise SET comment = :comment WHERE id = :id")
     suspend fun setExerciseComment(id: Long, comment: String?)
 
