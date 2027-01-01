@@ -152,9 +152,10 @@ class MultiActiveTest : FlowTestBase() {
         tapTagIndex(TAG_ADD_SET, 1)
         tapTagIndex(TAG_FINISH_EXERCISE, 1)
 
-        // Завершённый блок поднимается наверх; свёрнутый раскрывают тапом по
-        // строке — «↻» на нём есть, хотя первое упражнение активно.
-        tapTagIndex(TAG_BLOCK_ROW, 0)
+        // Порядок — по времени запуска: завершённый блок остаётся на своём месте
+        // (второй); свёрнутый раскрывают тапом по строке — «↻» на нём есть,
+        // хотя первое упражнение активно.
+        tapTagIndex(TAG_BLOCK_ROW, 1)
         displayed("↻")
         tapTag(TAG_RESUME_BLOCK)
 

@@ -62,6 +62,8 @@ class GymRepository(
                 exerciseId = exerciseId,
                 orderInSession = order,
                 status = BlockStatus.ACTIVE,
+                // Упражнение активировано сразу: время запуска — момент добавления.
+                startedAtMillis = System.currentTimeMillis(),
             )
         )
     }
@@ -97,8 +99,10 @@ class GymRepository(
     suspend fun finishBlock(blockId: Long) =
         sessionDao.setBlockStatus(blockId, BlockStatus.DONE)
 
+    /** Возобновление блока: статус ACTIVE; время запуска сохраняется, если уже стоит
+     *  (первый запуск), ставится, если блока ещё не запускали (плановый блок). */
     suspend fun resumeBlock(blockId: Long) =
-        sessionDao.setBlockStatus(blockId, BlockStatus.ACTIVE)
+        sessionDao.activateBlock(blockId, System.currentTimeMillis())
 
     suspend fun deleteBlock(blockId: Long) = sessionDao.deleteBlock(blockId)
 

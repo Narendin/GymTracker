@@ -44,6 +44,7 @@ class GymRepositoryPhotoTest {
             override suspend fun insertBlock(block: WorkoutExercise): Long = throw NotImplementedError()
             override suspend fun updateBlock(block: WorkoutExercise) = throw NotImplementedError()
             override suspend fun setBlockStatus(id: Long, status: BlockStatus) = throw NotImplementedError()
+            override suspend fun activateBlock(id: Long, ts: Long) = throw NotImplementedError()
             override suspend fun setExerciseComment(id: Long, comment: String?) = throw NotImplementedError()
             override suspend fun deleteBlock(id: Long) = throw NotImplementedError()
             override suspend fun deletePlannedBlocks(sessionId: Long) = throw NotImplementedError()

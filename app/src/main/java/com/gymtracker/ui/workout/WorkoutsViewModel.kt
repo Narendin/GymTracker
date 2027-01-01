@@ -510,11 +510,13 @@ class WorkoutsViewModel(private val repo: GymRepository) : ViewModel() {
         lastSetMillis: Long?,
         focus: Long,
     ): SessionUi {
-        // Начатые и завершённые блоки: завершённые сверху, активные в порядке
-        // начала (A3n); внутри каждой группы — порядок добавления. Плановые идут
-        // после них, по порядку добавления (шаблонные при старте и добавленные вручную).
+        // Начатые и завершённые блоки стоят в порядке времени запуска: место блока
+        // в списке — момент его активации, завершение порядок не меняет. У блоков без
+        // времени запуска (записанные до появления поля) — порядок добавления, он же
+        // тай-брейк. Незапущенные плановые идут после них по порядку добавления
+        // (шаблонные при старте и добавленные вручную).
         val started = blocks.filter { it.block.status != BlockStatus.PLANNED }
-            .sortedBy { if (it.block.status == BlockStatus.DONE) 0 else 1 }
+            .sortedWith(compareBy({ it.block.startedAtMillis ?: 0L }, { it.block.orderInSession }))
         val planned = blocks.filter { it.block.status == BlockStatus.PLANNED }
         val blocksUi = (started + planned).map { b ->
             val isActive = b.block.status == BlockStatus.ACTIVE
